@@ -87,6 +87,14 @@ export function useSetLimits(id: string) {
   });
 }
 
+export function useRotatePassword(id: string) {
+  const invalidate = useInvalidateDatabases();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/databases/{id}/password", { params: { path: { id } } })),
+    onSuccess: invalidate,
+  });
+}
+
 export function useRevealCredentials(id: string) {
   return useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/databases/{id}/credentials", { params: { path: { id } } })),

@@ -4,6 +4,7 @@ import { useTranslation } from "@/shared/i18n";
 const SECTIONS = [
   { to: "/settings/api-keys", key: "apiKeys" },
   { to: "/settings/appearance", key: "appearance" },
+  { to: "/settings/audit", key: "audit" },
   { to: "/settings/backups", key: "backups" },
   { to: "/settings/storage", key: "storage" },
   { to: "/settings/updates", key: "updates" },

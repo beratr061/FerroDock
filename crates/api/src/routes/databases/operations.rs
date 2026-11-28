@@ -20,7 +20,7 @@ const DEFAULT_TAIL: u32 = 300;
     post,
     path = "/api/v1/databases/{id}/actions",
     tag = "databases",
-    description = "Redeploys, starts or stops the database container; requires the developer role",
+    description = "Redeploys, starts, stops or restarts the database container; requires the developer role",
     params(("id" = Uuid, Path, description = "Database id")),
     request_body = DatabaseActionRequest,
     responses(
@@ -39,6 +39,32 @@ pub async fn database_action(
     let database = state
         .databases
         .act(actor(&principal, &client), id.into(), request.action.into())
+        .await?;
+    Ok(Json(database.into()))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/databases/{id}/password",
+    tag = "databases",
+    description = "Generates a new password for the application user, changes it inside the running database and redeploys the container so its environment matches. Connected clients must reconnect with the new password",
+    params(("id" = Uuid, Path, description = "Database id")),
+    responses(
+        (status = 200, body = DatabaseDto),
+        (status = 403, body = ErrorEnvelope),
+        (status = 404, body = ErrorEnvelope),
+        (status = 409, body = ErrorEnvelope)
+    )
+)]
+pub async fn rotate_database_password(
+    State(state): State<AppState>,
+    Auth(principal): Auth,
+    client: ClientMeta,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<DatabaseDto>> {
+    let database = state
+        .databases
+        .rotate_password(actor(&principal, &client), id.into())
         .await?;
     Ok(Json(database.into()))
 }

@@ -55,6 +55,10 @@ pub trait DatabaseDriver: Send + Sync {
     fn url_suffix(&self, database: &str) -> String {
         format!("/{database}")
     }
+
+    fn password_change_script(&self) -> Option<String> {
+        None
+    }
 }
 
 static DRIVERS: [&dyn DatabaseDriver; 6] = [

@@ -1,11 +1,14 @@
 use std::sync::Arc;
 
-use ferrodock_core::Id;
+use ferrodock_core::{AppResult, Id};
 use ferrodock_db::AuditRepo;
 use ferrodock_db::records::NewAuditEntry;
+pub use ferrodock_db::records::{AuditEntryRecord, AuditQuery};
 use serde_json::Value;
 
-use crate::auth::Principal;
+use crate::auth::{Principal, Role};
+
+const MAX_PAGE: u16 = 100;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Actor<'a> {
@@ -54,6 +57,23 @@ impl AuditLog {
             ip_address: actor.ip_address,
         };
         self.record(actor.principal, record).await;
+    }
+
+    pub async fn list(
+        &self,
+        principal: &Principal,
+        query: AuditQuery,
+    ) -> AppResult<(Vec<AuditEntryRecord>, bool)> {
+        principal.require(Role::Admin)?;
+        let page = usize::from(query.limit.clamp(1, MAX_PAGE));
+        let query = AuditQuery {
+            limit: query.limit.clamp(1, MAX_PAGE) + 1,
+            ..query
+        };
+        let mut entries = self.repo.list(principal.organization_id, query).await?;
+        let more = entries.len() > page;
+        entries.truncate(page);
+        Ok((entries, more))
     }
 
     pub async fn record(&self, principal: &Principal, record: AuditRecord<'_>) {

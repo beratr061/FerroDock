@@ -55,6 +55,13 @@ impl DatabaseDriver for Mongo {
         "archive.gz"
     }
 
+    fn password_change_script(&self) -> Option<String> {
+        Some(
+            "read -r secret; exec mongosh --quiet -u \"$MONGO_INITDB_ROOT_USERNAME\" -p \"$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin admin --eval \"db.changeUserPassword('$MONGO_INITDB_ROOT_USERNAME', '$secret')\""
+                .to_owned(),
+        )
+    }
+
     fn url_suffix(&self, database: &str) -> String {
         format!("/{database}?authSource=admin")
     }

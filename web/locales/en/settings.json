@@ -41,6 +41,34 @@
     "description": "Theme and language apply to this browser.",
     "theme": "Theme"
   },
+  "audit": {
+    "title": "Audit log",
+    "description": "Every change made in this organization, who made it and from where. Only admins and owners can read it.",
+    "filter": "Resource",
+    "allResources": "All resources",
+    "empty": "No entries yet.",
+    "more": "Load older entries",
+    "system": "System",
+    "resources": {
+      "auth": "Sign-in",
+      "project": "Projects",
+      "environment": "Environments",
+      "application": "Applications",
+      "deployment": "Deployments",
+      "domain": "Domains",
+      "variables": "Environment variables",
+      "runtime": "Storage and ports",
+      "workload": "Resources and health",
+      "webhook": "Webhooks",
+      "database": "Databases",
+      "backup": "Panel backups",
+      "backup_policy": "Backup schedules",
+      "backup_destination": "Backup storage",
+      "api_key": "API keys",
+      "terminal": "Terminal",
+      "panel": "Panel"
+    }
+  },
   "backups": {
     "title": "Backups",
     "description": "Encrypted copies of the panel database and proxy routes, made daily and on demand. Restoring one also needs the master key.",

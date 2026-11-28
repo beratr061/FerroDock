@@ -78,6 +78,7 @@ pub enum DatabaseActionDto {
     Deploy,
     Start,
     Stop,
+    Restart,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -182,6 +183,7 @@ impl From<DatabaseActionDto> for DatabaseAction {
             DatabaseActionDto::Deploy => Self::Deploy,
             DatabaseActionDto::Start => Self::Start,
             DatabaseActionDto::Stop => Self::Stop,
+            DatabaseActionDto::Restart => Self::Restart,
         }
     }
 }

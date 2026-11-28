@@ -11,7 +11,8 @@ use self::crud::{
 };
 use self::operations::{
     __path_database_action, __path_database_container_logs, __path_database_deploy_log,
-    __path_reveal_database_credentials, __path_set_database_limits,
+    __path_reveal_database_credentials, __path_rotate_database_password,
+    __path_set_database_limits,
 };
 use crate::dto::{
     CreateDatabaseRequest, DatabaseActionDto, DatabaseActionRequest, DatabaseCredentialsDto,
@@ -32,6 +33,7 @@ use crate::state::AppState;
         database_action,
         reveal_database_credentials,
         set_database_limits,
+        rotate_database_password,
         database_deploy_log,
         database_container_logs
     ),
@@ -62,6 +64,10 @@ pub(crate) fn database_routes() -> Router<AppState> {
                 .delete(crud::delete_database),
         )
         .route("/databases/{id}/actions", post(operations::database_action))
+        .route(
+            "/databases/{id}/password",
+            post(operations::rotate_database_password),
+        )
         .route(
             "/databases/{id}/limits",
             put(operations::set_database_limits),

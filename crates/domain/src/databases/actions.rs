@@ -1,7 +1,7 @@
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::databases::ResourceLimits;
 use ferrodock_infra::deploy_log::LogChunk;
-use ferrodock_infra::docker::{LogQuery, LogStream};
+use ferrodock_infra::docker::{DatabaseContainer, LogQuery, LogStream};
 use serde_json::json;
 
 use super::drivers::{connection_url, driver};
@@ -11,6 +11,15 @@ use super::spec::{credentials, reveal};
 use super::validate;
 use crate::audit::Actor;
 use crate::auth::{Principal, Role};
+
+fn audit_name(action: DatabaseAction) -> &'static str {
+    match action {
+        DatabaseAction::Deploy => "database.deployed",
+        DatabaseAction::Start => "database.started",
+        DatabaseAction::Stop => "database.stopped",
+        DatabaseAction::Restart => "database.restarted",
+    }
+}
 
 fn port_taken(error: AppError) -> AppError {
     if error.code() == "ALREADY_EXISTS" {
@@ -34,35 +43,49 @@ impl DatabaseService {
             .docker
             .database_containers(Some(&id.to_string()))
             .await?;
-        let docker = &self.parts.docker;
-        let (status, audit_action) = match action {
-            DatabaseAction::Deploy => {
-                self.enqueue_deploy(actor.principal, id).await?;
-                (DatabaseStatus::Deploying, "database.deployed")
-            }
-            DatabaseAction::Start if containers.is_empty() => {
-                self.enqueue_deploy(actor.principal, id).await?;
-                (DatabaseStatus::Deploying, "database.started")
-            }
-            DatabaseAction::Start => {
-                for container in &containers {
-                    docker.start_workload(&container.id).await?;
-                }
-                (DatabaseStatus::Running, "database.started")
-            }
-            DatabaseAction::Stop => {
-                for container in &containers {
-                    docker.stop_workload(&container.id).await?;
-                }
-                (DatabaseStatus::Stopped, "database.stopped")
-            }
-        };
+        let (status, audit_action) = self.apply(actor, id, action, &containers).await?;
         self.parts
             .repo
             .set_status(id, status.as_str(), None)
             .await?;
         self.changed(actor, audit_action, &record).await;
         self.get(actor.principal, id).await
+    }
+
+    async fn apply(
+        &self,
+        actor: Actor<'_>,
+        id: Id,
+        action: DatabaseAction,
+        containers: &[DatabaseContainer],
+    ) -> AppResult<(DatabaseStatus, &'static str)> {
+        let docker = &self.parts.docker;
+        if containers.is_empty() && action != DatabaseAction::Stop {
+            self.enqueue_deploy(actor.principal, id).await?;
+            return Ok((DatabaseStatus::Deploying, audit_name(action)));
+        }
+        let status = match action {
+            DatabaseAction::Deploy => {
+                self.enqueue_deploy(actor.principal, id).await?;
+                DatabaseStatus::Deploying
+            }
+            DatabaseAction::Stop => {
+                for container in containers {
+                    docker.stop_workload(&container.id).await?;
+                }
+                DatabaseStatus::Stopped
+            }
+            DatabaseAction::Start | DatabaseAction::Restart => {
+                for container in containers {
+                    if action == DatabaseAction::Restart && container.running {
+                        docker.stop_workload(&container.id).await?;
+                    }
+                    docker.start_workload(&container.id).await?;
+                }
+                DatabaseStatus::Running
+            }
+        };
+        Ok((status, audit_name(action)))
     }
 
     pub async fn set_external_port(

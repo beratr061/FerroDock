@@ -148,7 +148,7 @@
     "BACKUP_OBJECT_MISSING": "The backup file is no longer in storage.",
     "BACKUP_KEY_INVALID": "The backup file name is not valid.",
     "BACKUP_RESTORE_FAILED": "The restore failed (exit code {{exit_code}}).",
-    "DATABASE_NOT_RUNNING": "The database must be running.",
+    "DATABASE_NOT_RUNNING": "Start the database first; the password is changed inside the running database.",
     "TERMINAL_SESSION_LIMIT": "You have {{max}} open shells. Close one before opening another.",
     "TERMINAL_SESSION_NOT_FOUND": "This shell is no longer running.",
     "TERMINAL_TARGET_MISSING": "Choose a container to open a shell in.",
@@ -163,7 +163,8 @@
     "WORKLOAD_CPU_INVALID": "Use between {{min}} and {{max}} thousandths of a CPU.",
     "HEALTH_PATH_INVALID": "The health check path must start with / and use only URL-safe characters.",
     "HEALTH_COMMAND_INVALID": "The health check command must be a single line of at most 512 characters.",
-    "HEALTH_PORT_REQUIRED": "An HTTP health check needs the container port."
+    "HEALTH_PORT_REQUIRED": "An HTTP health check needs the container port.",
+    "DATABASE_PASSWORD_CHANGE_FAILED": "The database refused the password change. Check its output in the activity panel."
   },
   "terminal": {
     "workspace": "Terminals",

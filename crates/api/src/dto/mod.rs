@@ -1,5 +1,6 @@
 mod api_keys;
 mod applications;
+mod audit;
 mod auth;
 mod backups;
 mod databases;
@@ -22,6 +23,7 @@ pub use applications::{
     ApplicationDto, BuildKindDto, ComposeTrustRequest, CreateApplicationRequest, SourceDto,
     SourceRequest, StrategyDto, UpdateApplicationRequest,
 };
+pub use audit::{AuditEntryDto, AuditListQuery, AuditPageDto};
 pub use auth::{
     HealthResponse, MeResponse, MembershipDto, RoleDto, SetupRequest, SetupStatus, SignInRequest,
 };

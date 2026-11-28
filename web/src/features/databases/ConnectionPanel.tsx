@@ -6,6 +6,7 @@ import { Button, CopyButton } from "@/shared/ui";
 
 import { useRevealCredentials, type Database } from "./api";
 import { internalAddress } from "./presentation";
+import { RotatePassword } from "./RotatePassword";
 
 function Field({ label, value, secret = false }: { label: string; value: string; secret?: boolean }) {
   return (
@@ -63,6 +64,7 @@ export function ConnectionPanel({ database }: { database: Database }) {
         )}
       </dl>
       {reveal.isError ? <p className="text-[13px] text-danger">{errorMessage(reveal.error, t)}</p> : null}
+      <RotatePassword database={database} onRotated={() => reveal.reset()} />
     </section>
   );
 }

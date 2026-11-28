@@ -174,6 +174,18 @@ impl DatabaseRepo for PgStore {
         .map_err(db_error)
     }
 
+    async fn set_password(&self, id: Id, password_enc: &str) -> AppResult<()> {
+        sqlx::query!(
+            "UPDATE databases SET password_enc = $2, updated_at = now() WHERE id = $1",
+            id.as_uuid(),
+            password_enc
+        )
+        .execute(&self.pool)
+        .await
+        .map(|_| ())
+        .map_err(db_error)
+    }
+
     async fn set_status(&self, id: Id, status: &str, error_code: Option<&str>) -> AppResult<()> {
         sqlx::query!(
             "UPDATE databases SET status = $2, error_code = $3, updated_at = now() WHERE id = $1",

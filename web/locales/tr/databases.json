@@ -30,7 +30,8 @@
   "actions": {
     "start": "Başlat",
     "stop": "Durdur",
-    "redeploy": "Yeniden deploy et"
+    "redeploy": "Yeniden deploy et",
+    "restart": "Yeniden başlat"
   },
   "connection": {
     "title": "Bağlantı",
@@ -82,5 +83,13 @@
     "memoryInvalid": "En az {{min}} MiB kullanın ya da boş bırakın.",
     "cpusInvalid": "{{min}} ile {{max}} çekirdek arasında bir değer kullanın ya da boş bırakın.",
     "save": "Sınırları kaydet"
+  },
+  "rotate": {
+    "title": "Parolayı yenile",
+    "description": "Uygulama kullanıcısı için yeni bir parola üretir, veritabanının içinde değiştirir ve konteyneri yeniden deploy eder.",
+    "warning": "Eski parolayı kullanan uygulamaların bağlantısı, ortam değişkenlerini güncelleyene kadar kopar. Veritabanı kısa süreliğine yeniden başlar.",
+    "action": "Parolayı yenile",
+    "confirm": "Şimdi yenile",
+    "done": "Parola yenilendi. Yenisini kopyalamak için bilgileri gösterin."
   }
 }

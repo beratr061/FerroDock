@@ -88,4 +88,11 @@ impl DatabaseDriver for MySqlFamily {
     fn needs_root_password(&self) -> bool {
         true
     }
+
+    fn password_change_script(&self) -> Option<String> {
+        let (tool, prefix) = (self.client, self.prefix);
+        Some(format!(
+            "read -r secret; export MYSQL_PWD=\"${prefix}_ROOT_PASSWORD\"; exec {tool} -uroot -e \"ALTER USER '${prefix}_USER'@'%' IDENTIFIED BY '$secret'; FLUSH PRIVILEGES;\""
+        ))
+    }
 }

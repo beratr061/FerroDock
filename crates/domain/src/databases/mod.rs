@@ -1,6 +1,7 @@
 mod actions;
 mod drivers;
 mod model;
+mod rotation;
 mod service;
 mod spec;
 mod validate;

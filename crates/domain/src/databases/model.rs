@@ -95,6 +95,7 @@ pub enum DatabaseAction {
     Deploy,
     Start,
     Stop,
+    Restart,
 }
 
 #[derive(Debug, Clone)]

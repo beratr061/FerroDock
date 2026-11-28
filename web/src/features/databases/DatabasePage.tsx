@@ -1,4 +1,4 @@
-import { ArrowClockwiseIcon, ArrowLeftIcon, PlayIcon, StopIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, PlayIcon, StopIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 
@@ -24,6 +24,11 @@ function Actions({ database }: { database: Database }) {
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap gap-2">
+        {database.running ? (
+          <Button variant="secondary" busy={pending("restart")} disabled={deploying} icon={<ArrowCounterClockwiseIcon size={16} aria-hidden />} onClick={() => action.mutate("restart")}>
+            {t("actions.restart")}
+          </Button>
+        ) : null}
         {database.running ? (
           <Button variant="secondary" busy={pending("stop")} disabled={deploying} icon={<StopIcon size={16} aria-hidden />} onClick={() => action.mutate("stop")}>
             {t("actions.stop")}

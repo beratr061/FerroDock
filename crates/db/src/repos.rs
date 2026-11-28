@@ -3,8 +3,8 @@ use ferrodock_core::{AppResult, Id};
 use time::OffsetDateTime;
 
 use crate::records::{
-    ApiKeyRecord, FailedAttempt, MembershipRecord, NewApiKey, NewAuditEntry, NewOwner, NewSession,
-    OrganizationRecord, SessionRecord, UserRecord,
+    ApiKeyRecord, AuditEntryRecord, AuditQuery, FailedAttempt, MembershipRecord, NewApiKey,
+    NewAuditEntry, NewOwner, NewSession, OrganizationRecord, SessionRecord, UserRecord,
 };
 
 #[async_trait]
@@ -50,6 +50,11 @@ pub trait ApiKeyRepo: Send + Sync + 'static {
 #[async_trait]
 pub trait AuditRepo: Send + Sync + 'static {
     async fn record(&self, entry: NewAuditEntry) -> AppResult<()>;
+    async fn list(
+        &self,
+        organization_id: Id,
+        query: AuditQuery,
+    ) -> AppResult<Vec<AuditEntryRecord>>;
 }
 
 #[async_trait]

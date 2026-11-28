@@ -1,3 +1,4 @@
+mod admin;
 mod api_keys;
 mod applications;
 mod auth;
@@ -30,7 +31,7 @@ use crate::openapi;
 use crate::rate_limit::{CredentialLimiter, credential_limiter};
 use crate::state::AppState;
 
-pub(crate) use api_keys::{__path_create, __path_list, __path_revoke};
+pub(crate) use admin::{__path_create, __path_list, __path_revoke, AuditApi};
 pub(crate) use applications::{
     __path_application_containers, __path_create_application, __path_delete_application,
     __path_get_application, __path_list_applications, __path_rotate_deploy_key,
@@ -236,8 +237,7 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .route("/auth/me", get(auth::me))
         .route("/ws", get(realtime::realtime))
         .route("/terminal", get(terminal::terminal))
-        .route("/api-keys", get(api_keys::list).post(api_keys::create))
-        .route("/api-keys/{id}", delete(api_keys::revoke))
+        .merge(admin::admin_routes())
         .merge(workload_routes())
         .merge(deployment_routes())
         .merge(domain_routes())

@@ -148,7 +148,7 @@
     "BACKUP_OBJECT_MISSING": "Yedek dosyası artık depoda yok.",
     "BACKUP_KEY_INVALID": "Yedek dosya adı geçersiz.",
     "BACKUP_RESTORE_FAILED": "Geri yükleme başarısız oldu (çıkış kodu {{exit_code}}).",
-    "DATABASE_NOT_RUNNING": "Veritabanının çalışıyor olması gerekir.",
+    "DATABASE_NOT_RUNNING": "Önce veritabanını başlatın; parola çalışan veritabanının içinde değiştirilir.",
     "TERMINAL_SESSION_LIMIT": "{{max}} açık kabuğunuz var. Yenisini açmadan önce birini kapatın.",
     "TERMINAL_SESSION_NOT_FOUND": "Bu kabuk artık çalışmıyor.",
     "TERMINAL_TARGET_MISSING": "Kabuk açmak için bir konteyner seçin.",
@@ -163,7 +163,8 @@
     "WORKLOAD_CPU_INVALID": "CPU'nun binde {{min}} ile {{max}} arasında bir değer kullanın.",
     "HEALTH_PATH_INVALID": "Sağlık kontrolü yolu / ile başlamalı ve yalnızca URL'de güvenli karakterler içermeli.",
     "HEALTH_COMMAND_INVALID": "Sağlık kontrolü komutu en fazla 512 karakterlik tek bir satır olmalı.",
-    "HEALTH_PORT_REQUIRED": "HTTP sağlık kontrolü konteyner portunu gerektirir."
+    "HEALTH_PORT_REQUIRED": "HTTP sağlık kontrolü konteyner portunu gerektirir.",
+    "DATABASE_PASSWORD_CHANGE_FAILED": "Veritabanı parola değişikliğini reddetti. Etkinlik panelindeki çıktısına bakın."
   },
   "terminal": {
     "workspace": "Terminaller",

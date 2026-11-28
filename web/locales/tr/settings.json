@@ -41,6 +41,34 @@
     "description": "Tema ve dil bu tarayıcıya uygulanır.",
     "theme": "Tema"
   },
+  "audit": {
+    "title": "Denetim kaydı",
+    "description": "Bu organizasyonda yapılan her değişiklik, kimin yaptığı ve nereden yaptığı. Yalnızca yöneticiler ve sahipler okuyabilir.",
+    "filter": "Kaynak",
+    "allResources": "Tüm kaynaklar",
+    "empty": "Henüz kayıt yok.",
+    "more": "Daha eski kayıtları yükle",
+    "system": "Sistem",
+    "resources": {
+      "auth": "Giriş",
+      "project": "Projeler",
+      "environment": "Ortamlar",
+      "application": "Uygulamalar",
+      "deployment": "Deploylar",
+      "domain": "Domainler",
+      "variables": "Ortam değişkenleri",
+      "runtime": "Depolama ve portlar",
+      "workload": "Kaynaklar ve sağlık",
+      "webhook": "Webhook'lar",
+      "database": "Veritabanları",
+      "backup": "Panel yedekleri",
+      "backup_policy": "Yedek zamanlamaları",
+      "backup_destination": "Yedek depolama",
+      "api_key": "API anahtarları",
+      "terminal": "Terminal",
+      "panel": "Panel"
+    }
+  },
   "backups": {
     "title": "Yedekler",
     "description": "Panel veritabanının ve proxy yönlendirmelerinin şifreli kopyaları; her gün otomatik ve istendiğinde alınır. Geri yüklemek için ana anahtar da gerekir.",

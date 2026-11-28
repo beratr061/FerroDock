@@ -103,3 +103,24 @@ pub struct NewAuditEntry {
     pub metadata: Value,
     pub ip_address: Option<String>,
 }
+
+#[derive(Debug, Clone)]
+pub struct AuditEntryRecord {
+    pub id: Id,
+    pub actor_id: Option<Id>,
+    pub actor_email: Option<String>,
+    pub action: String,
+    pub resource_type: String,
+    pub resource_id: Option<Id>,
+    pub metadata: Value,
+    pub ip_address: Option<String>,
+    pub created_at: OffsetDateTime,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct AuditQuery {
+    pub resource_type: Option<String>,
+    pub actor_id: Option<Id>,
+    pub before: Option<Id>,
+    pub limit: u16,
+}

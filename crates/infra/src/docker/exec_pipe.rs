@@ -5,6 +5,7 @@ use bollard::container::LogOutput;
 use bollard::exec::{StartExecOptions, StartExecResults};
 use ferrodock_core::{AppError, AppResult};
 use futures_util::{Stream, StreamExt};
+use tokio::io::AsyncWriteExt;
 
 use super::database::{exec_config, exec_failure};
 use super::exec::ShellInput;
@@ -107,5 +108,26 @@ impl DockerEngine {
         }
         let stderr = done.stderr.lock().unwrap_or_else(PoisonError::into_inner);
         Err(exec_failure(failure_code, exit_code, &stderr))
+    }
+
+    pub async fn run_with_secret(
+        &self,
+        container: &str,
+        script: &str,
+        secret: &str,
+        failure_code: &'static str,
+    ) -> AppResult<()> {
+        let mut pipe = self.open_pipe(container, script, true).await?;
+        let line = zeroize::Zeroizing::new(format!(
+            "{secret}
+"
+        ));
+        pipe.stdin
+            .write_all(line.as_bytes())
+            .await
+            .map_err(AppError::internal)?;
+        pipe.stdin.shutdown().await.map_err(AppError::internal)?;
+        while pipe.stdout.next().await.is_some() {}
+        self.close_pipe(&pipe.done, failure_code).await
     }
 }

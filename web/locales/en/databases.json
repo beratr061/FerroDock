@@ -30,7 +30,8 @@
   "actions": {
     "start": "Start",
     "stop": "Stop",
-    "redeploy": "Redeploy"
+    "redeploy": "Redeploy",
+    "restart": "Restart"
   },
   "connection": {
     "title": "Connection",
@@ -82,5 +83,13 @@
     "memoryInvalid": "Use at least {{min}} MiB, or leave it empty.",
     "cpusInvalid": "Use between {{min}} and {{max}} cores, or leave it empty.",
     "save": "Save limits"
+  },
+  "rotate": {
+    "title": "Rotate password",
+    "description": "Generates a new password for the application user, changes it inside the database and redeploys the container.",
+    "warning": "Applications using the old password lose their connection until you update their environment variables. The database restarts briefly.",
+    "action": "Rotate password",
+    "confirm": "Rotate now",
+    "done": "Password rotated. Reveal the credentials to copy the new one."
   }
 }

@@ -67,6 +67,7 @@ pub trait DatabaseRepo: Send + Sync + 'static {
     async fn find(&self, organization_id: Id, id: Id) -> AppResult<Option<DatabaseRecord>>;
     async fn set_external_port(&self, id: Id, port: Option<u16>) -> AppResult<()>;
     async fn set_limits(&self, id: Id, limits: ResourceLimits) -> AppResult<()>;
+    async fn set_password(&self, id: Id, password_enc: &str) -> AppResult<()>;
     async fn set_status(&self, id: Id, status: &str, error_code: Option<&str>) -> AppResult<()>;
     async fn delete(&self, id: Id) -> AppResult<bool>;
 }

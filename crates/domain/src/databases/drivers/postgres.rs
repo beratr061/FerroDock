@@ -59,6 +59,13 @@ impl DatabaseDriver for Postgres {
     fn dump_extension(&self) -> &'static str {
         "pgdump"
     }
+
+    fn password_change_script(&self) -> Option<String> {
+        Some(
+            "read -r secret; exec psql -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -c \"ALTER ROLE \\\"$POSTGRES_USER\\\" WITH PASSWORD '$secret'\""
+                .to_owned(),
+        )
+    }
 }
 
 #[cfg(test)]
