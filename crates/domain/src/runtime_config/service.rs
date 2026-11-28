@@ -2,11 +2,12 @@ use std::sync::Arc;
 
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::ApplicationRecord;
-use ferrodock_db::runtime_config::RuntimeConfigRecord;
+use ferrodock_db::runtime_config::{RuntimeConfigRecord, WorkloadRecord};
 use ferrodock_db::{ApplicationRepo, RuntimeConfigRepo};
 use serde_json::{Value, json};
 
 use super::validate::{RuntimeConfigInput, validate};
+use super::workload::{WorkloadInput, validate_workload};
 use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
 use crate::domains::is_compose;
@@ -88,6 +89,41 @@ impl RuntimeConfigService {
             .change(actor, "runtime.updated", application_id, summary(&config))
             .await;
         Ok(config)
+    }
+
+    pub async fn workload(
+        &self,
+        principal: &Principal,
+        application_id: Id,
+    ) -> AppResult<WorkloadRecord> {
+        self.owned(principal, application_id).await?;
+        self.configs.workload(application_id).await
+    }
+
+    pub async fn replace_workload(
+        &self,
+        actor: Actor<'_>,
+        application_id: Id,
+        input: WorkloadInput,
+    ) -> AppResult<WorkloadRecord> {
+        actor.principal.require(Role::Developer)?;
+        let application = self.owned(actor.principal, application_id).await?;
+        if is_compose(&application) {
+            return Err(AppError::validation("RUNTIME_COMPOSE_UNSUPPORTED"));
+        }
+        let workload = validate_workload(&input)?;
+        self.configs
+            .replace_workload(application_id, workload.clone())
+            .await?;
+        let details = json!({
+            "memory_mb": workload.limits.memory_mb,
+            "cpu_millis": workload.limits.cpu_millis,
+            "health": workload.health.as_ref().map(|check| check.kind.clone()),
+        });
+        self.audit
+            .change(actor, "workload.updated", application_id, details)
+            .await;
+        Ok(workload)
     }
 
     async fn owned(&self, principal: &Principal, id: Id) -> AppResult<ApplicationRecord> {

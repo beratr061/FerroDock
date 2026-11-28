@@ -6,6 +6,7 @@ pub mod databases;
 pub mod deployments;
 pub mod domains;
 pub mod projects;
+pub mod resources;
 pub mod runtime_config;
 pub mod scheduled_backups;
 pub mod terminal;

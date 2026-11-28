@@ -742,6 +742,97 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "domains"
+        ],
+        "description": "Replaces a domain's settings and republishes its routes. Basic auth is kept when keep_basic_auth is true and no new credential is given",
+        "operationId": "update_domain",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "domain_id",
+            "in": "path",
+            "description": "Domain id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDomainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/applications/{id}/domains/{domain_id}/dns": {
@@ -1611,6 +1702,110 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/workload": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Reads the CPU and memory limits, stop grace period and health check of an application",
+        "operationId": "get_workload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadSettingsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Replaces the CPU and memory limits, stop grace period and health check. HTTP checks run curl or wget inside the container. Applies on the next deployment",
+        "operationId": "replace_workload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkloadSettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadSettingsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -4757,6 +4952,13 @@
           "compose"
         ]
       },
+      "CertificateDto": {
+        "type": "string",
+        "enum": [
+          "letsencrypt",
+          "external"
+        ]
+      },
       "ComposeTrustRequest": {
         "type": "object",
         "required": [
@@ -4993,6 +5195,9 @@
               "boolean",
               "null"
             ]
+          },
+          "options": {
+            "$ref": "#/components/schemas/DomainOptionsDto"
           },
           "path_prefix": {
             "type": [
@@ -5449,6 +5654,7 @@
           "path_prefix",
           "container_port",
           "https",
+          "options",
           "created_at"
         ],
         "properties": {
@@ -5477,6 +5683,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "options": {
+            "$ref": "#/components/schemas/DomainOptionsDto"
+          },
           "path_prefix": {
             "type": "string"
           },
@@ -5502,6 +5711,29 @@
             }
           },
           "proxy_enabled": {
+            "type": "boolean"
+          },
+          "suggested_host": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DomainOptionsDto": {
+        "type": "object",
+        "properties": {
+          "certificate": {
+            "$ref": "#/components/schemas/CertificateDto"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "redirect_www": {
+            "type": "boolean"
+          },
+          "strip_prefix": {
             "type": "boolean"
           }
         }
@@ -5583,6 +5815,61 @@
             "$ref": "#/components/schemas/ErrorBody"
           }
         }
+      },
+      "HealthCheckDto": {
+        "type": "object",
+        "required": [
+          "kind",
+          "target",
+          "interval_seconds",
+          "timeout_seconds",
+          "retries",
+          "start_period_seconds"
+        ],
+        "properties": {
+          "interval_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HealthKindDto"
+          },
+          "port": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "retries": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "start_period_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "target": {
+            "type": "string",
+            "example": "/health"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "HealthKindDto": {
+        "type": "string",
+        "enum": [
+          "http",
+          "command"
+        ]
       },
       "HealthResponse": {
         "type": "object",
@@ -6195,6 +6482,21 @@
           }
         }
       },
+      "UpdateDomainRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CreateDomainRequest"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "keep_basic_auth": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
       "UpdateOverviewDto": {
         "type": "object",
         "required": [
@@ -6400,6 +6702,45 @@
           },
           "running": {
             "type": "boolean"
+          }
+        }
+      },
+      "WorkloadSettingsDto": {
+        "type": "object",
+        "required": [
+          "stop_grace_seconds"
+        ],
+        "properties": {
+          "cpu_limit_millis": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "health": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HealthCheckDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "memory_limit_mb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "stop_grace_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       }

@@ -1,10 +1,11 @@
 use async_trait::async_trait;
 use ferrodock_core::{AppError, AppResult, Id};
+use sqlx::types::Json;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::{PgStore, db_error};
-use crate::domains::{DomainRecord, DomainRepo, NewDomain};
+use crate::domains::{DomainOptions, DomainRecord, DomainRepo, NewDomain};
 
 struct DomainRow {
     id: Uuid,
@@ -16,6 +17,7 @@ struct DomainRow {
     service: Option<String>,
     basic_auth_user: Option<String>,
     basic_auth_hash: Option<String>,
+    options: Json<DomainOptions>,
     created_at: OffsetDateTime,
 }
 
@@ -33,6 +35,7 @@ impl TryFrom<DomainRow> for DomainRecord {
             service: row.service,
             basic_auth_user: row.basic_auth_user,
             basic_auth_hash: row.basic_auth_hash,
+            options: row.options.0,
             created_at: row.created_at,
         })
     }
@@ -44,10 +47,15 @@ impl DomainRepo for PgStore {
         let row = sqlx::query_as!(
             DomainRow,
             "INSERT INTO domains (id, application_id, host, path_prefix, container_port, https, service,
-                                  basic_auth_user, basic_auth_hash)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                                  basic_auth_user, basic_auth_hash, strip_prefix, redirect_www, enabled,
+                                  certificate)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
              RETURNING id, application_id, host, path_prefix, container_port, https, service,
-                       basic_auth_user, basic_auth_hash, created_at",
+                       basic_auth_user, basic_auth_hash,
+                       jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,
+                                          'enabled', enabled, 'certificate', certificate)
+                       AS \"options!: Json<DomainOptions>\",
+                       created_at",
             domain.id.as_uuid(),
             domain.application_id.as_uuid(),
             domain.host,
@@ -56,7 +64,11 @@ impl DomainRepo for PgStore {
             domain.https,
             domain.service,
             domain.basic_auth_user,
-            domain.basic_auth_hash
+            domain.basic_auth_hash,
+            domain.options.strip_prefix,
+            domain.options.redirect_www,
+            domain.options.enabled,
+            domain.options.certificate
         )
         .fetch_one(&self.pool)
         .await
@@ -64,11 +76,48 @@ impl DomainRepo for PgStore {
         row.try_into()
     }
 
+    async fn update(&self, domain: NewDomain) -> AppResult<Option<DomainRecord>> {
+        let row = sqlx::query_as!(
+            DomainRow,
+            "UPDATE domains SET host = $3, path_prefix = $4, container_port = $5, https = $6,
+                    service = $7, basic_auth_user = $8, basic_auth_hash = $9, strip_prefix = $10,
+                    redirect_www = $11, enabled = $12, certificate = $13
+             WHERE id = $1 AND application_id = $2
+             RETURNING id, application_id, host, path_prefix, container_port, https, service,
+                       basic_auth_user, basic_auth_hash,
+                       jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,
+                                          'enabled', enabled, 'certificate', certificate)
+                       AS \"options!: Json<DomainOptions>\",
+                       created_at",
+            domain.id.as_uuid(),
+            domain.application_id.as_uuid(),
+            domain.host,
+            domain.path_prefix,
+            i32::from(domain.container_port),
+            domain.https,
+            domain.service,
+            domain.basic_auth_user,
+            domain.basic_auth_hash,
+            domain.options.strip_prefix,
+            domain.options.redirect_www,
+            domain.options.enabled,
+            domain.options.certificate
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(db_error)?;
+        row.map(DomainRecord::try_from).transpose()
+    }
+
     async fn list(&self, application_id: Id) -> AppResult<Vec<DomainRecord>> {
         let rows = sqlx::query_as!(
             DomainRow,
             "SELECT id, application_id, host, path_prefix, container_port, https, service,
-                    basic_auth_user, basic_auth_hash, created_at
+                    basic_auth_user, basic_auth_hash,
+                    jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,
+                                       'enabled', enabled, 'certificate', certificate)
+                    AS \"options!: Json<DomainOptions>\",
+                    created_at
              FROM domains WHERE application_id = $1 ORDER BY host, path_prefix",
             application_id.as_uuid()
         )

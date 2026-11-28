@@ -11,7 +11,9 @@ use ferrodock_domain::applications::{
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{AuthRepos, AuthService, Principal, SetupInput};
-use ferrodock_domain::domains::{BasicAuthInput, DomainService, DomainSettings, NewDomainInput};
+use ferrodock_domain::domains::{
+    BasicAuthInput, DomainOptionsInput, DomainService, DomainSettings, NewDomainInput,
+};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
 use ferrodock_infra::docker::{DockerEngine, application_key};
 use ferrodock_infra::proxy::ProxyRoutes;
@@ -93,6 +95,7 @@ fn domain(host: &str) -> NewDomainInput {
         https: true,
         service: None,
         basic_auth: None,
+        options: DomainOptionsInput::default(),
     }
 }
 
@@ -140,6 +143,20 @@ async fn domains_publish_routes_and_stay_unique(pool: PgPool) -> AppResult<()> {
     let routes = tokio::fs::read_to_string(&file).await.unwrap_or_default();
     assert!(routes.contains("\"ops:$2"));
     assert!(!routes.contains("long-enough-secret"));
+
+    let mut edited = domain("admin.example.com");
+    edited.path_prefix = Some("/ops".to_owned());
+    edited.options.strip_prefix = true;
+    edited.options.redirect_www = true;
+    let updated = domains
+        .update(actor, (web, protected.id), edited, true)
+        .await?;
+    assert_eq!(updated.basic_auth_user.as_deref(), Some("ops"));
+    assert!(updated.options.redirect_www);
+    let routes = tokio::fs::read_to_string(&file).await.unwrap_or_default();
+    assert!(routes.contains("Host(`www.admin.example.com`)"));
+    assert!(routes.contains("stripPrefix"));
+    assert!(routes.contains("\"ops:$2"));
     domains.remove(actor, web, protected.id).await?;
 
     let elsewhere = domains.add(actor, api, domain("shop.example.com")).await;

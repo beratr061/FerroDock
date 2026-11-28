@@ -4,6 +4,7 @@ import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
 
 export type Domain = Schemas["DomainDto"];
 export type DnsVerdict = Schemas["DnsVerdictDto"];
+export type DomainRequest = Schemas["CreateDomainRequest"];
 
 export function domainsQuery(applicationId: string) {
   return queryOptions({
@@ -21,8 +22,22 @@ function useInvalidateDomains(applicationId: string) {
 export function useAddDomain(applicationId: string) {
   const invalidate = useInvalidateDomains(applicationId);
   return useMutation({
-    mutationFn: (body: Schemas["CreateDomainRequest"]) =>
+    mutationFn: (body: DomainRequest) =>
       unwrap(api.POST("/api/v1/applications/{id}/domains", { params: { path: { id: applicationId } }, body })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateDomain(applicationId: string, domainId: string) {
+  const invalidate = useInvalidateDomains(applicationId);
+  return useMutation({
+    mutationFn: (body: Schemas["UpdateDomainRequest"]) =>
+      unwrap(
+        api.PATCH("/api/v1/applications/{id}/domains/{domain_id}", {
+          params: { path: { id: applicationId, domain_id: domainId } },
+          body,
+        }),
+      ),
     onSuccess: invalidate,
   });
 }

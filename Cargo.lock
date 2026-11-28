@@ -987,6 +987,7 @@ version = "0.3.0"
 dependencies = [
  "async-trait",
  "ferrodock-core",
+ "serde",
  "serde_json",
  "sqlx",
  "time",

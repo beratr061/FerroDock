@@ -1,6 +1,8 @@
 use async_trait::async_trait;
 use ferrodock_core::{AppResult, Id};
 
+use crate::databases::ResourceLimits;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MountRecord {
     pub kind: String,
@@ -22,6 +24,36 @@ pub struct RuntimeConfigRecord {
     pub ports: Vec<PortRecord>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HealthCheckRecord {
+    pub kind: String,
+    pub target: String,
+    pub port: Option<u16>,
+    pub interval_seconds: u16,
+    pub timeout_seconds: u16,
+    pub retries: u16,
+    pub start_period_seconds: u16,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkloadRecord {
+    pub limits: ResourceLimits,
+    pub stop_grace_seconds: u16,
+    pub health: Option<HealthCheckRecord>,
+}
+
+pub const DEFAULT_STOP_GRACE_SECONDS: u16 = 15;
+
+impl Default for WorkloadRecord {
+    fn default() -> Self {
+        Self {
+            limits: ResourceLimits::default(),
+            stop_grace_seconds: DEFAULT_STOP_GRACE_SECONDS,
+            health: None,
+        }
+    }
+}
+
 #[async_trait]
 pub trait RuntimeConfigRepo: Send + Sync + 'static {
     async fn runtime_config(&self, application_id: Id) -> AppResult<RuntimeConfigRecord>;
@@ -30,4 +62,7 @@ pub trait RuntimeConfigRepo: Send + Sync + 'static {
         application_id: Id,
         config: RuntimeConfigRecord,
     ) -> AppResult<()>;
+    async fn workload(&self, application_id: Id) -> AppResult<WorkloadRecord>;
+    async fn replace_workload(&self, application_id: Id, workload: WorkloadRecord)
+    -> AppResult<()>;
 }

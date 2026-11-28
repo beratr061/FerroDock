@@ -107,7 +107,20 @@
     "authUserInvalid": "Boşluk ve iki nokta içermeyen, en fazla 64 karakter kullanın.",
     "authPassword": "Parola",
     "authPasswordHint": "8 ile 72 karakter arası. Yalnızca bcrypt özeti saklanır.",
-    "protectedLabel": "{{user}} için parola"
+    "protectedLabel": "{{user}} için parola",
+    "save": "Domaini kaydet",
+    "edit": "Düzenle",
+    "disabled": "Kapalı",
+    "enabled": "Trafiği bu domaine yönlendir",
+    "redirectWww": "www / www'siz karşılığını buraya yönlendir",
+    "stripPrefix": "İletmeden önce yolu kırp",
+    "externalCertificate": "Sertifika öndeki proxy'den geliyor (Cloudflare)",
+    "optionsHint": "www karşılığı için ayrı bir DNS kaydı gerekir. Dış sertifika seçeneğini yalnızca Cloudflare gibi bir proxy TLS'i bu sunucudan önce sonlandırıyorsa kullanın; panel bu durumda Let's Encrypt'i atlar.",
+    "suggestion": "Henüz domaininiz yok mu? Şunu deneyin:",
+    "authPasswordKeep": "Mevcut parolayı korumak için boş bırakın.",
+    "strippedLabel": "yol kırpılır",
+    "wwwLabel": "www yönlendirmesi",
+    "externalLabel": "dış sertifika"
   },
   "variables": {
     "title": "Ortam değişkenleri",
@@ -166,6 +179,34 @@
     "volumeBackups": {
       "title": "{{volume}} yedekleri",
       "description": "Bu volume'daki dosyaların şifreli arşivleri. Arşiv uygulama çalışırken alınır; geri yükleme konteynerleri durdurur, volume içeriğini değiştirir ve yeniden başlatır."
+    }
+  },
+  "workload": {
+    "title": "Kaynaklar ve sağlık",
+    "description": "Tek bir uygulamanın sunucuyu tüketmemesi için bellek ve CPU sınırı koyun, kapanmak için ne kadar süresi olduğunu seçin ve trafik yeni konteynere geçmeden önce sağlıklı olduğunun nasıl anlaşılacağını belirleyin. Değişiklikler bir sonraki deploy'da uygulanır.",
+    "memory": "Bellek sınırı (MiB)",
+    "cpus": "CPU sınırı (çekirdek)",
+    "unlimited": "Sınırsız",
+    "stopGrace": "Kapanma süresi (sn)",
+    "rangeInvalid": "{{min}} ile {{max}} arasında bir sayı girin.",
+    "save": "Kaynakları ve sağlığı kaydet",
+    "health": {
+      "title": "Sağlık kontrolü",
+      "none": "Otomatik",
+      "http": "HTTP",
+      "command": "Komut",
+      "noneHint": "İmajın kendi HEALTHCHECK'i varsa onu kullanır, yoksa konteyner domain portunu dinleyene kadar bekler.",
+      "httpHint": "Yolu konteyner içinde curl veya wget ile ister; 2xx veya 3xx yanıt sağlıklı sayılır. İmajda bunlardan biri kurulu olmalı.",
+      "commandHint": "Komutu konteyner içinde sh ile çalıştırır; 0 çıkış kodu sağlıklı sayılır.",
+      "path": "Yol",
+      "commandLabel": "Komut",
+      "port": "Konteyner portu",
+      "targetInvalid": "Bir yol veya komut girin.",
+      "portInvalid": "1 ile 65535 arasında bir port girin.",
+      "interval": "Aralık (sn)",
+      "timeout": "Zaman aşımı (sn)",
+      "retries": "Deneme sayısı",
+      "startPeriod": "Açılış payı (sn)"
     }
   },
   "tabs": {

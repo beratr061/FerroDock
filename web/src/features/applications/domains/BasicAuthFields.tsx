@@ -9,11 +9,12 @@ interface BasicAuthFieldsProps {
   control: Control<DomainFormValues>;
   register: UseFormRegister<DomainFormValues>;
   errors: FieldErrors<DomainFormValues>;
+  passwordOptional?: boolean;
 }
 
 const USERNAME_PATTERN = /^[^\s:]{1,64}$/;
 
-export function BasicAuthFields({ control, register, errors }: BasicAuthFieldsProps) {
+export function BasicAuthFields({ control, register, errors, passwordOptional = false }: BasicAuthFieldsProps) {
   const { t } = useTranslation("applications");
   const protect = useWatch({ control, name: "protect" });
   if (!protect) {
@@ -32,9 +33,11 @@ export function BasicAuthFields({ control, register, errors }: BasicAuthFieldsPr
         label={t("domains.authPassword")}
         type="password"
         autoComplete="new-password"
-        hint={t("domains.authPasswordHint")}
+        hint={t(passwordOptional ? "domains.authPasswordKeep" : "domains.authPasswordHint")}
         error={errors.authPassword ? t("domains.authPasswordHint") : undefined}
-        {...register("authPassword", { required: true, minLength: 8, maxLength: 72 })}
+        {...register("authPassword", {
+          validate: (value) => (passwordOptional && value === "") || (value.length >= 8 && value.length <= 72),
+        })}
       />
     </div>
   );

@@ -10,6 +10,7 @@ use bollard::query_parameters::{
 };
 use ferrodock_core::{AppError, AppResult};
 
+use super::health::nanos;
 use super::images::WORKLOAD_NETWORK;
 use super::workload_storage::{
     MountSource, WorkloadMount, WorkloadPort, exposed_ports, with_storage,
@@ -21,6 +22,7 @@ const HEALTH_INTERVAL: Duration = Duration::from_secs(5);
 const HEALTH_TIMEOUT: Duration = Duration::from_secs(5);
 const HEALTH_START_PERIOD: Duration = Duration::from_secs(60);
 const HEALTH_RETRIES: i64 = 6;
+const DATABASE_STOP_SECONDS: i64 = 15;
 
 #[derive(Debug, Clone)]
 pub struct DatabaseSpec {
@@ -44,10 +46,6 @@ pub struct DatabaseContainer {
     pub id: String,
     pub database_id: String,
     pub running: bool,
-}
-
-fn nanos(duration: Duration) -> i64 {
-    i64::try_from(duration.as_nanos()).unwrap_or(i64::MAX)
 }
 
 fn healthcheck(spec: &DatabaseSpec) -> HealthConfig {
@@ -102,6 +100,7 @@ fn container_body(spec: &DatabaseSpec) -> ContainerCreateBody {
             (DATABASE_LABEL.to_owned(), spec.database_id.clone()),
         ])),
         healthcheck: Some(healthcheck(spec)),
+        stop_timeout: Some(DATABASE_STOP_SECONDS),
         exposed_ports: exposed_ports(&ports),
         host_config: Some(with_storage(host, &mounts, &ports)),
         networking_config: Some(NetworkingConfig {

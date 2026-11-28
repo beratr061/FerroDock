@@ -31,6 +31,16 @@ pub struct ResourceLimits {
     pub cpu_millis: Option<u32>,
 }
 
+impl ResourceLimits {
+    pub fn memory_bytes(&self) -> Option<i64> {
+        self.memory_mb.map(|mb| i64::from(mb) * 1024 * 1024)
+    }
+
+    pub fn nano_cpus(&self) -> Option<i64> {
+        self.cpu_millis.map(|millis| i64::from(millis) * 1_000_000)
+    }
+}
+
 #[derive(Debug)]
 pub struct NewDatabase {
     pub id: Id,

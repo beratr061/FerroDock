@@ -1,6 +1,10 @@
+use std::time::Duration;
+
 use ferrodock_core::AppResult;
-use ferrodock_db::runtime_config::MountRecord;
-use ferrodock_infra::docker::{APPLICATION_LABEL, MountSource, WorkloadMount, WorkloadPort};
+use ferrodock_db::runtime_config::{HealthCheckRecord, MountRecord, WorkloadRecord};
+use ferrodock_infra::docker::{
+    APPLICATION_LABEL, HealthProbe, MountSource, WorkloadHealth, WorkloadMount, WorkloadPort,
+};
 
 use super::artifact::Job;
 
@@ -8,6 +12,34 @@ use super::artifact::Job;
 pub struct Storage {
     pub mounts: Vec<WorkloadMount>,
     pub ports: Vec<WorkloadPort>,
+    pub workload: WorkloadRecord,
+}
+
+fn seconds(value: u16) -> Duration {
+    Duration::from_secs(u64::from(value))
+}
+
+fn health(check: &HealthCheckRecord) -> WorkloadHealth {
+    let probe = match check.port {
+        Some(port) if check.kind == "http" => HealthProbe::Http {
+            port,
+            path: check.target.clone(),
+        },
+        _ => HealthProbe::Command(check.target.clone()),
+    };
+    WorkloadHealth {
+        probe,
+        interval: seconds(check.interval_seconds),
+        timeout: seconds(check.timeout_seconds),
+        retries: check.retries,
+        start_period: seconds(check.start_period_seconds),
+    }
+}
+
+impl Storage {
+    pub fn health(&self) -> Option<WorkloadHealth> {
+        self.workload.health.as_ref().map(health)
+    }
 }
 
 impl Job<'_> {
@@ -30,7 +62,16 @@ impl Job<'_> {
                 protocol: port.protocol,
             })
             .collect();
-        Ok(Storage { mounts, ports })
+        let workload = self
+            .ctx
+            .runtime_configs
+            .workload(self.application.id)
+            .await?;
+        Ok(Storage {
+            mounts,
+            ports,
+            workload,
+        })
     }
 
     async fn prepare_mount(&self, record: MountRecord) -> AppResult<WorkloadMount> {

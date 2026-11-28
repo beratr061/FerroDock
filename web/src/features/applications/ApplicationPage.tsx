@@ -19,6 +19,7 @@ import { LogsPanel } from "./logs/LogsPanel";
 import { RuntimePanel } from "./runtime/RuntimePanel";
 import { VolumeBackups } from "./runtime/VolumeBackups";
 import { isCompose, sourceSummary } from "./sourceForm";
+import { WorkloadPanel } from "./workload/WorkloadPanel";
 import { applicationTab, type ApplicationTab } from "./tabs";
 import { VariablesPanel } from "./variables/VariablesPanel";
 
@@ -36,6 +37,7 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
       return (
         <>
           <RuntimePanel application={application} />
+          {isCompose(application) ? null : <WorkloadPanel applicationId={application.id} />}
           <VolumeBackups application={application} />
         </>
       );

@@ -17,6 +17,7 @@ mod runtime_config;
 mod sessions;
 mod variables;
 mod webhooks;
+mod workload;
 
 use std::time::Duration;
 

@@ -1,0 +1,155 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO domains (id, application_id, host, path_prefix, container_port, https, service,\n                                  basic_auth_user, basic_auth_hash, strip_prefix, redirect_www, enabled,\n                                  certificate)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)\n             RETURNING id, application_id, host, path_prefix, container_port, https, service,\n                       basic_auth_user, basic_auth_hash,\n                       jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,\n                                          'enabled', enabled, 'certificate', certificate)\n                       AS \"options!: Json<DomainOptions>\",\n                       created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "application_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "application_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "host",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "host"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "path_prefix",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "path_prefix"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "container_port",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "container_port"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "https",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "https"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "service",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "service"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "basic_auth_user",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "basic_auth_user"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "basic_auth_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "basic_auth_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "options!: Json<DomainOptions>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Bool",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      null,
+      false
+    ]
+  },
+  "hash": "dc086e5f276824f4b58987c58c2fdc304fb209c01589fd2c5aefdf58480db150"
+}

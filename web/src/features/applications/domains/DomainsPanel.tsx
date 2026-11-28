@@ -6,15 +6,35 @@ import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { Button, InlineAlert } from "@/shared/ui";
 
-import { AddDomainForm } from "./AddDomainForm";
+import { AddDomainForm } from "./DomainEditors";
 import { DomainRow } from "./DomainRow";
-import { domainsQuery } from "./api";
+import { domainsQuery, type Domain } from "./api";
+
+interface DomainListProps {
+  applicationId: string;
+  compose: boolean;
+  domains: Domain[] | undefined;
+  adding: boolean;
+}
+
+function DomainList({ applicationId, compose, domains, adding }: DomainListProps) {
+  const { t } = useTranslation("applications");
+  if (domains?.length === 0 && !adding) {
+    return <p className="px-4 py-6 text-muted">{t("domains.empty")}</p>;
+  }
+  return (
+    <ul>
+      {(domains ?? []).map((domain) => (
+        <DomainRow key={domain.id} applicationId={applicationId} compose={compose} domain={domain} />
+      ))}
+    </ul>
+  );
+}
 
 export function DomainsPanel({ applicationId, compose }: { applicationId: string; compose: boolean }) {
   const { t } = useTranslation("applications");
   const domains = useQuery(domainsQuery(applicationId));
   const [adding, setAdding] = useState(false);
-  const list = domains.data?.domains ?? [];
 
   return (
     <section className="flex flex-col gap-3">
@@ -35,13 +55,15 @@ export function DomainsPanel({ applicationId, compose }: { applicationId: string
       {domains.data?.proxy_enabled === false ? <InlineAlert tone="warning">{t("domains.proxyDisabled")}</InlineAlert> : null}
       {domains.isError ? <InlineAlert tone="danger">{errorMessage(domains.error, t)}</InlineAlert> : null}
       <div className="overflow-hidden rounded-panel border border-border bg-surface">
-        {adding ? <AddDomainForm applicationId={applicationId} compose={compose} onDone={() => setAdding(false)} /> : null}
-        {domains.data && list.length === 0 && !adding ? <p className="px-4 py-6 text-muted">{t("domains.empty")}</p> : null}
-        <ul>
-          {list.map((domain) => (
-            <DomainRow key={domain.id} applicationId={applicationId} domain={domain} />
-          ))}
-        </ul>
+        {adding ? (
+          <AddDomainForm
+            applicationId={applicationId}
+            compose={compose}
+            suggestedHost={domains.data?.suggested_host ?? null}
+            onDone={() => setAdding(false)}
+          />
+        ) : null}
+        <DomainList applicationId={applicationId} compose={compose} domains={domains.data?.domains} adding={adding} />
       </div>
     </section>
   );

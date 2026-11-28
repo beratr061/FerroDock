@@ -5,26 +5,15 @@ use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::ApplicationRecord;
 use ferrodock_db::domains::{DomainRecord, NewDomain};
 use ferrodock_db::{ApplicationRepo, DomainRepo};
-use ferrodock_infra::proxy::{
-    DnsReport, ProxyRoutes, check_dns, normalize_host, normalize_path_prefix,
-};
+use ferrodock_infra::proxy::{DnsReport, ProxyRoutes, check_dns};
 use serde_json::json;
 
 use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
 
-use super::basic_auth::{BasicAuthInput, hash_credential};
-use super::routes::{is_compose, publish_routes};
-
-#[derive(Debug, Clone)]
-pub struct NewDomainInput {
-    pub host: String,
-    pub path_prefix: Option<String>,
-    pub container_port: u16,
-    pub https: bool,
-    pub service: Option<String>,
-    pub basic_auth: Option<BasicAuthInput>,
-}
+use super::basic_auth::{BasicAuthCredential, hash_credential};
+use super::input::{NewDomainInput, alias_host, build};
+use super::routes::publish_routes;
 
 #[derive(Debug, Clone, Default)]
 pub struct DomainSettings {
@@ -47,33 +36,20 @@ impl std::fmt::Debug for DomainService {
     }
 }
 
-fn compose_service(
-    application: &ApplicationRecord,
-    service: Option<&str>,
-) -> AppResult<Option<String>> {
-    let service = service.map(str::trim).filter(|value| !value.is_empty());
-    match (is_compose(application), service) {
-        (true, Some(name)) if valid_service_name(name) => Ok(Some(name.to_owned())),
-        (true, _) => Err(AppError::validation("DOMAIN_SERVICE_REQUIRED")),
-        (false, Some(_)) => Err(AppError::validation("DOMAIN_SERVICE_UNSUPPORTED")),
-        (false, None) => Ok(None),
-    }
-}
-
-fn valid_service_name(name: &str) -> bool {
-    name.len() <= 63
-        && name.starts_with(|c: char| c.is_ascii_alphanumeric())
-        && name
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_' | '.'))
-}
-
 fn taken(error: AppError) -> AppError {
     if error.code() == "ALREADY_EXISTS" {
         AppError::conflict("DOMAIN_TAKEN")
     } else {
         error
     }
+}
+
+fn kept_credential(record: &DomainRecord) -> Option<BasicAuthCredential> {
+    record
+        .basic_auth_user
+        .clone()
+        .zip(record.basic_auth_hash.clone())
+        .map(|(username, hash)| BasicAuthCredential { username, hash })
 }
 
 impl DomainService {
@@ -106,6 +82,18 @@ impl DomainService {
         self.domains.list(application_id).await
     }
 
+    pub async fn suggested_host(
+        &self,
+        principal: &Principal,
+        application_id: Id,
+    ) -> AppResult<Option<String>> {
+        let application = self.owned(principal, application_id).await?;
+        Ok(match self.settings.public_ip {
+            Some(IpAddr::V4(ip)) => Some(format!("{}.{ip}.sslip.io", application.slug)),
+            _ => None,
+        })
+    }
+
     pub async fn add(
         &self,
         actor: Actor<'_>,
@@ -114,30 +102,54 @@ impl DomainService {
     ) -> AppResult<DomainRecord> {
         actor.principal.require(Role::Developer)?;
         let application = self.owned(actor.principal, application_id).await?;
-        let host = normalize_host(&input.host)?;
-        if self.settings.panel_host.as_deref() == Some(host.as_str()) {
-            return Err(AppError::conflict("DOMAIN_RESERVED"));
-        }
-        if input.container_port == 0 {
-            return Err(AppError::validation("DOMAIN_PORT_INVALID"));
-        }
-        let credential = hash_credential(input.basic_auth).await?;
-        let domain = NewDomain {
-            id: Id::new(),
-            application_id,
-            host,
-            path_prefix: normalize_path_prefix(input.path_prefix.as_deref())?,
-            container_port: input.container_port,
-            https: input.https,
-            service: compose_service(&application, input.service.as_deref())?,
-            basic_auth_user: credential.as_ref().map(|c| c.username.clone()),
-            basic_auth_hash: credential.map(|c| c.hash),
-        };
+        let credential = hash_credential(input.basic_auth.clone()).await?;
+        let domain = build(
+            &application,
+            (Id::new(), application_id),
+            &input,
+            credential,
+        )?;
+        self.ensure_allowed(&domain)?;
         let record = self.domains.create(domain).await.map_err(taken)?;
         self.sync(&application).await?;
         let metadata = json!({ "application_id": application_id, "host": record.host });
         self.audit
             .change(actor, "domain.created", record.id, metadata)
+            .await;
+        Ok(record)
+    }
+
+    pub async fn update(
+        &self,
+        actor: Actor<'_>,
+        ids: (Id, Id),
+        input: NewDomainInput,
+        keep_basic_auth: bool,
+    ) -> AppResult<DomainRecord> {
+        actor.principal.require(Role::Developer)?;
+        let (application_id, id) = ids;
+        let application = self.owned(actor.principal, application_id).await?;
+        let current = self.find(application_id, id).await?;
+        let credential = match (
+            hash_credential(input.basic_auth.clone()).await?,
+            keep_basic_auth,
+        ) {
+            (Some(fresh), _) => Some(fresh),
+            (None, true) => kept_credential(&current),
+            (None, false) => None,
+        };
+        let domain = build(&application, (id, application_id), &input, credential)?;
+        self.ensure_allowed(&domain)?;
+        let record = self
+            .domains
+            .update(domain)
+            .await
+            .map_err(taken)?
+            .ok_or_else(|| AppError::not_found("DOMAIN_NOT_FOUND"))?;
+        self.sync(&application).await?;
+        let metadata = json!({ "application_id": application_id, "host": record.host });
+        self.audit
+            .change(actor, "domain.updated", record.id, metadata)
             .await;
         Ok(record)
     }
@@ -162,13 +174,30 @@ impl DomainService {
         application_id: Id,
         id: Id,
     ) -> AppResult<DnsReport> {
-        let domain = self
-            .list(principal, application_id)
+        self.owned(principal, application_id).await?;
+        let domain = self.find(application_id, id).await?;
+        Ok(check_dns(&domain.host, self.settings.public_ip).await)
+    }
+
+    fn ensure_allowed(&self, domain: &NewDomain) -> AppResult<()> {
+        let panel = self.settings.panel_host.as_deref();
+        let alias = domain
+            .options
+            .redirect_www
+            .then(|| alias_host(&domain.host));
+        if panel.is_some() && (panel == Some(domain.host.as_str()) || panel == alias.as_deref()) {
+            return Err(AppError::conflict("DOMAIN_RESERVED"));
+        }
+        Ok(())
+    }
+
+    async fn find(&self, application_id: Id, id: Id) -> AppResult<DomainRecord> {
+        self.domains
+            .list(application_id)
             .await?
             .into_iter()
             .find(|domain| domain.id == id)
-            .ok_or_else(|| AppError::not_found("DOMAIN_NOT_FOUND"))?;
-        Ok(check_dns(&domain.host, self.settings.public_ip).await)
+            .ok_or_else(|| AppError::not_found("DOMAIN_NOT_FOUND"))
     }
 
     async fn sync(&self, application: &ApplicationRecord) -> AppResult<()> {

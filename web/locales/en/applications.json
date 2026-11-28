@@ -107,7 +107,20 @@
     "authUserInvalid": "Use up to 64 characters without spaces or colons.",
     "authPassword": "Password",
     "authPasswordHint": "8 to 72 characters. Only a bcrypt hash is stored.",
-    "protectedLabel": "password for {{user}}"
+    "protectedLabel": "password for {{user}}",
+    "save": "Save domain",
+    "edit": "Edit",
+    "disabled": "Disabled",
+    "enabled": "Route traffic to this domain",
+    "redirectWww": "Redirect the www / non-www variant here",
+    "stripPrefix": "Strip the path before forwarding",
+    "externalCertificate": "Certificate comes from a proxy in front (Cloudflare)",
+    "optionsHint": "The www variant needs its own DNS record. Use the external certificate option only when a proxy such as Cloudflare terminates TLS before this server; the panel then skips Let's Encrypt.",
+    "suggestion": "No domain yet? Try",
+    "authPasswordKeep": "Leave empty to keep the current password.",
+    "strippedLabel": "path stripped",
+    "wwwLabel": "www redirect",
+    "externalLabel": "external certificate"
   },
   "variables": {
     "title": "Environment variables",
@@ -166,6 +179,34 @@
     "volumeBackups": {
       "title": "Backups of {{volume}}",
       "description": "Encrypted archives of the files in this volume. The archive is taken while the application runs; a restore stops its containers, replaces the volume contents and starts them again."
+    }
+  },
+  "workload": {
+    "title": "Resources and health",
+    "description": "Cap memory and CPU so one application cannot starve the server, choose how long it may take to shut down, and tell FerroDock how to know the new container is healthy before traffic moves to it. Changes apply on the next deployment.",
+    "memory": "Memory limit (MiB)",
+    "cpus": "CPU limit (cores)",
+    "unlimited": "No limit",
+    "stopGrace": "Shutdown grace (s)",
+    "rangeInvalid": "Use a number between {{min}} and {{max}}.",
+    "save": "Save resources and health",
+    "health": {
+      "title": "Health check",
+      "none": "Automatic",
+      "http": "HTTP",
+      "command": "Command",
+      "noneHint": "Uses the image's own HEALTHCHECK when it has one, otherwise waits until the container listens on its domain port.",
+      "httpHint": "Requests the path inside the container with curl or wget; any 2xx or 3xx answer counts as healthy. The image needs one of them installed.",
+      "commandHint": "Runs the command inside the container with sh; exit code 0 counts as healthy.",
+      "path": "Path",
+      "commandLabel": "Command",
+      "port": "Container port",
+      "targetInvalid": "Enter a path or command.",
+      "portInvalid": "Enter a port between 1 and 65535.",
+      "interval": "Interval (s)",
+      "timeout": "Timeout (s)",
+      "retries": "Retries",
+      "startPeriod": "Start period (s)"
     }
   },
   "tabs": {

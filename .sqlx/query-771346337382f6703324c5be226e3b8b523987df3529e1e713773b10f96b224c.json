@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO application_workload (application_id, memory_limit_mb, cpu_limit_millis,\n         stop_grace_seconds, health_kind, health_target, health_port, health_interval_seconds,\n         health_timeout_seconds, health_retries, health_start_period_seconds)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)\n         ON CONFLICT (application_id) DO UPDATE SET memory_limit_mb = $2, cpu_limit_millis = $3,\n         stop_grace_seconds = $4, health_kind = $5, health_target = $6, health_port = $7,\n         health_interval_seconds = $8, health_timeout_seconds = $9, health_retries = $10,\n         health_start_period_seconds = $11",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "771346337382f6703324c5be226e3b8b523987df3529e1e713773b10f96b224c"
+}

@@ -3,8 +3,11 @@ use ferrodock_core::{AppError, AppResult, Id};
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
+use super::workload;
 use super::{PgStore, db_error};
-use crate::runtime_config::{MountRecord, PortRecord, RuntimeConfigRecord, RuntimeConfigRepo};
+use crate::runtime_config::{
+    MountRecord, PortRecord, RuntimeConfigRecord, RuntimeConfigRepo, WorkloadRecord,
+};
 
 struct PortRow {
     published_port: i32,
@@ -127,5 +130,13 @@ impl RuntimeConfigRepo for PgStore {
         insert_mounts(&mut tx, id, config.mounts).await?;
         insert_ports(&mut tx, id, config.ports).await?;
         tx.commit().await.map_err(db_error)
+    }
+
+    async fn workload(&self, application_id: Id) -> AppResult<WorkloadRecord> {
+        workload::load(&self.pool, application_id.as_uuid()).await
+    }
+
+    async fn replace_workload(&self, application_id: Id, record: WorkloadRecord) -> AppResult<()> {
+        workload::save(&self.pool, application_id.as_uuid(), record).await
     }
 }

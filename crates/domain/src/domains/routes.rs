@@ -4,6 +4,8 @@ use ferrodock_db::domains::DomainRecord;
 use ferrodock_infra::docker::{application_key, compose_service_alias, network_alias, short_key};
 use ferrodock_infra::proxy::{ProxyRoutes, Route};
 
+use super::input::alias_host;
+
 pub fn is_compose(application: &ApplicationRecord) -> bool {
     matches!(&application.source, SourceRecord::Git(git) if git.build_kind == "compose")
 }
@@ -24,14 +26,22 @@ fn target(application: &ApplicationRecord, domain: &DomainRecord) -> Option<Stri
 pub fn routes_for(application: &ApplicationRecord, domains: Vec<DomainRecord>) -> Vec<Route> {
     domains
         .into_iter()
+        .filter(|domain| domain.options.enabled)
         .filter_map(|domain| {
             let basic_auth = domain
                 .basic_auth_user
                 .as_ref()
                 .zip(domain.basic_auth_hash.as_ref())
                 .map(|(user, hash)| format!("{user}:{hash}"));
+            let redirect_from = domain
+                .options
+                .redirect_www
+                .then(|| alias_host(&domain.host));
             Some(Route {
                 basic_auth,
+                redirect_from,
+                lets_encrypt: domain.options.certificate == "letsencrypt",
+                strip_prefix: domain.options.strip_prefix,
                 key: short_key(domain.id, 8),
                 target: target(application, &domain)?,
                 host: domain.host,

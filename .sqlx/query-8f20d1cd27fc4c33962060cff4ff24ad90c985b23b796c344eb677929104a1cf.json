@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT memory_limit_mb, cpu_limit_millis, stop_grace_seconds, health_kind, health_target,\n         health_port, health_interval_seconds, health_timeout_seconds, health_retries,\n         health_start_period_seconds\n         FROM application_workload WHERE application_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "memory_limit_mb",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "memory_limit_mb"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "cpu_limit_millis",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "cpu_limit_millis"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "stop_grace_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "stop_grace_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "health_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "health_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "health_target",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "health_target"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "health_port",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "health_port"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "health_interval_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "health_interval_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "health_timeout_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "health_timeout_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "health_retries",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "health_retries"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "health_start_period_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_workload",
+            "name": "health_start_period_seconds"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8f20d1cd27fc4c33962060cff4ff24ad90c985b23b796c344eb677929104a1cf"
+}

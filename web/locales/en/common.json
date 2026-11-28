@@ -157,7 +157,13 @@
     "COMPOSE_OPTION_FORBIDDEN": "Service {{service}} uses {{option}}, which can reach the server outside its container. Remove it, or ask the owner to mark this stack as trusted.",
     "COMPOSE_TRUST_NOT_APPLICABLE": "Only compose applications can be marked as trusted.",
     "WEBHOOK_NOT_APPLICABLE": "Push to deploy is only available for applications built from a Git repository.",
-    "WEBHOOK_PAYLOAD_INVALID": "The webhook body is not a push event in JSON."
+    "WEBHOOK_PAYLOAD_INVALID": "The webhook body is not a push event in JSON.",
+    "WORKLOAD_VALUE_INVALID": "Use between {{min}} and {{max}} for {{field}}.",
+    "WORKLOAD_MEMORY_INVALID": "Use between {{min}} and {{max}} MiB of memory.",
+    "WORKLOAD_CPU_INVALID": "Use between {{min}} and {{max}} thousandths of a CPU.",
+    "HEALTH_PATH_INVALID": "The health check path must start with / and use only URL-safe characters.",
+    "HEALTH_COMMAND_INVALID": "The health check command must be a single line of at most 512 characters.",
+    "HEALTH_PORT_REQUIRED": "An HTTP health check needs the container port."
   },
   "terminal": {
     "workspace": "Terminals",

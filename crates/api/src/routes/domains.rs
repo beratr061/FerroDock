@@ -1,11 +1,10 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use ferrodock_domain::domains::{BasicAuthInput, NewDomainInput};
 use uuid::Uuid;
 
 use super::actor;
-use crate::dto::{CreateDomainRequest, DnsCheckDto, DomainDto, DomainListDto};
+use crate::dto::{CreateDomainRequest, DnsCheckDto, DomainDto, DomainListDto, UpdateDomainRequest};
 use crate::error::{ApiResult, ErrorEnvelope};
 use crate::extract::{Auth, ClientMeta};
 use crate::state::AppState;
@@ -24,8 +23,10 @@ pub async fn list_domains(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<DomainListDto>> {
     let domains = state.domains.list(&principal, id.into()).await?;
+    let suggested_host = state.domains.suggested_host(&principal, id.into()).await?;
     Ok(Json(DomainListDto {
         proxy_enabled: state.domains.proxy_enabled(),
+        suggested_host,
         domains: domains.into_iter().map(Into::into).collect(),
     }))
 }
@@ -51,22 +52,49 @@ pub async fn create_domain(
     Path(id): Path<Uuid>,
     Json(request): Json<CreateDomainRequest>,
 ) -> ApiResult<(StatusCode, Json<DomainDto>)> {
-    let input = NewDomainInput {
-        host: request.host,
-        path_prefix: request.path_prefix,
-        container_port: request.container_port,
-        https: request.https.unwrap_or(true),
-        service: request.service,
-        basic_auth: request.basic_auth.map(|auth| BasicAuthInput {
-            username: auth.username,
-            password: auth.password.into_inner(),
-        }),
-    };
     let domain = state
         .domains
-        .add(actor(&principal, &client), id.into(), input)
+        .add(actor(&principal, &client), id.into(), request.into())
         .await?;
     Ok((StatusCode::CREATED, Json(domain.into())))
+}
+
+#[utoipa::path(
+    patch,
+    path = "/api/v1/applications/{id}/domains/{domain_id}",
+    tag = "domains",
+    description = "Replaces a domain's settings and republishes its routes. Basic auth is kept when keep_basic_auth is true and no new credential is given",
+    params(
+        ("id" = Uuid, Path, description = "Application id"),
+        ("domain_id" = Uuid, Path, description = "Domain id")
+    ),
+    request_body = UpdateDomainRequest,
+    responses(
+        (status = 200, body = DomainDto),
+        (status = 403, body = ErrorEnvelope),
+        (status = 404, body = ErrorEnvelope),
+        (status = 409, body = ErrorEnvelope),
+        (status = 422, body = ErrorEnvelope)
+    )
+)]
+pub async fn update_domain(
+    State(state): State<AppState>,
+    Auth(principal): Auth,
+    client: ClientMeta,
+    Path((id, domain_id)): Path<(Uuid, Uuid)>,
+    Json(request): Json<UpdateDomainRequest>,
+) -> ApiResult<Json<DomainDto>> {
+    let ids = (id.into(), domain_id.into());
+    let domain = state
+        .domains
+        .update(
+            actor(&principal, &client),
+            ids,
+            request.domain.into(),
+            request.keep_basic_auth,
+        )
+        .await?;
+    Ok(Json(domain.into()))
 }
 
 #[utoipa::path(

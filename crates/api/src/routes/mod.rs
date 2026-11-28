@@ -50,6 +50,7 @@ pub(crate) use deployments::{
 pub(crate) use docker::{__path_container_action, __path_docker_info, __path_list_containers};
 pub(crate) use domains::{
     __path_check_domain_dns, __path_create_domain, __path_delete_domain, __path_list_domains,
+    __path_update_domain,
 };
 pub(crate) use environments::{__path_create_environment, __path_delete_environment};
 pub(crate) use health::__path_check;
@@ -59,7 +60,10 @@ pub(crate) use projects::{
     __path_update_project,
 };
 pub(crate) use realtime::__path_realtime;
-pub(crate) use runtime_config::{__path_get_runtime_config, __path_replace_runtime_config};
+pub(crate) use runtime_config::{
+    __path_get_runtime_config, __path_get_workload, __path_replace_runtime_config,
+    __path_replace_workload,
+};
 pub(crate) use scheduled_backups::ScheduledBackupApi;
 pub(crate) use setup::{__path_complete, __path_status};
 pub(crate) use terminal::__path_terminal;
@@ -168,7 +172,7 @@ fn domain_routes() -> Router<AppState> {
         )
         .route(
             "/applications/{id}/domains/{domain_id}",
-            delete(domains::delete_domain),
+            delete(domains::delete_domain).patch(domains::update_domain),
         )
         .route(
             "/applications/{id}/domains/{domain_id}/dns",
@@ -189,6 +193,10 @@ fn variable_routes() -> Router<AppState> {
         .route(
             "/applications/{id}/runtime",
             get(runtime_config::get_runtime_config).put(runtime_config::replace_runtime_config),
+        )
+        .route(
+            "/applications/{id}/workload",
+            get(runtime_config::get_workload).put(runtime_config::replace_workload),
         )
 }
 

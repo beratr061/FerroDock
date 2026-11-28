@@ -5,6 +5,7 @@ mod backups;
 mod databases;
 mod deployments;
 mod docker;
+mod domain_options;
 mod domains;
 mod password;
 mod projects;
@@ -13,6 +14,7 @@ mod scheduled_backups;
 mod updates;
 mod variables;
 mod webhooks;
+mod workload_settings;
 mod workloads;
 
 pub use api_keys::{ApiKeyDto, CreateApiKeyRequest, CreatedApiKeyResponse};
@@ -35,8 +37,10 @@ pub use deployments::{
 pub use docker::{
     ContainerActionDto, ContainerActionRequest, ContainerDto, ContainerListQuery, EngineInfoDto,
 };
+pub use domain_options::{CertificateDto, DomainOptionsDto};
 pub use domains::{
     BasicAuthRequest, CreateDomainRequest, DnsCheckDto, DnsVerdictDto, DomainDto, DomainListDto,
+    UpdateDomainRequest,
 };
 pub use password::Password;
 pub use projects::{
@@ -51,4 +55,5 @@ pub use scheduled_backups::{
 pub use updates::{UpdateCheckDto, UpdateOverviewDto, UpdateRecordDto, UpdateStateDto};
 pub use variables::{ReplaceVariablesRequest, RevealedVariableDto, VariableDto, VariableInputDto};
 pub use webhooks::{CreatedWebhookDto, WebhookDeliveryDto, WebhookDto};
+pub use workload_settings::{HealthCheckDto, HealthKindDto, WorkloadSettingsDto};
 pub use workloads::WorkloadDto;

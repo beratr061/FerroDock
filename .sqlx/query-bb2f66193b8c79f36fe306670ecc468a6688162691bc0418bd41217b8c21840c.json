@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, application_id, host, path_prefix, container_port, https, service,\n                    basic_auth_user, basic_auth_hash, created_at\n             FROM domains WHERE application_id = $1 ORDER BY host, path_prefix",
+  "query": "UPDATE domains SET host = $3, path_prefix = $4, container_port = $5, https = $6,\n                    service = $7, basic_auth_user = $8, basic_auth_hash = $9, strip_prefix = $10,\n                    redirect_www = $11, enabled = $12, certificate = $13\n             WHERE id = $1 AND application_id = $2\n             RETURNING id, application_id, host, path_prefix, container_port, https, service,\n                       basic_auth_user, basic_auth_hash,\n                       jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,\n                                          'enabled', enabled, 'certificate', certificate)\n                       AS \"options!: Json<DomainOptions>\",\n                       created_at",
   "describe": {
     "columns": [
       {
@@ -104,6 +104,12 @@
       },
       {
         "ordinal": 9,
+        "name": "options!: Json<DomainOptions>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -116,7 +122,19 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Bool",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Text"
       ]
     },
     "nullable": [
@@ -129,8 +147,9 @@
       true,
       true,
       true,
+      null,
       false
     ]
   },
-  "hash": "e5a75d1b780b98553f3f54d1549167261a7df6e456c16985a60b61c8c2dd9031"
+  "hash": "bb2f66193b8c79f36fe306670ecc468a6688162691bc0418bd41217b8c21840c"
 }

@@ -6,18 +6,18 @@ use bollard::models::{
 };
 use bollard::query_parameters::{
     CreateContainerOptionsBuilder, ListContainersOptionsBuilder, LogsOptionsBuilder,
-    RemoveContainerOptionsBuilder, StopContainerOptionsBuilder,
+    RemoveContainerOptionsBuilder,
 };
 use ferrodock_core::AppResult;
 use futures_util::StreamExt;
 
+use super::health::{WorkloadHealth, health_config};
 use super::images::WORKLOAD_NETWORK;
 use super::workload_storage::{WorkloadMount, WorkloadPort, exposed_ports, with_storage};
 use super::{DockerEngine, MANAGED_LABEL, docker_error, is_not_modified};
 
 pub const APPLICATION_LABEL: &str = "ferrodock.application";
 pub const DEPLOYMENT_LABEL: &str = "ferrodock.deployment";
-const STOP_GRACE_SECONDS: i32 = 15;
 const DIAGNOSTIC_LINES: &str = "40";
 
 #[derive(Debug, Clone)]
@@ -30,6 +30,10 @@ pub struct WorkloadSpec {
     pub env: Vec<String>,
     pub mounts: Vec<WorkloadMount>,
     pub ports: Vec<WorkloadPort>,
+    pub memory_bytes: Option<i64>,
+    pub nano_cpus: Option<i64>,
+    pub stop_grace_seconds: u16,
+    pub health: Option<WorkloadHealth>,
 }
 
 #[derive(Debug, Clone)]
@@ -58,6 +62,8 @@ fn container_body(spec: &WorkloadSpec) -> ContainerCreateBody {
         env: Some(spec.env.clone()),
         labels: Some(labels(spec)),
         exposed_ports: exposed_ports(&spec.ports),
+        healthcheck: spec.health.as_ref().map(health_config),
+        stop_timeout: Some(i64::from(spec.stop_grace_seconds)),
         host_config: Some(with_storage(
             HostConfig {
                 restart_policy: Some(RestartPolicy {
@@ -66,6 +72,9 @@ fn container_body(spec: &WorkloadSpec) -> ContainerCreateBody {
                 }),
                 init: Some(true),
                 network_mode: Some(WORKLOAD_NETWORK.to_owned()),
+                memory: spec.memory_bytes,
+                memory_swap: spec.memory_bytes,
+                nano_cpus: spec.nano_cpus,
                 ..HostConfig::default()
             },
             &spec.mounts,
@@ -100,10 +109,7 @@ impl DockerEngine {
     }
 
     pub async fn stop_workload(&self, id: &str) -> AppResult<()> {
-        let options = StopContainerOptionsBuilder::new()
-            .t(STOP_GRACE_SECONDS)
-            .build();
-        match self.client.stop_container(id, Some(options)).await {
+        match self.client.stop_container(id, None).await {
             Err(error) if !is_not_modified(&error) => Err(docker_error(error)),
             _ => Ok(()),
         }

@@ -157,7 +157,13 @@
     "COMPOSE_OPTION_FORBIDDEN": "{{service}} servisi {{option}} kullanıyor; bu, konteynerin dışındaki sunucuya erişebilir. Kaldırın ya da sahibinden bu stack'i güvenilir olarak işaretlemesini isteyin.",
     "COMPOSE_TRUST_NOT_APPLICABLE": "Yalnızca compose uygulamaları güvenilir olarak işaretlenebilir.",
     "WEBHOOK_NOT_APPLICABLE": "Push ile deploy yalnızca Git reposundan derlenen uygulamalarda kullanılabilir.",
-    "WEBHOOK_PAYLOAD_INVALID": "Webhook gövdesi JSON biçiminde bir push olayı değil."
+    "WEBHOOK_PAYLOAD_INVALID": "Webhook gövdesi JSON biçiminde bir push olayı değil.",
+    "WORKLOAD_VALUE_INVALID": "{{field}} için {{min}} ile {{max}} arasında bir değer kullanın.",
+    "WORKLOAD_MEMORY_INVALID": "{{min}} ile {{max}} MiB arasında bellek kullanın.",
+    "WORKLOAD_CPU_INVALID": "CPU'nun binde {{min}} ile {{max}} arasında bir değer kullanın.",
+    "HEALTH_PATH_INVALID": "Sağlık kontrolü yolu / ile başlamalı ve yalnızca URL'de güvenli karakterler içermeli.",
+    "HEALTH_COMMAND_INVALID": "Sağlık kontrolü komutu en fazla 512 karakterlik tek bir satır olmalı.",
+    "HEALTH_PORT_REQUIRED": "HTTP sağlık kontrolü konteyner portunu gerektirir."
   },
   "terminal": {
     "workspace": "Terminaller",

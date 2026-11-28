@@ -7,6 +7,13 @@ use super::artifact::Job;
 use super::storage::Storage;
 
 const READINESS_TIMEOUT: Duration = Duration::from_secs(180);
+const HEALTH_SLACK: Duration = Duration::from_secs(30);
+
+fn readiness_timeout(spec: &WorkloadSpec) -> Duration {
+    spec.health.as_ref().map_or(READINESS_TIMEOUT, |health| {
+        READINESS_TIMEOUT.max(health.worst_case() + HEALTH_SLACK)
+    })
+}
 
 impl Job<'_> {
     pub async fn release(&self, image: &str) -> AppResult<()> {
@@ -43,6 +50,8 @@ impl Job<'_> {
     }
 
     fn workload_spec(&self, image: &str, storage: Storage) -> WorkloadSpec {
+        let health = storage.health();
+        let limits = storage.workload.limits;
         WorkloadSpec {
             name: self.names.container(),
             image: image.to_owned(),
@@ -56,6 +65,10 @@ impl Job<'_> {
                 .collect(),
             mounts: storage.mounts,
             ports: storage.ports,
+            memory_bytes: limits.memory_bytes(),
+            nano_cpus: limits.nano_cpus(),
+            stop_grace_seconds: storage.workload.stop_grace_seconds,
+            health,
         }
     }
 
@@ -83,7 +96,7 @@ impl Job<'_> {
             .step("Waiting for the container to become ready")
             .await;
         let ready = docker
-            .wait_ready(&id, port, READINESS_TIMEOUT, self.cancel)
+            .wait_ready(&id, port, readiness_timeout(spec), self.cancel)
             .await;
         if ready.is_err() && !self.cancel.is_cancelled() {
             self.show_container_output(&id).await;
