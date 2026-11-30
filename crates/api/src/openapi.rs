@@ -34,7 +34,7 @@ use crate::routes::{
     __path_rollback_deployment, __path_rotate_deploy_key, __path_set_compose_trust, __path_sign_in,
     __path_sign_out, __path_start_update, __path_status, __path_terminal,
     __path_update_application, __path_update_domain, __path_update_overview, __path_update_project,
-    AuditApi, DatabaseApi, ScheduledBackupApi, WebhookApi,
+    AuditApi, DatabaseApi, ScheduledBackupApi, TwoFactorApi, WebhookApi,
 };
 
 #[derive(OpenApi)]
@@ -206,6 +206,7 @@ fn document() -> utoipa::openapi::OpenApi {
     let mut document = ApiDoc::openapi()
         .merge_from(DatabaseApi::openapi())
         .merge_from(AuditApi::openapi())
+        .merge_from(TwoFactorApi::openapi())
         .merge_from(WebhookApi::openapi())
         .merge_from(ScheduledBackupApi::openapi());
     describe_responses(&mut document);

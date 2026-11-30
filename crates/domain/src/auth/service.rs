@@ -1,6 +1,7 @@
 use std::str::FromStr;
 use std::sync::Arc;
 
+use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::events::{DomainEvent, EventBus};
 use ferrodock_core::{AppError, AppResult, Id, Secret};
 use ferrodock_db::records::{NewAuditEntry, NewOwner};
@@ -36,6 +37,7 @@ pub struct AuthService {
     pub(super) events: Arc<dyn EventBus>,
     pub(super) session_ttl: Duration,
     pub(super) setup_token: Option<Secret<String>>,
+    pub(super) secrets: Option<SecretBox>,
 }
 
 impl std::fmt::Debug for AuthService {
@@ -59,7 +61,14 @@ impl AuthService {
             events,
             session_ttl,
             setup_token: None,
+            secrets: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_secrets(mut self, secrets: SecretBox) -> Self {
+        self.secrets = Some(secrets);
+        self
     }
 
     #[must_use]

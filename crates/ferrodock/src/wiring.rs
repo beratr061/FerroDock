@@ -76,7 +76,7 @@ pub async fn migrate_only(config: &AppConfig) -> AppResult<()> {
     Ok(())
 }
 
-fn auth_service(config: &AppConfig, store: &PgStore) -> AuthService {
+fn auth_service(config: &AppConfig, store: &PgStore, secrets: SecretBox) -> AuthService {
     let shared = Arc::new(store.clone());
     let repos = AuthRepos {
         identity: shared.clone(),
@@ -88,6 +88,7 @@ fn auth_service(config: &AppConfig, store: &PgStore) -> AuthService {
     let session_ttl = Duration::hours(i64::from(config.session_ttl_hours));
     AuthService::new(repos, Arc::new(TracingEventBus), session_ttl)
         .with_setup_token(config.setup_token.clone())
+        .with_secrets(secrets)
 }
 
 fn api_settings(config: &AppConfig) -> ApiSettings {
@@ -183,7 +184,7 @@ fn app_state(
     updates: UpdateLauncher,
 ) -> AppState {
     let audit = AuditLog::new(Arc::new(store.clone()));
-    let auth = auth_service(config, store);
+    let auth = auth_service(config, store, deploy.secrets.clone());
     let shared = || Arc::new(store.clone());
     let (deployments, webhooks) = deployment_services(store, deploy, audit.clone());
     AppState {

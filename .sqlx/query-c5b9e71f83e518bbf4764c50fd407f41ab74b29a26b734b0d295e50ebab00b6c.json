@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET totp_enabled = true, updated_at = now()\n         WHERE id = $1 AND totp_secret_enc IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c5b9e71f83e518bbf4764c50fd407f41ab74b29a26b734b0d295e50ebab00b6c"
+}

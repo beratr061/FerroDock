@@ -2,9 +2,9 @@ use async_trait::async_trait;
 use ferrodock_core::{AppResult, Id};
 use time::OffsetDateTime;
 
-use super::{PgStore, db_error};
+use super::{PgStore, db_error, two_factor};
 use crate::SessionRepo;
-use crate::records::{NewSession, SessionRecord};
+use crate::records::{ChallengeRecord, NewChallenge, NewSession, SessionRecord};
 
 #[async_trait]
 impl SessionRepo for PgStore {
@@ -77,10 +77,30 @@ impl SessionRepo for PgStore {
     }
 
     async fn delete_expired(&self, now: OffsetDateTime) -> AppResult<u64> {
+        sqlx::query!("DELETE FROM login_challenges WHERE expires_at <= $1", now)
+            .execute(&self.pool)
+            .await
+            .map_err(db_error)?;
         sqlx::query!("DELETE FROM sessions WHERE expires_at <= $1", now)
             .execute(&self.pool)
             .await
             .map(|result| result.rows_affected())
             .map_err(db_error)
+    }
+
+    async fn create_challenge(&self, challenge: NewChallenge) -> AppResult<()> {
+        two_factor::create_challenge(&self.pool, challenge).await
+    }
+
+    async fn find_challenge(
+        &self,
+        token_hash: &[u8],
+        now: OffsetDateTime,
+    ) -> AppResult<Option<ChallengeRecord>> {
+        two_factor::find_challenge(&self.pool, token_hash, now).await
+    }
+
+    async fn delete_challenge(&self, id: Id) -> AppResult<()> {
+        two_factor::delete_challenge(&self.pool, id).await
     }
 }

@@ -139,5 +139,23 @@
     "test": "Test",
     "reachable": "Write, read and delete worked.",
     "remove": "Remove"
+  },
+  "security": {
+    "title": "Two-factor sign-in",
+    "description": "Ask for a code from an authenticator app (1Password, Bitwarden, Google Authenticator, Aegis) after the password. Recovery codes let you in if you lose the device.",
+    "on": "On",
+    "off": "Off",
+    "enable": "Turn on",
+    "disable": "Turn off",
+    "password": "Current password",
+    "continue": "Continue",
+    "scan": "Scan the code with your authenticator app, or enter this key by hand:",
+    "qrLabel": "QR code for the authenticator app",
+    "code": "6-digit code",
+    "confirm": "Confirm and turn on",
+    "recoveryWarning": "Save these recovery codes somewhere safe. Each works once, and they are not shown again.",
+    "saved": "I saved them",
+    "codesLeft_one": "{{count}} recovery code left.",
+    "codesLeft_other": "{{count}} recovery codes left."
   }
 }

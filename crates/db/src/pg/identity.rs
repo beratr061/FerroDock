@@ -3,9 +3,9 @@ use ferrodock_core::{AppError, AppResult, Id};
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
-use super::{PgStore, db_error};
+use super::{PgStore, db_error, two_factor};
 use crate::IdentityRepo;
-use crate::records::{MembershipRecord, NewOwner, OrganizationRecord, UserRecord};
+use crate::records::{MembershipRecord, NewOwner, OrganizationRecord, TotpState, UserRecord};
 
 const OWNER_BOOTSTRAP_LOCK: i64 = 0x00F3_D0C4;
 
@@ -83,6 +83,30 @@ impl IdentityRepo for PgStore {
                 role: r.role,
             })
             .collect())
+    }
+
+    async fn totp_state(&self, user_id: Id) -> AppResult<TotpState> {
+        two_factor::totp_state(&self.pool, user_id).await
+    }
+
+    async fn set_totp_secret(&self, user_id: Id, secret_enc: Option<&str>) -> AppResult<()> {
+        two_factor::set_totp_secret(&self.pool, user_id, secret_enc).await
+    }
+
+    async fn enable_totp(&self, user_id: Id, recovery_hashes: Vec<Vec<u8>>) -> AppResult<()> {
+        two_factor::enable_totp(&self.pool, user_id, recovery_hashes).await
+    }
+
+    async fn accept_totp_step(&self, user_id: Id, step: i64) -> AppResult<bool> {
+        two_factor::accept_totp_step(&self.pool, user_id, step).await
+    }
+
+    async fn use_recovery_code(&self, user_id: Id, code_hash: &[u8]) -> AppResult<bool> {
+        two_factor::use_recovery_code(&self.pool, user_id, code_hash).await
+    }
+
+    async fn recovery_codes_left(&self, user_id: Id) -> AppResult<i64> {
+        two_factor::recovery_codes_left(&self.pool, user_id).await
     }
 }
 

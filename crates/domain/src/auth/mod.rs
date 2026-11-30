@@ -1,4 +1,5 @@
 mod api_keys;
+mod challenge;
 mod confirm;
 mod input;
 mod model;
@@ -7,10 +8,14 @@ mod service;
 mod sessions;
 mod throttle;
 mod tokens;
+mod totp;
+mod two_factor;
 
 pub use api_keys::{ApiKeySummary, CreatedApiKey, NewApiKeyInput};
+pub use challenge::{SecondFactorInput, SignInOutcome, TotpChallenge};
 pub use input::{SetupInput, SignInInput};
 pub use model::{CurrentUser, Membership, Principal, Role};
 pub use service::{AuthRepos, AuthService};
 pub use sessions::SignedIn;
 pub use tokens::API_KEY_PREFIX;
+pub use two_factor::{TotpEnrollment, TwoFactorStatus};

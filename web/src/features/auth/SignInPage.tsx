@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 
@@ -5,8 +6,9 @@ import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { Button, InlineAlert, TextField } from "@/shared/ui";
 
-import { useSignIn } from "./api";
+import { needsSecondFactor, useSignIn } from "./api";
 import { AuthLayout } from "./AuthLayout";
+import { TotpStep } from "./TotpStep";
 
 interface SignInValues {
   email: string;
@@ -18,10 +20,22 @@ export function SignInPage() {
   const navigate = useNavigate();
   const signIn = useSignIn();
   const { register, handleSubmit, formState } = useForm<SignInValues>();
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const enter = (): void => void navigate({ to: "/projects" });
 
   const onSubmit = handleSubmit((values) =>
-    signIn.mutate(values, { onSuccess: () => void navigate({ to: "/projects" }) }),
+    signIn.mutate(values, {
+      onSuccess: (result) => (needsSecondFactor(result) ? setChallenge(result.challenge) : enter()),
+    }),
   );
+
+  if (challenge) {
+    return (
+      <AuthLayout title={t("totp.title")} description={t("totp.description")}>
+        <TotpStep challenge={challenge} onSignedIn={enter} onRestart={() => setChallenge(null)} />
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout title={t("signIn.title")} description={t("signIn.description")}>

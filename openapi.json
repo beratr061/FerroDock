@@ -1922,13 +1922,67 @@
         "tags": [
           "auth"
         ],
-        "description": "Signs in with email and password and sets an HttpOnly session cookie",
+        "description": "Signs in with email and password and sets an HttpOnly session cookie. When two-factor sign-in is on, answers 202 with a short-lived challenge for /auth/sign-in/totp instead",
         "operationId": "sign_in",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpChallengeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts from this address"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sign-in/totp": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "description": "Finishes a sign-in that answered 202 with a challenge, using a 6-digit authenticator code or an unused recovery code, and sets the session cookie",
+        "operationId": "complete_second_factor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondFactorRequest"
               }
             }
           },
@@ -1954,9 +2008,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Too many attempts from this address"
           }
         }
       }
@@ -1974,6 +2025,173 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/totp": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "description": "Reports whether two-factor sign-in is on for the current user and how many recovery codes are left",
+        "operationId": "two_factor_status",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/totp/disable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "description": "Turns two-factor sign-in off after re-checking the password and deletes the recovery codes",
+        "operationId": "disable_totp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordConfirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/totp/enable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "description": "Confirms enrollment with a current code, turns two-factor sign-in on and returns ten single-use recovery codes that are never shown again",
+        "operationId": "enable_totp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/totp/setup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "description": "Starts authenticator enrollment after re-checking the password; returns the secret and otpauth URL. Nothing changes at sign-in until a code is confirmed",
+        "operationId": "begin_totp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordConfirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpEnrollmentDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -6215,6 +6433,18 @@
           "bind"
         ]
       },
+      "PasswordConfirmation": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
       "PortDto": {
         "type": "object",
         "required": [
@@ -6285,6 +6515,20 @@
           "tcp",
           "udp"
         ]
+      },
+      "RecoveryCodesDto": {
+        "type": "object",
+        "required": [
+          "codes"
+        ],
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "ReplaceVariablesRequest": {
         "type": "object",
@@ -6369,6 +6613,23 @@
             "type": "string"
           },
           "secret_access_key": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
+      "SecondFactorRequest": {
+        "type": "object",
+        "required": [
+          "challenge",
+          "code"
+        ],
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "format": "password"
+          },
+          "code": {
             "type": "string",
             "format": "password"
           }
@@ -6566,6 +6827,75 @@
           "recreate",
           "blue_green"
         ]
+      },
+      "TotpChallengeDto": {
+        "type": "object",
+        "required": [
+          "totp_required",
+          "challenge",
+          "expires_at"
+        ],
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totp_required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TotpCodeRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "TotpEnrollmentDto": {
+        "type": "object",
+        "required": [
+          "secret",
+          "otpauth_url",
+          "qr_rows"
+        ],
+        "properties": {
+          "otpauth_url": {
+            "type": "string"
+          },
+          "qr_rows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "secret": {
+            "type": "string"
+          }
+        }
+      },
+      "TwoFactorStatusDto": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "recovery_codes_left"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "recovery_codes_left": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "UpdateApplicationRequest": {
         "type": "object",

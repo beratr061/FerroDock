@@ -4,6 +4,7 @@ use ferrodock_db::records::{NewSession, UserRecord};
 use time::{Duration, OffsetDateTime};
 use zeroize::Zeroizing;
 
+use super::challenge::SignInOutcome;
 use super::input::{SignInInput, normalize_email};
 use super::model::{CurrentUser, Principal};
 use super::service::{AuditContext, AuthService};
@@ -24,11 +25,20 @@ fn invalid_credentials() -> AppError {
 }
 
 impl AuthService {
-    pub async fn sign_in(&self, input: SignInInput) -> AppResult<SignedIn> {
+    pub async fn sign_in(&self, input: SignInInput) -> AppResult<SignInOutcome> {
         let user = self.verify_credentials(&input).await?;
         let (organization_id, _) = self.role_in(user.id, None).await?;
-        self.start_session(user.id, organization_id, input.ip_address, input.user_agent)
+        let client = (input.ip_address, input.user_agent);
+        if self.repos.identity.totp_state(user.id).await?.enabled {
+            let challenge = self
+                .open_challenge(user.id, organization_id, client)
+                .await?;
+            return Ok(SignInOutcome::TotpRequired(challenge));
+        }
+        let (ip_address, user_agent) = client;
+        self.start_session(user.id, organization_id, ip_address, user_agent)
             .await
+            .map(SignInOutcome::Signed)
     }
 
     pub(super) async fn start_session(

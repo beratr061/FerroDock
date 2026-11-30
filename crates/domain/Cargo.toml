@@ -26,6 +26,8 @@ uuid = { workspace = true }
 zeroize = "1.8"
 croner = { version = "5.0.1", default-features = false, features = ["std", "jiff"] }
 jiff = { version = "1.0.3", default-features = false, features = ["std"] }
+totp-rs = { version = "6.0.0", default-features = false, features = ["std", "otpauth"] }
+qrcodegen = "1.8.0"
 
 [dev-dependencies]
 sqlx = { workspace = true }

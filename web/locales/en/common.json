@@ -164,7 +164,11 @@
     "HEALTH_PATH_INVALID": "The health check path must start with / and use only URL-safe characters.",
     "HEALTH_COMMAND_INVALID": "The health check command must be a single line of at most 512 characters.",
     "HEALTH_PORT_REQUIRED": "An HTTP health check needs the container port.",
-    "DATABASE_PASSWORD_CHANGE_FAILED": "The database refused the password change. Check its output in the activity panel."
+    "DATABASE_PASSWORD_CHANGE_FAILED": "The database refused the password change. Check its output in the activity panel.",
+    "TOTP_INVALID": "That code did not work. Codes change every 30 seconds and each one works once.",
+    "CHALLENGE_EXPIRED": "The sign-in took too long. Enter your password again.",
+    "TOTP_ALREADY_ENABLED": "Two-factor sign-in is already on.",
+    "TOTP_NOT_PENDING": "Start the setup again; it was cancelled or already finished."
   },
   "terminal": {
     "workspace": "Terminals",

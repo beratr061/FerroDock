@@ -3,8 +3,9 @@ use ferrodock_core::{AppResult, Id};
 use time::OffsetDateTime;
 
 use crate::records::{
-    ApiKeyRecord, AuditEntryRecord, AuditQuery, FailedAttempt, MembershipRecord, NewApiKey,
-    NewAuditEntry, NewOwner, NewSession, OrganizationRecord, SessionRecord, UserRecord,
+    ApiKeyRecord, AuditEntryRecord, AuditQuery, ChallengeRecord, FailedAttempt, MembershipRecord,
+    NewApiKey, NewAuditEntry, NewChallenge, NewOwner, NewSession, OrganizationRecord,
+    SessionRecord, TotpState, UserRecord,
 };
 
 #[async_trait]
@@ -14,6 +15,12 @@ pub trait IdentityRepo: Send + Sync + 'static {
     async fn find_user_by_email(&self, email_normalized: &str) -> AppResult<Option<UserRecord>>;
     async fn find_user(&self, id: Id) -> AppResult<Option<UserRecord>>;
     async fn memberships(&self, user_id: Id) -> AppResult<Vec<MembershipRecord>>;
+    async fn totp_state(&self, user_id: Id) -> AppResult<TotpState>;
+    async fn set_totp_secret(&self, user_id: Id, secret_enc: Option<&str>) -> AppResult<()>;
+    async fn enable_totp(&self, user_id: Id, recovery_hashes: Vec<Vec<u8>>) -> AppResult<()>;
+    async fn accept_totp_step(&self, user_id: Id, step: i64) -> AppResult<bool>;
+    async fn use_recovery_code(&self, user_id: Id, code_hash: &[u8]) -> AppResult<bool>;
+    async fn recovery_codes_left(&self, user_id: Id) -> AppResult<i64>;
 }
 
 #[async_trait]
@@ -32,6 +39,13 @@ pub trait SessionRepo: Send + Sync + 'static {
     ) -> AppResult<()>;
     async fn delete(&self, id: Id) -> AppResult<()>;
     async fn delete_expired(&self, now: OffsetDateTime) -> AppResult<u64>;
+    async fn create_challenge(&self, challenge: NewChallenge) -> AppResult<()>;
+    async fn find_challenge(
+        &self,
+        token_hash: &[u8],
+        now: OffsetDateTime,
+    ) -> AppResult<Option<ChallengeRecord>>;
+    async fn delete_challenge(&self, id: Id) -> AppResult<()>;
 }
 
 #[async_trait]

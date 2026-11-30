@@ -10,6 +10,7 @@ mod docker;
 mod domains;
 mod environments;
 mod health;
+mod identity;
 mod logs;
 mod projects;
 mod realtime;
@@ -17,6 +18,7 @@ mod runtime_config;
 mod scheduled_backups;
 mod setup;
 mod terminal;
+mod two_factor;
 mod updates;
 mod variables;
 mod webhooks;
@@ -68,6 +70,7 @@ pub(crate) use runtime_config::{
 pub(crate) use scheduled_backups::ScheduledBackupApi;
 pub(crate) use setup::{__path_complete, __path_status};
 pub(crate) use terminal::__path_terminal;
+pub(crate) use two_factor::TwoFactorApi;
 pub(crate) use updates::{
     __path_check_update, __path_roll_back_update, __path_start_update, __path_update_overview,
 };
@@ -83,7 +86,7 @@ pub(crate) fn actor<'a>(principal: &'a Principal, client: &'a ClientMeta) -> Act
     }
 }
 
-fn limited(
+pub(super) fn limited(
     route: MethodRouter<AppState>,
     limiter: Option<&CredentialLimiter>,
 ) -> MethodRouter<AppState> {
@@ -225,16 +228,7 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
     Router::new()
         .route("/health", get(health::check))
         .route("/openapi.json", get(openapi::serve))
-        .route(
-            "/setup",
-            get(setup::status).merge(limited(post(setup::complete), limiter.as_ref())),
-        )
-        .route(
-            "/auth/sign-in",
-            limited(post(auth::sign_in), limiter.as_ref()),
-        )
-        .route("/auth/sign-out", post(auth::sign_out))
-        .route("/auth/me", get(auth::me))
+        .merge(identity::identity_routes(limiter.as_ref()))
         .route("/ws", get(realtime::realtime))
         .route("/terminal", get(terminal::terminal))
         .merge(admin::admin_routes())

@@ -1,10 +1,11 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use axum_extra::extract::CookieJar;
-use ferrodock_domain::auth::SignInInput;
+use ferrodock_domain::auth::{SignInInput, SignInOutcome};
 
-use crate::dto::{MeResponse, SignInRequest};
+use crate::dto::{MeResponse, SignInRequest, TotpChallengeDto};
 use crate::error::{ApiResult, ErrorEnvelope};
 use crate::extract::{Auth, ClientMeta};
 use crate::session_cookie;
@@ -14,10 +15,11 @@ use crate::state::AppState;
     post,
     path = "/api/v1/auth/sign-in",
     tag = "auth",
-    description = "Signs in with email and password and sets an HttpOnly session cookie",
+    description = "Signs in with email and password and sets an HttpOnly session cookie. When two-factor sign-in is on, answers 202 with a short-lived challenge for /auth/sign-in/totp instead",
     request_body = SignInRequest,
     responses(
         (status = 200, body = MeResponse),
+        (status = 202, body = TotpChallengeDto),
         (status = 401, body = ErrorEnvelope),
         (status = 429, description = "Too many attempts from this address")
     )
@@ -27,8 +29,8 @@ pub async fn sign_in(
     client: ClientMeta,
     jar: CookieJar,
     Json(request): Json<SignInRequest>,
-) -> ApiResult<(CookieJar, Json<MeResponse>)> {
-    let signed_in = state
+) -> ApiResult<Response> {
+    let outcome = state
         .auth
         .sign_in(SignInInput {
             email: request.email,
@@ -37,12 +39,20 @@ pub async fn sign_in(
             user_agent: client.user_agent,
         })
         .await?;
+    let signed_in = match outcome {
+        SignInOutcome::Signed(signed_in) => signed_in,
+        SignInOutcome::TotpRequired(challenge) => {
+            let body = TotpChallengeDto::from(challenge);
+            return Ok((StatusCode::ACCEPTED, Json(body)).into_response());
+        }
+    };
     let cookie = session_cookie::issue(
         &signed_in.token,
         signed_in.expires_at,
         state.settings.secure_cookies,
     );
-    Ok((jar.add(cookie), Json(signed_in.user.into())))
+    let me = MeResponse::from(signed_in.user);
+    Ok((jar.add(cookie), Json(me)).into_response())
 }
 
 #[utoipa::path(

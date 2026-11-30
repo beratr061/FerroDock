@@ -139,5 +139,23 @@
     "test": "Test et",
     "reachable": "Yazma, okuma ve silme çalıştı.",
     "remove": "Kaldır"
+  },
+  "security": {
+    "title": "İki adımlı giriş",
+    "description": "Paroladan sonra bir doğrulama uygulamasından (1Password, Bitwarden, Google Authenticator, Aegis) kod istenir. Cihazı kaybederseniz kurtarma kodlarıyla girebilirsiniz.",
+    "on": "Açık",
+    "off": "Kapalı",
+    "enable": "Aç",
+    "disable": "Kapat",
+    "password": "Mevcut parola",
+    "continue": "Devam",
+    "scan": "Kodu doğrulama uygulamanızla tarayın ya da bu anahtarı elle girin:",
+    "qrLabel": "Doğrulama uygulaması için QR kod",
+    "code": "6 haneli kod",
+    "confirm": "Doğrula ve aç",
+    "recoveryWarning": "Bu kurtarma kodlarını güvenli bir yere kaydedin. Her biri bir kez çalışır ve bir daha gösterilmez.",
+    "saved": "Kaydettim",
+    "codesLeft_one": "{{count}} kurtarma kodu kaldı.",
+    "codesLeft_other": "{{count}} kurtarma kodu kaldı."
   }
 }

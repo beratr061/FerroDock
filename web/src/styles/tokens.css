@@ -23,6 +23,8 @@
   --status-info: #124c96;
   --status-info-border: #99bbe8;
   --shadow-overlay: 0 12px 32px #0f10111f;
+  --qr-module: #0f1011;
+  --qr-quiet: #ffffff;
   --radius-control: 8px;
   --radius-panel: 12px;
   --radius-pill: 9999px;
@@ -85,6 +87,8 @@
   --color-danger-border: var(--status-danger-border);
   --color-info: var(--status-info);
   --color-info-border: var(--status-info-border);
+  --color-qr-module: var(--qr-module);
+  --color-qr-quiet: var(--qr-quiet);
   --radius-control: var(--radius-control);
   --radius-panel: var(--radius-panel);
   --radius-pill: var(--radius-pill);

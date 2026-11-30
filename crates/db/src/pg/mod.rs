@@ -15,6 +15,7 @@ mod login_attempts;
 mod projects;
 mod runtime_config;
 mod sessions;
+mod two_factor;
 mod variables;
 mod webhooks;
 mod workload;

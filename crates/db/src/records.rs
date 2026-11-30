@@ -124,3 +124,29 @@ pub struct AuditQuery {
     pub before: Option<Id>,
     pub limit: u16,
 }
+
+#[derive(Debug, Clone, Default)]
+pub struct TotpState {
+    pub secret_enc: Option<String>,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct NewChallenge {
+    pub id: Id,
+    pub user_id: Id,
+    pub organization_id: Id,
+    pub token_hash: Vec<u8>,
+    pub ip_address: Option<String>,
+    pub user_agent: Option<String>,
+    pub expires_at: OffsetDateTime,
+}
+
+#[derive(Debug, Clone)]
+pub struct ChallengeRecord {
+    pub id: Id,
+    pub user_id: Id,
+    pub organization_id: Id,
+    pub ip_address: Option<String>,
+    pub user_agent: Option<String>,
+}

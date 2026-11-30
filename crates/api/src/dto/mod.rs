@@ -12,6 +12,7 @@ mod password;
 mod projects;
 mod runtime_config;
 mod scheduled_backups;
+mod two_factor;
 mod updates;
 mod variables;
 mod webhooks;
@@ -53,6 +54,10 @@ pub use runtime_config::{MountDto, MountKindDto, PortDto, ProtocolDto, RuntimeCo
 pub use scheduled_backups::{
     BackupDestinationDto, BackupPolicyDto, BackupPolicyRequest, BackupRunDto,
     CreateBackupDestinationRequest, CreateBackupRequest, DestinationKindDto, S3DestinationRequest,
+};
+pub use two_factor::{
+    PasswordConfirmation, RecoveryCodesDto, SecondFactorRequest, TotpChallengeDto, TotpCodeRequest,
+    TotpEnrollmentDto, TwoFactorStatusDto,
 };
 pub use updates::{UpdateCheckDto, UpdateOverviewDto, UpdateRecordDto, UpdateStateDto};
 pub use variables::{ReplaceVariablesRequest, RevealedVariableDto, VariableDto, VariableInputDto};

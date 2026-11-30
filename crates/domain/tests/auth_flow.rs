@@ -1,10 +1,10 @@
 use std::sync::{Arc, Mutex};
 
 use ferrodock_core::events::{DomainEvent, EventBus};
-use ferrodock_core::{AppResult, ErrorKind};
+use ferrodock_core::{AppError, AppResult, ErrorKind};
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::auth::{
-    AuthRepos, AuthService, NewApiKeyInput, Role, SetupInput, SignInInput,
+    AuthRepos, AuthService, NewApiKeyInput, Role, SetupInput, SignInInput, SignInOutcome, SignedIn,
 };
 use sqlx::PgPool;
 use time::Duration;
@@ -55,6 +55,13 @@ fn sign_in_from(password: &str, ip: &str) -> SignInInput {
     }
 }
 
+fn session(outcome: SignInOutcome) -> AppResult<SignedIn> {
+    match outcome {
+        SignInOutcome::Signed(signed_in) => Ok(signed_in),
+        SignInOutcome::TotpRequired(_) => Err(AppError::unauthorized()),
+    }
+}
+
 fn sign_in_input(password: &str) -> SignInInput {
     sign_in_from(password, "198.51.100.7")
 }
@@ -71,7 +78,7 @@ async fn setup_runs_once_and_sessions_authenticate(pool: PgPool) -> AppResult<()
     assert!(auth.authenticate_session(&owner.token).await.is_ok());
     let second = auth.complete_setup(setup_input("other@example.com")).await;
     assert!(second.is_err_and(|error| error.kind() == ErrorKind::Conflict));
-    let signed_in = auth.sign_in(sign_in_input("a-very-long-password")).await?;
+    let signed_in = session(auth.sign_in(sign_in_input("a-very-long-password")).await?)?;
     let principal = auth.authenticate_session(&signed_in.token).await?;
     assert_eq!(principal.role, Role::Owner);
     auth.sign_out(&principal).await?;
@@ -105,7 +112,7 @@ async fn api_keys_are_scoped_and_revocable(pool: PgPool) -> AppResult<()> {
     let auth = service(pool, Arc::new(RecordingBus::default()));
     auth.complete_setup(setup_input("owner@example.com"))
         .await?;
-    let signed_in = auth.sign_in(sign_in_input("a-very-long-password")).await?;
+    let signed_in = session(auth.sign_in(sign_in_input("a-very-long-password")).await?)?;
     let owner = auth.authenticate_session(&signed_in.token).await?;
     let input = NewApiKeyInput {
         name: "ci".to_owned(),

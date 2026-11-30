@@ -137,6 +137,12 @@ const backupsRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/settings"), "BackupsPage"),
 });
 
+const securityRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/security",
+  component: lazyRouteComponent(() => import("@/features/settings"), "SecurityPage"),
+});
+
 const storageRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/storage",
@@ -159,7 +165,7 @@ const routeTree = rootRoute.addChildren([
     applicationRoute,
     databaseRoute,
     serversRoute,
-    settingsRoute.addChildren([settingsIndexRoute, apiKeysRoute, appearanceRoute, auditRoute, backupsRoute, storageRoute, updatesRoute]),
+    settingsRoute.addChildren([settingsIndexRoute, apiKeysRoute, appearanceRoute, auditRoute, backupsRoute, securityRoute, storageRoute, updatesRoute]),
   ]),
 ]);
 
