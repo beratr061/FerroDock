@@ -2,8 +2,10 @@ use async_trait::async_trait;
 use ferrodock_core::{AppError, AppResult, Id};
 
 use super::application_rows::{ApplicationRow, into_records, source_columns};
-use super::{PgStore, db_error};
-use crate::applications::{ApplicationFields, ApplicationRecord, ApplicationRepo, NewApplication};
+use super::{PgStore, db_error, git_credentials};
+use crate::applications::{
+    ApplicationFields, ApplicationRecord, ApplicationRepo, GitCredentialRecord, NewApplication,
+};
 
 #[async_trait]
 impl ApplicationRepo for PgStore {
@@ -159,6 +161,18 @@ impl ApplicationRepo for PgStore {
             .await
             .map(|result| result.rows_affected() > 0)
             .map_err(db_error)
+    }
+
+    async fn git_credential(&self, id: Id) -> AppResult<Option<GitCredentialRecord>> {
+        git_credentials::find(&self.pool, id).await
+    }
+
+    async fn set_git_credential(
+        &self,
+        id: Id,
+        credential: Option<GitCredentialRecord>,
+    ) -> AppResult<()> {
+        git_credentials::replace(&self.pool, id, credential).await
     }
 }
 

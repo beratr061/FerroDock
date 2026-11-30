@@ -888,6 +888,144 @@
         }
       }
     },
+    "/api/v1/applications/{id}/git-credentials": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Tells whether an HTTPS access token is stored for cloning the repository; the token itself is never returned",
+        "operationId": "get_git_credential",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitCredentialDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Stores an encrypted username and access token for an HTTPS repository. Git receives them through a credential helper, never in the URL or command line",
+        "operationId": "set_git_credential",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitCredentialDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Removes the stored HTTPS access token",
+        "operationId": "clear_git_credential",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/applications/{id}/logs": {
       "get": {
         "tags": [
@@ -4865,7 +5003,7 @@
         "tags": [
           "webhooks"
         ],
-        "description": "Receives push events from GitHub, GitLab, Gitea or Forgejo. GitHub, Gitea and Forgejo sign the body with the secret (X-Hub-Signature-256 or X-Gitea-Signature); GitLab sends it as X-Gitlab-Token. A push to the application's branch queues a deployment; other events are acknowledged and ignored",
+        "description": "Receives push events from GitHub, GitLab, Bitbucket, Gitea or Forgejo. GitHub, Bitbucket, Gitea and Forgejo sign the body with the secret (X-Hub-Signature-256, X-Hub-Signature with sha256= or X-Gitea-Signature); GitLab sends it as X-Gitlab-Token. A push to the application's branch queues a deployment; other events are acknowledged and ignored",
         "operationId": "receive_webhook",
         "parameters": [
           {
@@ -6240,6 +6378,40 @@
         "properties": {
           "error": {
             "$ref": "#/components/schemas/ErrorBody"
+          }
+        }
+      },
+      "GitCredentialDto": {
+        "type": "object",
+        "required": [
+          "configured"
+        ],
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "GitCredentialRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "format": "password"
+          },
+          "username": {
+            "type": "string",
+            "example": "x-access-token"
           }
         }
       },

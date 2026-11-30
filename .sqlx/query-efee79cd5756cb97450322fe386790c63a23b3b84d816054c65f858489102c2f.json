@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT username, token_enc FROM application_git_credentials WHERE application_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_git_credentials",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "token_enc",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_git_credentials",
+            "name": "token_enc"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "efee79cd5756cb97450322fe386790c63a23b3b84d816054c65f858489102c2f"
+}

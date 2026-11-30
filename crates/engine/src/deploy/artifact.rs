@@ -3,7 +3,7 @@ use ferrodock_db::applications::{ApplicationRecord, GitSourceRecord, SourceRecor
 use ferrodock_db::deployments::{DeploymentArtifact, DeploymentKind, DeploymentRecord};
 use ferrodock_infra::deploy_log::DeployLog;
 use ferrodock_infra::docker::{ComposeUp, ImageBuild, build_image, compose_up};
-use ferrodock_infra::git::{CheckoutSpec, checkout, contained_path};
+use ferrodock_infra::git::{CheckoutSpec, HttpsLogin, checkout, contained_path};
 use tokio_util::sync::CancellationToken;
 
 use super::context::{DeployContext, Names};
@@ -85,6 +85,17 @@ impl Job<'_> {
             .transpose()
     }
 
+    async fn https_login(&self) -> AppResult<Option<(String, zeroize::Zeroizing<String>)>> {
+        let applications = &self.ctx.applications;
+        let Some(credential) = applications.git_credential(self.application.id).await? else {
+            return Ok(None);
+        };
+        let token = self.ctx.secrets.decrypt(&credential.token_enc)?;
+        let token = String::from_utf8(token.to_vec())
+            .map_err(|_| ferrodock_core::AppError::validation("SECRET_CORRUPTED"))?;
+        Ok(Some((credential.username, zeroize::Zeroizing::new(token))))
+    }
+
     async fn fetch(
         &self,
         git: &GitSourceRecord,
@@ -92,11 +103,16 @@ impl Job<'_> {
     ) -> AppResult<String> {
         let key = self.private_key()?;
         let known_hosts = self.ctx.known_hosts();
+        let login = self.https_login().await?;
         let spec = CheckoutSpec {
             url: &git.url,
             branch: &git.branch,
             destination,
             private_key: key.as_deref().map(Vec::as_slice),
+            https_login: login.as_ref().map(|(username, token)| HttpsLogin {
+                username,
+                token: token.as_str(),
+            }),
             known_hosts: &known_hosts,
         };
         let commit = checkout(spec, self.log, self.cancel).await?;

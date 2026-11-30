@@ -228,7 +228,7 @@
   },
   "webhook": {
     "title": "Push ile deploy",
-    "description": "{{branch}} branch'ine her push yaptığınızda otomatik deploy edilir. GitHub, GitLab, Gitea ve Forgejo ile çalışır.",
+    "description": "{{branch}} branch'ine her push yaptığınızda otomatik deploy edilir. GitHub, GitLab, Bitbucket, Gitea ve Forgejo ile çalışır.",
     "enable": "Aç",
     "disable": "Kapat",
     "rotate": "Yeni secret",
@@ -236,7 +236,7 @@
     "url": "Webhook URL'si",
     "secret": "Secret",
     "secretOnce": "Secret'ı şimdi kopyalayın. Bir daha gösterilmez; kaybederseniz yenisini oluşturun.",
-    "setup": "Reponuzun webhook ayarlarına URL'yi ve secret'ı yapıştırıp push olaylarını seçin. GitHub: content type application/json. GitLab: secret'ı Secret token alanına yazın. Gitea ve Forgejo: POST ve application/json.",
+    "setup": "Reponuzun webhook ayarlarına URL'yi ve secret'ı yapıştırıp push olaylarını seçin. GitHub: content type application/json. GitLab: secret'ı Secret token alanına yazın. Gitea ve Forgejo: POST ve application/json. Bitbucket: secret'ı ekleyip Repository push tetikleyicisini seçin.",
     "noDelivery": "Henüz istek gelmedi.",
     "lastDelivery": "Son istek {{when}}: {{outcome}}",
     "outcomes": {
@@ -248,5 +248,16 @@
       "ignored_event": "push olayı değil, yok sayıldı",
       "rejected": "reddedildi, imza veya secret eşleşmedi"
     }
+  },
+  "gitCredential": {
+    "title": "Erişim token'ı",
+    "description": "HTTPS üzerinden özel repolar için. Token şifrelenir ve git'e URL'de ya da komut satırında değil, bir credential helper üzerinden verilir. Salt okunur bir token kullanın: GitHub için Contents okuma yetkili ince ayarlı token, GitLab deploy token, Bitbucket app password ya da Gitea erişim token'ı.",
+    "username": "Kullanıcı adı",
+    "usernameHint": "GitHub: x-access-token. GitLab: deploy token kullanıcı adı. Bitbucket: Bitbucket kullanıcı adınız.",
+    "token": "Token",
+    "stored": "{{user}} için bir token kayıtlı. Kaydetmek onu değiştirir.",
+    "none": "Kayıtlı token yok; repo kimlik bilgisi olmadan klonlanır.",
+    "save": "Token'ı kaydet",
+    "remove": "Token'ı kaldır"
   }
 }

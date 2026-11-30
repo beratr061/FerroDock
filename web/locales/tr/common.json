@@ -168,7 +168,9 @@
     "TOTP_INVALID": "Bu kod çalışmadı. Kodlar her 30 saniyede bir değişir ve her biri bir kez kullanılabilir.",
     "CHALLENGE_EXPIRED": "Giriş çok uzun sürdü. Parolanızı yeniden girin.",
     "TOTP_ALREADY_ENABLED": "İki adımlı giriş zaten açık.",
-    "TOTP_NOT_PENDING": "Kurulumu yeniden başlatın; iptal edilmiş ya da zaten tamamlanmış."
+    "TOTP_NOT_PENDING": "Kurulumu yeniden başlatın; iptal edilmiş ya da zaten tamamlanmış.",
+    "GIT_CREDENTIAL_NOT_APPLICABLE": "Erişim token'ı yalnızca HTTPS ile klonlanan Git repolarında kullanılabilir.",
+    "GIT_CREDENTIAL_INVALID": "Boşluk içermeyen bir kullanıcı adı ve token girin."
   },
   "terminal": {
     "workspace": "Terminaller",

@@ -14,8 +14,9 @@ use crate::extract::{Auth, ClientMeta};
 use crate::rate_limit::credential_limiter;
 use crate::state::AppState;
 
-const EVENT_HEADERS: [&str; 4] = [
+const EVENT_HEADERS: [&str; 5] = [
     "x-github-event",
+    "x-event-key",
     "x-gitea-event",
     "x-forgejo-event",
     "x-gitlab-event",
@@ -92,7 +93,7 @@ pub async fn delete_webhook(
     post,
     path = "/api/v1/webhooks/{id}",
     tag = "webhooks",
-    description = "Receives push events from GitHub, GitLab, Gitea or Forgejo. GitHub, Gitea and Forgejo sign the body with the secret (X-Hub-Signature-256 or X-Gitea-Signature); GitLab sends it as X-Gitlab-Token. A push to the application's branch queues a deployment; other events are acknowledged and ignored",
+    description = "Receives push events from GitHub, GitLab, Bitbucket, Gitea or Forgejo. GitHub, Bitbucket, Gitea and Forgejo sign the body with the secret (X-Hub-Signature-256, X-Hub-Signature with sha256= or X-Gitea-Signature); GitLab sends it as X-Gitlab-Token. A push to the application's branch queues a deployment; other events are acknowledged and ignored",
     params(("id" = Uuid, Path, description = "Application id")),
     request_body(content = String, content_type = "application/json"),
     responses((status = 202, body = WebhookDeliveryDto), (status = 401, body = ErrorEnvelope), (status = 422, body = ErrorEnvelope))
@@ -105,7 +106,9 @@ pub async fn receive_webhook(
 ) -> ApiResult<(StatusCode, Json<WebhookDeliveryDto>)> {
     let delivery = Delivery {
         event: EVENT_HEADERS.iter().find_map(|name| header(&headers, name)),
-        hub_signature: header(&headers, "x-hub-signature-256"),
+        hub_signature: header(&headers, "x-hub-signature-256").or_else(|| {
+            header(&headers, "x-hub-signature").filter(|value| value.starts_with("sha256="))
+        }),
         gitea_signature: header(&headers, "x-gitea-signature"),
         gitlab_token: header(&headers, "x-gitlab-token"),
         body: &body,

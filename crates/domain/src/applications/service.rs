@@ -18,8 +18,8 @@ use crate::text::{clean_description, clean_name, slugify};
 
 #[derive(Clone)]
 pub struct ApplicationService {
-    repo: Arc<dyn ApplicationRepo>,
-    secrets: SecretBox,
+    pub(super) repo: Arc<dyn ApplicationRepo>,
+    pub(super) secrets: SecretBox,
     audit: AuditLog,
     pub(super) runtime: Runtime,
 }
@@ -211,14 +211,23 @@ impl ApplicationService {
         Ok(())
     }
 
-    async fn owned(&self, principal: &Principal, id: Id) -> AppResult<ApplicationRecord> {
+    pub(super) async fn owned(
+        &self,
+        principal: &Principal,
+        id: Id,
+    ) -> AppResult<ApplicationRecord> {
         self.repo
             .find(principal.organization_id, id)
             .await?
             .ok_or_else(|| AppError::not_found("APPLICATION_NOT_FOUND"))
     }
 
-    async fn changed(&self, actor: Actor<'_>, action: &'static str, record: &ApplicationRecord) {
+    pub(super) async fn changed(
+        &self,
+        actor: Actor<'_>,
+        action: &'static str,
+        record: &ApplicationRecord,
+    ) {
         let metadata: Value = json!({
             "environment_id": record.environment_id,
             "slug": record.slug,

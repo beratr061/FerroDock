@@ -8,6 +8,7 @@ mod deployments;
 mod docker;
 mod domain_options;
 mod domains;
+mod git_credentials;
 mod password;
 mod projects;
 mod runtime_config;
@@ -45,6 +46,7 @@ pub use domains::{
     BasicAuthRequest, CreateDomainRequest, DnsCheckDto, DnsVerdictDto, DomainDto, DomainListDto,
     UpdateDomainRequest,
 };
+pub use git_credentials::{GitCredentialDto, GitCredentialRequest};
 pub use password::Password;
 pub use projects::{
     CreateEnvironmentRequest, CreateProjectRequest, EnvironmentDto, ProjectDto,

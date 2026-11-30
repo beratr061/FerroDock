@@ -15,7 +15,32 @@ pub struct CheckoutSpec<'a> {
     pub branch: &'a str,
     pub destination: &'a Path,
     pub private_key: Option<&'a [u8]>,
+    pub https_login: Option<HttpsLogin<'a>>,
     pub known_hosts: &'a Path,
+}
+
+#[derive(Clone, Copy)]
+pub struct HttpsLogin<'a> {
+    pub username: &'a str,
+    pub token: &'a str,
+}
+
+impl std::fmt::Debug for HttpsLogin<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HttpsLogin")
+            .field("username", &self.username)
+            .finish_non_exhaustive()
+    }
+}
+
+const ENV_CREDENTIAL_HELPER: &str = "!f() { test \"$1\" = get && printf 'username=%s\\npassword=%s\\n' \"$FD_GIT_USERNAME\" \"$FD_GIT_PASSWORD\"; }; f";
+
+fn with_https_login(command: &mut Command, login: HttpsLogin<'_>) {
+    command
+        .env("FD_GIT_USERNAME", login.username)
+        .env("FD_GIT_PASSWORD", login.token)
+        .args(["-c", "credential.helper="])
+        .args(["-c", &format!("credential.helper={ENV_CREDENTIAL_HELPER}")]);
 }
 
 struct KeyFile(PathBuf);
@@ -93,6 +118,9 @@ pub async fn checkout(
     reset_destination(spec.destination).await?;
     let key = spec.private_key.map(write_key).transpose()?;
     let mut command = git();
+    if let Some(login) = spec.https_login {
+        with_https_login(&mut command, login);
+    }
     if let Some(key) = &key {
         if let Some(parent) = spec.known_hosts.parent() {
             tokio::fs::create_dir_all(parent)
@@ -131,5 +159,41 @@ pub fn contained_path(root: &Path, relative: &str) -> AppResult<PathBuf> {
         Ok(joined)
     } else {
         Err(escape())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn https_login_travels_in_the_environment_only() {
+        let mut command = git();
+        let login = HttpsLogin {
+            username: "x-access-token",
+            token: "ghp_secret",
+        };
+        with_https_login(&mut command, login);
+        let std = command.as_std();
+        let args: Vec<String> = std
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        assert!(args.iter().all(|arg| !arg.contains("ghp_secret")));
+        assert!(
+            args.iter()
+                .any(|arg| arg.starts_with("credential.helper=!f()"))
+        );
+        let password = std
+            .get_envs()
+            .find(|(name, _)| *name == "FD_GIT_PASSWORD")
+            .and_then(|(_, value)| value);
+        assert_eq!(
+            password
+                .map(|v| v.to_string_lossy().into_owned())
+                .as_deref(),
+            Some("ghp_secret")
+        );
+        assert!(!format!("{login:?}").contains("ghp_secret"));
     }
 }

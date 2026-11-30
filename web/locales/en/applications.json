@@ -228,7 +228,7 @@
   },
   "webhook": {
     "title": "Push to deploy",
-    "description": "Deploy automatically every time you push to {{branch}}. Works with GitHub, GitLab, Gitea and Forgejo.",
+    "description": "Deploy automatically every time you push to {{branch}}. Works with GitHub, GitLab, Bitbucket, Gitea and Forgejo.",
     "enable": "Turn on",
     "disable": "Turn off",
     "rotate": "New secret",
@@ -236,7 +236,7 @@
     "url": "Webhook URL",
     "secret": "Secret",
     "secretOnce": "Copy the secret now. It is not shown again; create a new one if you lose it.",
-    "setup": "In your repository's webhook settings, paste the URL and the secret and choose push events. GitHub: content type application/json. GitLab: put the secret in Secret token. Gitea and Forgejo: POST with application/json.",
+    "setup": "In your repository's webhook settings, paste the URL and the secret and choose push events. GitHub: content type application/json. GitLab: put the secret in Secret token. Gitea and Forgejo: POST with application/json. Bitbucket: add the secret and pick the Repository push trigger.",
     "noDelivery": "No delivery yet.",
     "lastDelivery": "Last delivery {{when}}: {{outcome}}",
     "outcomes": {
@@ -248,5 +248,16 @@
       "ignored_event": "not a push event, ignored",
       "rejected": "rejected, the signature or secret did not match"
     }
+  },
+  "gitCredential": {
+    "title": "Access token",
+    "description": "For private repositories over HTTPS. The token is encrypted and handed to git through a credential helper, never in the URL or the command line. Use a read-only token: GitHub fine-grained token with Contents read, GitLab deploy token, Bitbucket app password or Gitea access token.",
+    "username": "Username",
+    "usernameHint": "GitHub: x-access-token. GitLab: the deploy token username. Bitbucket: your Bitbucket username.",
+    "token": "Token",
+    "stored": "A token for {{user}} is stored. Saving replaces it.",
+    "none": "No token stored; the repository is cloned without credentials.",
+    "save": "Save token",
+    "remove": "Remove token"
   }
 }

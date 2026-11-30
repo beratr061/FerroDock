@@ -90,3 +90,24 @@ fn events_are_named_per_provider() {
     assert_eq!(named("ping").event(), Event::Ping);
     assert_eq!(named("pull_request").event(), Event::Other);
 }
+
+#[test]
+fn bitbucket_pushes_are_read() {
+    let branch = r#"{"push":{"changes":[{"new":{"type":"branch","name":"main","target":{"hash":"9f1c"}}}]}}"#;
+    assert_eq!(
+        push(branch),
+        Some(Push::Branch {
+            name: "main".to_owned(),
+            commit: "9f1c".to_owned()
+        })
+    );
+    let tag = r#"{"push":{"changes":[{"new":{"type":"tag","name":"v1"}}]}}"#;
+    assert_eq!(push(tag), Some(Push::Tag));
+    let deleted = r#"{"push":{"changes":[{"new":null,"old":{"type":"branch","name":"main"}}]}}"#;
+    assert_eq!(push(deleted), Some(Push::Deleted));
+    let named = Delivery {
+        event: Some("repo:push"),
+        ..Delivery::default()
+    };
+    assert_eq!(named.event(), Event::Push);
+}

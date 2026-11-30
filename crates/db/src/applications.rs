@@ -57,6 +57,12 @@ pub struct NewApplication {
     pub fields: ApplicationFields,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GitCredentialRecord {
+    pub username: String,
+    pub token_enc: String,
+}
+
 #[async_trait]
 pub trait ApplicationRepo: Send + Sync + 'static {
     async fn environment_project(
@@ -75,4 +81,10 @@ pub trait ApplicationRepo: Send + Sync + 'static {
     async fn set_active_container(&self, id: Id, container: Option<&str>) -> AppResult<()>;
     async fn set_compose_trusted(&self, id: Id, trusted: bool) -> AppResult<()>;
     async fn delete(&self, id: Id) -> AppResult<bool>;
+    async fn git_credential(&self, id: Id) -> AppResult<Option<GitCredentialRecord>>;
+    async fn set_git_credential(
+        &self,
+        id: Id,
+        credential: Option<GitCredentialRecord>,
+    ) -> AppResult<()>;
 }

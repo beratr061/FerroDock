@@ -9,6 +9,7 @@ mod deployments;
 mod docker;
 mod domains;
 mod environments;
+mod git_credentials;
 mod health;
 mod identity;
 mod logs;
@@ -56,6 +57,7 @@ pub(crate) use domains::{
     __path_update_domain,
 };
 pub(crate) use environments::{__path_create_environment, __path_delete_environment};
+pub(crate) use git_credentials::GitCredentialApi;
 pub(crate) use health::__path_check;
 pub(crate) use logs::__path_container_logs;
 pub(crate) use projects::{
@@ -240,5 +242,6 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .merge(docker::docker_routes())
         .merge(webhooks::webhook_routes(trust_forwarded))
         .merge(databases::database_routes())
+        .merge(git_credentials::git_credential_routes())
         .merge(scheduled_backups::scheduled_backup_routes())
 }

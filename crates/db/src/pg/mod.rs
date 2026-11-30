@@ -9,6 +9,7 @@ mod databases;
 mod deployments;
 mod domains;
 mod environments;
+mod git_credentials;
 mod identity;
 mod jobs;
 mod login_attempts;

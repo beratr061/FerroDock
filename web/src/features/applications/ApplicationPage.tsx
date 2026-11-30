@@ -18,8 +18,9 @@ import { DomainsPanel } from "./domains/DomainsPanel";
 import { LogsPanel } from "./logs/LogsPanel";
 import { RuntimePanel } from "./runtime/RuntimePanel";
 import { VolumeBackups } from "./runtime/VolumeBackups";
-import { isCompose, sourceSummary } from "./sourceForm";
+import { isCompose, sourceSummary, usesHttpsGit } from "./sourceForm";
 import { WorkloadPanel } from "./workload/WorkloadPanel";
+import { GitCredentialPanel } from "./credentials/GitCredentialPanel";
 import { applicationTab, type ApplicationTab } from "./tabs";
 import { VariablesPanel } from "./variables/VariablesPanel";
 
@@ -48,6 +49,7 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
           {application.source.kind === "git" ? <WebhookPanel application={application} /> : null}
           {isCompose(application) ? <ComposeTrustPanel application={application} /> : null}
           <DeployKeyPanel application={application} />
+          {usesHttpsGit(application) ? <GitCredentialPanel applicationId={application.id} /> : null}
         </>
       );
   }

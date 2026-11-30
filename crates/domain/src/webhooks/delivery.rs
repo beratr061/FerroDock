@@ -39,6 +39,24 @@ fn same(expected: &str, given: &str) -> bool {
     !expected.is_empty() && bool::from(expected.as_bytes().ct_eq(given.trim().as_bytes()))
 }
 
+fn bitbucket_push(changes: &Value) -> Option<Push> {
+    let change = changes.get(0)?;
+    let Some(new) = change.get("new").filter(|new| !new.is_null()) else {
+        return Some(Push::Deleted);
+    };
+    if new.get("type").and_then(Value::as_str) != Some("branch") {
+        return Some(Push::Tag);
+    }
+    Some(Push::Branch {
+        name: new.get("name")?.as_str()?.to_owned(),
+        commit: new
+            .pointer("/target/hash")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+    })
+}
+
 impl Delivery<'_> {
     pub fn is_signed_with(&self, secret: &str) -> bool {
         if let Some(header) = self.hub_signature {
@@ -53,7 +71,7 @@ impl Delivery<'_> {
 
     pub fn event(&self) -> Event {
         match self.event.map(str::trim) {
-            Some("push" | "Push Hook") => Event::Push,
+            Some("push" | "Push Hook" | "repo:push") => Event::Push,
             Some("ping") => Event::Ping,
             _ => Event::Other,
         }
@@ -61,6 +79,9 @@ impl Delivery<'_> {
 
     pub fn push(&self) -> Option<Push> {
         let payload: Value = serde_json::from_slice(self.body).ok()?;
+        if let Some(changes) = payload.pointer("/push/changes") {
+            return bitbucket_push(changes);
+        }
         let reference = payload.get("ref")?.as_str()?;
         let commit = payload
             .get("after")

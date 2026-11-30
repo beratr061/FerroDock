@@ -64,3 +64,7 @@ export function sourceSummary(application: Application): string {
 export function isCompose(application: Application): boolean {
   return application.source.kind === "git" && application.source.build_kind === "compose";
 }
+
+export function usesHttpsGit(application: Application): boolean {
+  return application.source.kind === "git" && application.source.url.startsWith("https://");
+}

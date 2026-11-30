@@ -168,7 +168,9 @@
     "TOTP_INVALID": "That code did not work. Codes change every 30 seconds and each one works once.",
     "CHALLENGE_EXPIRED": "The sign-in took too long. Enter your password again.",
     "TOTP_ALREADY_ENABLED": "Two-factor sign-in is already on.",
-    "TOTP_NOT_PENDING": "Start the setup again; it was cancelled or already finished."
+    "TOTP_NOT_PENDING": "Start the setup again; it was cancelled or already finished.",
+    "GIT_CREDENTIAL_NOT_APPLICABLE": "Access tokens apply only to Git repositories cloned over HTTPS.",
+    "GIT_CREDENTIAL_INVALID": "Enter a username and a token without spaces."
   },
   "terminal": {
     "workspace": "Terminals",
