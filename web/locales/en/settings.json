@@ -159,5 +159,138 @@
   },
   "sharedVariables": {
     "title": "Shared variables"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Send messages to your team when something needs attention. Each channel gets only the events you choose.",
+    "add": "Add channel",
+    "save": "Save channel",
+    "edit": "Edit",
+    "remove": "Remove",
+    "confirmRemove": "Remove channel",
+    "test": "Send test",
+    "testSent": "Test message sent.",
+    "empty": "No channels yet. Add one to hear about failed deployments and backups.",
+    "kind": "Service",
+    "name": "Name",
+    "language": "Message language",
+    "enabled": "Send notifications",
+    "paused": "Paused",
+    "failing": "Last message failed",
+    "lastSent": "Last sent {{time}}",
+    "neverSent": "Nothing sent yet",
+    "eventCount": "Events: {{count}}",
+    "kinds": {
+      "slack": "Slack",
+      "discord": "Discord",
+      "telegram": "Telegram",
+      "email": "Email",
+      "ntfy": "ntfy",
+      "gotify": "Gotify",
+      "webhook": "Webhook"
+    },
+    "fields": {
+      "chatId": "Chat ID",
+      "threadId": "Topic ID (optional)",
+      "server": "Server address",
+      "topic": "Topic",
+      "url": "Address",
+      "host": "SMTP server",
+      "port": "Port",
+      "username": "User name (optional)",
+      "from": "From",
+      "to": "To (separate with commas)",
+      "security": "Encryption"
+    },
+    "security": {
+      "starttls": "STARTTLS",
+      "tls": "TLS",
+      "none": "None"
+    },
+    "secret": {
+      "slack": "Webhook address",
+      "discord": "Webhook address",
+      "telegram": "Bot token",
+      "email": "Password",
+      "ntfy": "Access token (optional)",
+      "gotify": "Application token",
+      "webhook": "Signing secret (optional)"
+    },
+    "secretHint": {
+      "slack": "Create an incoming webhook in Slack and paste its address.",
+      "discord": "In the channel settings, open Integrations and create a webhook.",
+      "telegram": "Create a bot with @BotFather, then add it to the chat.",
+      "email": "Needed only when the server asks for a user name.",
+      "ntfy": "Needed only for protected topics.",
+      "gotify": "Create an application in Gotify and paste its token.",
+      "webhook": "Signs each request body with HMAC-SHA256 in the X-FerroDock-Signature header."
+    },
+    "secretStored": "A value is saved. Leave this empty to keep it.",
+    "clearSecret": "Remove the saved value",
+    "groups": {
+      "deployment": "Deployments",
+      "backup": "Backups",
+      "task": "Scheduled tasks",
+      "server": "Server"
+    },
+    "events": {
+      "deployment_succeeded": "Deployment succeeded",
+      "deployment_failed": "Deployment failed",
+      "backup_succeeded": "Backup succeeded",
+      "backup_failed": "Backup failed",
+      "backup_missed": "Backup is overdue",
+      "task_succeeded": "Task succeeded",
+      "task_failed": "Task failed",
+      "container_crash_loop": "Container keeps crashing",
+      "disk_high": "Disk is filling up",
+      "cleanup_finished": "Cleanup finished",
+      "update_available": "Panel update available"
+    }
+  },
+  "cleanup": {
+    "title": "Disk and cleanup",
+    "description": "Remove what Docker no longer uses. Running containers, named volumes and the images kept for rollback are never touched.",
+    "disk": "Disk {{percent}}% full",
+    "diskFree": "{{free}} free of {{total}}",
+    "now": "Clean up now",
+    "confirm": "Delete: {{what}}",
+    "buttons": {
+      "images": "Images",
+      "build_cache": "Build cache",
+      "containers": "Containers",
+      "networks": "Networks",
+      "volumes": "Volumes"
+    },
+    "scopes": {
+      "images": "Images that no container uses",
+      "build_cache": "Build cache (the next build will be slower)",
+      "containers": "Containers stopped for over an hour that FerroDock did not create",
+      "networks": "Networks that no container uses",
+      "volumes": "Unnamed volumes that no container uses"
+    },
+    "enabled": "Clean up on a schedule",
+    "what": "What to clean up",
+    "volumesNote": "Unnamed volumes can still hold data from containers that were removed. Named volumes always stay.",
+    "diskPercent": "Warn when the disk is this full (%)",
+    "diskPercentHint": "Channels that follow disk events get a message.",
+    "diskPercentInvalid": "Enter a number from {{min}} to {{max}}.",
+    "cleanWhenFull": "Also clean up when this limit is passed",
+    "save": "Save cleanup settings",
+    "history": "Recent cleanups",
+    "next": "Next cleanup {{time}}",
+    "noRuns": "Nothing has been cleaned up yet.",
+    "freed": "{{size}} freed",
+    "trigger": {
+      "schedule": "On schedule",
+      "manual": "By hand",
+      "disk": "Disk was filling up"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "succeeded": "Done",
+      "failed": "Failed",
+      "cancelled": "Skipped"
+    }
   }
 }

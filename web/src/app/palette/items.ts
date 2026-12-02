@@ -19,6 +19,8 @@ const PAGES: { key: string; to: string }[] = [
   { key: "palette.pages.apiKeys", to: "/settings/api-keys" },
   { key: "palette.pages.backups", to: "/settings/backups" },
   { key: "palette.pages.storage", to: "/settings/storage" },
+  { key: "palette.pages.notifications", to: "/settings/notifications" },
+  { key: "palette.pages.cleanup", to: "/settings/cleanup" },
   { key: "palette.pages.updates", to: "/settings/updates" },
   { key: "palette.pages.appearance", to: "/settings/appearance" },
 ];

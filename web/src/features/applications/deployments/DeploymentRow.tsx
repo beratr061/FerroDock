@@ -1,17 +1,9 @@
-
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
-import { Button, StatusBadge, type StatusTone } from "@/shared/ui";
+import { Button, StatusBadge } from "@/shared/ui";
 
-import { isActive, useCancelDeployment, useRollback, type Deployment, type DeploymentStatus } from "./api";
-
-const TONES: Record<DeploymentStatus, StatusTone> = {
-  queued: "info",
-  running: "warning",
-  succeeded: "success",
-  failed: "danger",
-  cancelled: "neutral",
-};
+import { isActive, RUN_TONES } from "../output/status";
+import { useCancelDeployment, useRollback, type Deployment } from "./api";
 
 function revision(deployment: Deployment): string {
   if (deployment.commit_sha) {
@@ -43,7 +35,7 @@ export function DeploymentRow({ deployment, live, selected, canRollback, onSelec
       <button type="button" onClick={onSelect} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <span className="w-24 shrink-0">
           <StatusBadge
-            tone={TONES[deployment.status]}
+            tone={RUN_TONES[deployment.status]}
             label={live ? t("deployments.status.live") : t(`deployments.status.${deployment.status}`)}
           />
         </span>

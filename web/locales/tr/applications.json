@@ -91,7 +91,8 @@
     },
     "rebuild": "Yeniden build et",
     "rebuildHint": "Commit değişmemiş olsa bile önbellek kullanmadan yeniden build eder",
-    "crashLoop": "{{name}} sürekli çöküyor: Docker onu {{count}} kez yeniden başlattı. Loglara bakın."
+    "crashLoop": "{{name}} sürekli çöküyor: Docker onu {{count}} kez yeniden başlattı. Loglara bakın.",
+    "logEmpty": "Çıktı yok."
   },
   "domains": {
     "title": "Domainler",
@@ -221,6 +222,7 @@
     "environment": "Ortam",
     "domains": "Domainler",
     "storage": "Depolama",
+    "tasks": "Görevler",
     "settings": "Ayarlar"
   },
   "composeTrust": {
@@ -278,7 +280,9 @@
     "postDeployHint": "Yeni konteyner yayına girince içinde çalışır. Hata loglanır ama deploy'u geri almaz. Geri dönüşlerde iki komut da atlanır.",
     "drain": "Boşaltma süresi (sn)",
     "drainHint": "Trafik taşındıktan sonra eski konteynerin açık istekleri ne kadar süre karşılayacağı. Yalnızca blue-green.",
-    "save": "Deploy kurallarını kaydet"
+    "save": "Deploy kurallarını kaydet",
+    "keptImages": "Geri dönüş için saklanan imaj",
+    "keptImagesHint": "Her başarılı deploy'dan sonra daha eski imajlar silinir."
   },
   "files": {
     "title": "Dosyalar",
@@ -312,5 +316,30 @@
     "title": "Son compose belgesi",
     "description": "Son deploy'un belgesi; FerroDock'un eklediği ağ ve etiketlerle birlikte. Değişken değerleri doldurulmaz.",
     "show": "Göster"
+  },
+  "tasks": {
+    "title": "Zamanlanmış görevler",
+    "description": "Bu uygulamanın çalışan konteynerinde belirli aralıklarla komut çalıştırın. Her çalıştırmanın çıktısı saklanır.",
+    "add": "Görev ekle",
+    "empty": "Henüz görev yok. Oturum temizleme veya rapor gönderme gibi işler için bir tane ekleyin.",
+    "name": "Ad",
+    "service": "Compose servisi",
+    "timeout": "Süre sınırı (dakika)",
+    "timeoutInvalid": "En fazla {{max}} olacak şekilde bir sayı girin.",
+    "command": "Komut",
+    "commandHint": "Konteyner içinde sh ile, uygulamayla aynı değişkenlerle çalışır.",
+    "enabled": "Zamanında çalıştır",
+    "save": "Görevi kaydet",
+    "run": "Şimdi çalıştır",
+    "stop": "Durdur",
+    "history": "Çalıştırmalar",
+    "edit": "Düzenle",
+    "remove": "Kaldır",
+    "confirmRemove": "Görevi ve geçmişini kaldır",
+    "next": "Sonraki çalışma {{time}}",
+    "paused": "Duraklatıldı",
+    "noRuns": "Bu görev henüz çalışmadı.",
+    "manual": "Elle",
+    "scheduled": "Zamanında"
   }
 }

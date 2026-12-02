@@ -159,5 +159,138 @@
   },
   "sharedVariables": {
     "title": "Paylaşılan değişkenler"
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "description": "İlgilenilmesi gereken bir şey olduğunda ekibinize mesaj gönderin. Her kanal yalnızca seçtiğiniz olayları alır.",
+    "add": "Kanal ekle",
+    "save": "Kanalı kaydet",
+    "edit": "Düzenle",
+    "remove": "Kaldır",
+    "confirmRemove": "Kanalı kaldır",
+    "test": "Deneme gönder",
+    "testSent": "Deneme mesajı gönderildi.",
+    "empty": "Henüz kanal yok. Başarısız deploy ve yedeklerden haberdar olmak için bir tane ekleyin.",
+    "kind": "Servis",
+    "name": "Ad",
+    "language": "Mesaj dili",
+    "enabled": "Bildirim gönder",
+    "paused": "Duraklatıldı",
+    "failing": "Son mesaj gitmedi",
+    "lastSent": "Son gönderim {{time}}",
+    "neverSent": "Henüz gönderim yok",
+    "eventCount": "Olay: {{count}}",
+    "kinds": {
+      "slack": "Slack",
+      "discord": "Discord",
+      "telegram": "Telegram",
+      "email": "E-posta",
+      "ntfy": "ntfy",
+      "gotify": "Gotify",
+      "webhook": "Webhook"
+    },
+    "fields": {
+      "chatId": "Sohbet kimliği",
+      "threadId": "Konu kimliği (isteğe bağlı)",
+      "server": "Sunucu adresi",
+      "topic": "Konu",
+      "url": "Adres",
+      "host": "SMTP sunucusu",
+      "port": "Port",
+      "username": "Kullanıcı adı (isteğe bağlı)",
+      "from": "Gönderen",
+      "to": "Alıcılar (virgülle ayırın)",
+      "security": "Şifreleme"
+    },
+    "security": {
+      "starttls": "STARTTLS",
+      "tls": "TLS",
+      "none": "Yok"
+    },
+    "secret": {
+      "slack": "Webhook adresi",
+      "discord": "Webhook adresi",
+      "telegram": "Bot token",
+      "email": "Parola",
+      "ntfy": "Erişim token (isteğe bağlı)",
+      "gotify": "Uygulama token",
+      "webhook": "İmza anahtarı (isteğe bağlı)"
+    },
+    "secretHint": {
+      "slack": "Slack'te bir gelen webhook oluşturup adresini yapıştırın.",
+      "discord": "Kanal ayarlarında Entegrasyonlar bölümünden webhook oluşturun.",
+      "telegram": "@BotFather ile bir bot oluşturun, sonra sohbete ekleyin.",
+      "email": "Yalnızca sunucu kullanıcı adı istiyorsa gerekir.",
+      "ntfy": "Yalnızca korumalı konular için gerekir.",
+      "gotify": "Gotify'da bir uygulama oluşturup token'ını yapıştırın.",
+      "webhook": "Her isteğin gövdesini HMAC-SHA256 ile X-FerroDock-Signature başlığında imzalar."
+    },
+    "secretStored": "Kayıtlı bir değer var. Korumak için boş bırakın.",
+    "clearSecret": "Kayıtlı değeri kaldır",
+    "groups": {
+      "deployment": "Dağıtımlar",
+      "backup": "Yedekler",
+      "task": "Zamanlanmış görevler",
+      "server": "Sunucu"
+    },
+    "events": {
+      "deployment_succeeded": "Deploy başarılı",
+      "deployment_failed": "Deploy başarısız",
+      "backup_succeeded": "Yedek başarılı",
+      "backup_failed": "Yedek başarısız",
+      "backup_missed": "Yedek gecikti",
+      "task_succeeded": "Görev başarılı",
+      "task_failed": "Görev başarısız",
+      "container_crash_loop": "Konteyner sürekli çöküyor",
+      "disk_high": "Disk doluyor",
+      "cleanup_finished": "Temizlik bitti",
+      "update_available": "Panel güncellemesi var"
+    }
+  },
+  "cleanup": {
+    "title": "Disk ve temizlik",
+    "description": "Docker'ın artık kullanmadığı şeyleri silin. Çalışan konteynerlere, adlandırılmış volume'lere ve geri dönüş için saklanan imajlara hiç dokunulmaz.",
+    "disk": "Disk %{{percent}} dolu",
+    "diskFree": "{{total}} içinde {{free}} boş",
+    "now": "Şimdi temizle",
+    "confirm": "Sil: {{what}}",
+    "buttons": {
+      "images": "İmajlar",
+      "build_cache": "Build önbelleği",
+      "containers": "Konteynerler",
+      "networks": "Ağlar",
+      "volumes": "Volume'ler"
+    },
+    "scopes": {
+      "images": "Hiçbir konteynerin kullanmadığı imajlar",
+      "build_cache": "Build önbelleği (sonraki build yavaşlar)",
+      "containers": "Bir saatten uzun süredir duran, FerroDock'un oluşturmadığı konteynerler",
+      "networks": "Hiçbir konteynerin kullanmadığı ağlar",
+      "volumes": "Hiçbir konteynerin kullanmadığı adsız volume'ler"
+    },
+    "enabled": "Zamanlanmış temizlik yap",
+    "what": "Neler temizlensin",
+    "volumesNote": "Adsız volume'lerde silinmiş konteynerlerden kalan veri olabilir. Adlandırılmış volume'ler her zaman kalır.",
+    "diskPercent": "Disk bu kadar dolunca uyar (%)",
+    "diskPercentHint": "Disk olaylarını izleyen kanallara mesaj gider.",
+    "diskPercentInvalid": "{{min}} ile {{max}} arasında bir sayı girin.",
+    "cleanWhenFull": "Bu sınır aşılınca temizlik de yap",
+    "save": "Temizlik ayarlarını kaydet",
+    "history": "Son temizlikler",
+    "next": "Sonraki temizlik {{time}}",
+    "noRuns": "Henüz bir şey temizlenmedi.",
+    "freed": "{{size}} boşaltıldı",
+    "trigger": {
+      "schedule": "Zamanında",
+      "manual": "Elle",
+      "disk": "Disk doluyordu"
+    },
+    "status": {
+      "queued": "Sırada",
+      "running": "Çalışıyor",
+      "succeeded": "Tamam",
+      "failed": "Başarısız",
+      "cancelled": "Atlandı"
+    }
   }
 }

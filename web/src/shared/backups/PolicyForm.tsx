@@ -1,4 +1,4 @@
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 
 import { useTranslation } from "../i18n";
 import { errorMessage } from "../lib/errors";
@@ -15,12 +15,16 @@ const PRESET_NAMES: Record<string, string> = {
 const PRESETS = Object.keys(PRESET_NAMES);
 const CUSTOM = "custom";
 const MAX_RETENTION = 365;
+const MAX_KEEP_DAYS = 3650;
+const MAX_TOTAL_MB = 10 * 1024 * 1024;
 
 interface FormValues {
   destinationId: string;
   preset: string;
   schedule: string;
   retention: string;
+  keepDays: string;
+  maxTotalMb: string;
   enabled: boolean;
 }
 
@@ -30,14 +34,52 @@ interface Option {
 }
 
 function defaults(policy: BackupPolicy | null, destinations: Option[]): FormValues {
-  const schedule = policy?.schedule ?? "0 3 * * *";
+  if (!policy) {
+    const schedule = "0 3 * * *";
+    const destinationId = destinations[0]?.value ?? "";
+    return { destinationId, preset: schedule, schedule, retention: "7", keepDays: "", maxTotalMb: "", enabled: true };
+  }
   return {
-    destinationId: policy?.destination_id ?? destinations[0]?.value ?? "",
-    preset: PRESETS.includes(schedule) ? schedule : CUSTOM,
-    schedule,
-    retention: String(policy?.retention ?? 7),
-    enabled: policy?.enabled ?? true,
+    destinationId: policy.destination_id,
+    preset: PRESETS.includes(policy.schedule) ? policy.schedule : CUSTOM,
+    schedule: policy.schedule,
+    retention: String(policy.retention),
+    keepDays: String(policy.keep_days ?? ""),
+    maxTotalMb: String(policy.max_total_mb ?? ""),
+    enabled: policy.enabled,
   };
+}
+
+const optionalNumber = (value: string): number | null => (value.trim() === "" ? null : Number(value));
+
+function validLimit(value: string, max: number): boolean {
+  const limit = optionalNumber(value);
+  return limit === null || (Number.isInteger(limit) && limit >= 1 && limit <= max);
+}
+
+function LimitFields({ form }: { form: UseFormReturn<FormValues> }) {
+  const { t } = useTranslation("common");
+  const { keepDays, maxTotalMb } = form.formState.errors;
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      <TextField
+        label={t("backups.keepDays")}
+        hint={t("backups.keepDaysHint")}
+        placeholder={t("backups.noLimit")}
+        inputMode="numeric"
+        error={keepDays ? t("backups.limitInvalid", { max: MAX_KEEP_DAYS }) : undefined}
+        {...form.register("keepDays", { validate: (value) => validLimit(value, MAX_KEEP_DAYS) })}
+      />
+      <TextField
+        label={t("backups.maxTotal")}
+        hint={t("backups.maxTotalHint")}
+        placeholder={t("backups.noLimit")}
+        inputMode="numeric"
+        error={maxTotalMb ? t("backups.limitInvalid", { max: MAX_TOTAL_MB }) : undefined}
+        {...form.register("maxTotalMb", { validate: (value) => validLimit(value, MAX_TOTAL_MB) })}
+      />
+    </div>
+  );
 }
 
 interface PolicyFormProps {
@@ -59,6 +101,8 @@ export function PolicyForm({ target, policy, destinations }: PolicyFormProps) {
       destination_id: values.destinationId,
       schedule: values.preset === CUSTOM ? values.schedule : values.preset,
       retention: Number(values.retention),
+      keep_days: optionalNumber(values.keepDays),
+      max_total_mb: optionalNumber(values.maxTotalMb),
       enabled: values.enabled,
     }),
   );
@@ -80,6 +124,7 @@ export function PolicyForm({ target, policy, destinations }: PolicyFormProps) {
           {...form.register("retention", { validate: (value) => Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= MAX_RETENTION })}
         />
       </div>
+      <LimitFields form={form} />
       {preset === CUSTOM ? (
         <TextField label={t("backups.cron")} hint={t("backups.cronHint")} spellCheck={false} className="max-w-sm" {...form.register("schedule", { required: true })} />
       ) : null}

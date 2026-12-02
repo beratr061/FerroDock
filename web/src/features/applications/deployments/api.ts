@@ -3,14 +3,11 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { api, unwrap, type Schemas } from "@/shared/api/client";
 import { isRealtimeConnected } from "@/shared/realtime";
 
+import { isActive } from "../output/status";
+
 export type Deployment = Schemas["DeploymentDto"];
-export type DeploymentStatus = Schemas["DeploymentStatusDto"];
 
 const ACTIVE_REFRESH_MS = 2_000;
-
-export function isActive(status: DeploymentStatus): boolean {
-  return status === "queued" || status === "running";
-}
 
 export function deploymentsQuery(applicationId: string) {
   return queryOptions({

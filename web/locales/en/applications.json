@@ -91,7 +91,8 @@
     },
     "rebuild": "Rebuild",
     "rebuildHint": "Build again without the cache, even when the commit has not changed",
-    "crashLoop": "{{name}} keeps crashing: Docker has restarted it {{count}} times. Check the logs."
+    "crashLoop": "{{name}} keeps crashing: Docker has restarted it {{count}} times. Check the logs.",
+    "logEmpty": "No output."
   },
   "domains": {
     "title": "Domains",
@@ -221,6 +222,7 @@
     "environment": "Environment",
     "domains": "Domains",
     "storage": "Storage",
+    "tasks": "Tasks",
     "settings": "Settings"
   },
   "composeTrust": {
@@ -278,7 +280,9 @@
     "postDeployHint": "Runs in the new container once it is live. A failure is logged but does not undo the deployment. Rollbacks skip both commands.",
     "drain": "Drain time (s)",
     "drainHint": "How long the old container keeps serving open requests after traffic moves. Blue-green only.",
-    "save": "Save deploy rules"
+    "save": "Save deploy rules",
+    "keptImages": "Images kept for rollback",
+    "keptImagesHint": "Older images are deleted after each successful deployment."
   },
   "files": {
     "title": "Files",
@@ -312,5 +316,30 @@
     "title": "Final compose document",
     "description": "The document of the last deployment, with the networks and labels FerroDock adds. Variable values are not filled in.",
     "show": "Show"
+  },
+  "tasks": {
+    "title": "Scheduled tasks",
+    "description": "Run a command in this application's running container on a schedule. The output of every run is kept.",
+    "add": "Add task",
+    "empty": "No tasks yet. Add one for jobs such as clearing sessions or sending reports.",
+    "name": "Name",
+    "service": "Compose service",
+    "timeout": "Time limit (minutes)",
+    "timeoutInvalid": "Enter a number up to {{max}}.",
+    "command": "Command",
+    "commandHint": "Runs with sh inside the container, with the same variables as the application.",
+    "enabled": "Run on schedule",
+    "save": "Save task",
+    "run": "Run now",
+    "stop": "Stop",
+    "history": "Runs",
+    "edit": "Edit",
+    "remove": "Remove",
+    "confirmRemove": "Remove task and its runs",
+    "next": "Next run {{time}}",
+    "paused": "Paused",
+    "noRuns": "This task has not run yet.",
+    "manual": "By hand",
+    "scheduled": "On schedule"
   }
 }

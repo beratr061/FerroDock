@@ -24,6 +24,7 @@ import { VolumeBackups } from "./runtime/VolumeBackups";
 import { defaultPort, isCompose, sourceSummary, usesHttpsGit } from "./sourceForm";
 import { WorkloadPanel } from "./workload/WorkloadPanel";
 import { GitCredentialPanel } from "./credentials/GitCredentialPanel";
+import { TasksPanel } from "./tasks/TasksPanel";
 import { applicationTab, type ApplicationTab } from "./tabs";
 import { VariablesPanel } from "./variables/VariablesPanel";
 
@@ -54,6 +55,8 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
           <VolumeBackups application={application} />
         </>
       );
+    case "tasks":
+      return <TasksPanel application={application} />;
     case "settings":
       return (
         <>

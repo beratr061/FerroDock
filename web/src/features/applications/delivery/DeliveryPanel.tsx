@@ -9,11 +9,19 @@ import { Button, InlineAlert, TextAreaField, TextField } from "@/shared/ui";
 import type { Application } from "../api";
 import { isCompose } from "../sourceForm";
 import { deploySettingsQuery, useSaveDeploySettings, type DeploySettings } from "./api";
-import { MAX_DRAIN_SECONDS, toForm, toRequest, validDrain, type DeliveryForm } from "./deliveryForm";
+import {
+  MAX_DRAIN_SECONDS,
+  MAX_KEPT_IMAGES,
+  toForm,
+  toRequest,
+  validDrain,
+  validKeptImages,
+  type DeliveryForm,
+} from "./deliveryForm";
 
 function CommandFields({ form }: { form: UseFormReturn<DeliveryForm> }) {
   const { t } = useTranslation("applications");
-  const drainError = form.formState.errors.drain;
+  const { drain: drainError, keptImages: keptError } = form.formState.errors;
   return (
     <>
       <TextAreaField
@@ -36,6 +44,14 @@ function CommandFields({ form }: { form: UseFormReturn<DeliveryForm> }) {
         className="max-w-sm"
         error={drainError ? t("workload.rangeInvalid", { min: 0, max: MAX_DRAIN_SECONDS }) : undefined}
         {...form.register("drain", { validate: validDrain })}
+      />
+      <TextField
+        label={t("delivery.keptImages")}
+        hint={t("delivery.keptImagesHint")}
+        inputMode="numeric"
+        className="max-w-sm"
+        error={keptError ? t("workload.rangeInvalid", { min: 1, max: MAX_KEPT_IMAGES }) : undefined}
+        {...form.register("keptImages", { validate: validKeptImages })}
       />
     </>
   );

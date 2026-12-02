@@ -6,6 +6,8 @@ const SECTIONS = [
   { to: "/settings/appearance", key: "appearance" },
   { to: "/settings/audit", key: "audit" },
   { to: "/settings/backups", key: "backups" },
+  { to: "/settings/cleanup", key: "cleanup" },
+  { to: "/settings/notifications", key: "notifications" },
   { to: "/settings/security", key: "security" },
   { to: "/settings/variables", key: "sharedVariables" },
   { to: "/settings/storage", key: "storage" },

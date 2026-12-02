@@ -190,7 +190,44 @@
     "FILE_TOO_LARGE": "A file can be at most {{max}} bytes.",
     "BUILD_TARGET_INVALID": "The build stage name is not valid",
     "COMPOSE_NOT_DEPLOYED": "Deploy this stack once to see its final document",
-    "GIT_SURVEY_TIMEOUT": "The repository took too long to answer"
+    "GIT_SURVEY_TIMEOUT": "The repository took too long to answer",
+    "BACKUP_LIMITS_INVALID": "Use 1 to 3650 days and at most 10 TiB, or leave the limits empty.",
+    "DEPLOY_KEPT_IMAGES_INVALID": "Keep between 1 and {{max}} images.",
+    "TIMEZONE_INVALID": "Use a time zone name such as Europe/Istanbul.",
+    "TASK_NAME_INVALID": "Enter a name of at most 100 characters.",
+    "TASK_COMMAND_INVALID": "Enter a command of at most {{max}} characters.",
+    "TASK_TIMEOUT_INVALID": "The time limit can be at most 24 hours.",
+    "TASK_SERVICE_INVALID": "Enter the name of a service in the compose file.",
+    "TASK_EXISTS": "This application already has a task with that name.",
+    "TASK_LIMIT": "An application can have at most {{max}} tasks.",
+    "TASK_NOT_FOUND": "That task no longer exists.",
+    "TASK_RUN_NOT_FOUND": "That run no longer exists.",
+    "TASK_STILL_RUNNING": "The previous run had not finished.",
+    "TASK_NOT_RUNNING": "That run has already finished.",
+    "TASK_CONTAINER_NOT_RUNNING": "No running container was found. Deploy the application first.",
+    "TASK_TIMED_OUT": "Stopped because it passed its time limit.",
+    "TASK_FAILED": "The command failed. Exit code: {{exit_code}}.",
+    "CLEANUP_SCOPE_REQUIRED": "Choose at least one thing to clean up.",
+    "CLEANUP_DISK_PERCENT_INVALID": "Use a disk limit between {{min}} and {{max}} percent.",
+    "CLEANUP_STILL_RUNNING": "A cleanup is already running.",
+    "CLEANUP_SERVER_BUSY": "Skipped because deployments or backups kept the server busy.",
+    "CLEANUP_CANCELLED": "The cleanup was stopped.",
+    "CLEANUP_NOT_FOUND": "That cleanup no longer exists.",
+    "NOTIFICATION_UNREACHABLE": "The service could not be reached. Check the address.",
+    "NOTIFICATION_REJECTED": "The service refused the message. Check the address and the secret.",
+    "NOTIFICATION_SECRET_REQUIRED": "Enter the secret. It is also needed again when the address changes.",
+    "NOTIFICATION_SECRET_INVALID": "That does not look like a valid secret for this service.",
+    "NOTIFICATION_URL_INVALID": "Enter an address that starts with https:// or http://, without a user name in it.",
+    "NOTIFICATION_TOPIC_INVALID": "Use letters, digits, - and _ in the topic, at most 64 characters.",
+    "NOTIFICATION_CHAT_INVALID": "Enter a numeric chat ID or a channel name that starts with @.",
+    "NOTIFICATION_EMAIL_INVALID": "One of the email addresses is not valid.",
+    "NOTIFICATION_SMTP_INVALID": "Check the SMTP server, the port and the recipients (at most 20).",
+    "NOTIFICATION_SMTP_PLAINTEXT": "A user name and password need an encrypted connection. Choose STARTTLS or TLS.",
+    "NOTIFICATION_NAME_INVALID": "Enter a name of at most 100 characters.",
+    "NOTIFICATION_EVENT_UNKNOWN": "One of the events is not known. Reload the page.",
+    "NOTIFICATION_CHANNEL_EXISTS": "A channel with that name already exists.",
+    "NOTIFICATION_CHANNEL_LIMIT": "You can have at most {{max}} channels.",
+    "NOTIFICATION_CHANNEL_NOT_FOUND": "That channel no longer exists."
   },
   "terminal": {
     "workspace": "Terminals",
@@ -261,7 +298,13 @@
       "running": "Running",
       "succeeded": "Done",
       "failed": "Failed"
-    }
+    },
+    "keepDays": "Delete after (days)",
+    "keepDaysHint": "The newest backup always stays.",
+    "maxTotal": "Total size limit (MiB)",
+    "maxTotalHint": "The oldest backups go first.",
+    "noLimit": "No limit",
+    "limitInvalid": "Enter a whole number from 1 to {{max}}, or leave it empty."
   },
   "palette": {
     "label": "Go to",
@@ -273,13 +316,28 @@
       "backups": "Panel backups",
       "storage": "Backup storage",
       "updates": "Updates",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "notifications": "Notifications",
+      "cleanup": "Disk and cleanup"
     },
     "kinds": {
       "page": "Page",
       "project": "Project",
       "application": "Application",
       "database": "Database"
+    }
+  },
+  "schedule": {
+    "label": "Schedule",
+    "cron": "Cron expression",
+    "cronHint": "Five fields: minute hour day month weekday.",
+    "timezone": "Time zone",
+    "presets": {
+      "quarterHourly": "Every 15 minutes",
+      "hourly": "Every hour",
+      "daily": "Every day at 04:00",
+      "weekly": "Every Sunday at 04:00",
+      "custom": "Custom (cron)"
     }
   }
 }

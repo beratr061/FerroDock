@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Icon } from "@phosphor-icons/react";
 import {
   BracketsCurlyIcon,
+  ClockIcon,
   GearSixIcon,
   GlobeIcon,
   HardDrivesIcon,
@@ -21,6 +22,7 @@ const ICONS: Record<ApplicationTab, Icon> = {
   environment: BracketsCurlyIcon,
   domains: GlobeIcon,
   storage: HardDrivesIcon,
+  tasks: ClockIcon,
   settings: GearSixIcon,
 };
 

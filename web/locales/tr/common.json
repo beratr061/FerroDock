@@ -190,7 +190,44 @@
     "FILE_TOO_LARGE": "Bir dosya en fazla {{max}} bayt olabilir.",
     "BUILD_TARGET_INVALID": "Derleme aşaması adı geçerli değil",
     "COMPOSE_NOT_DEPLOYED": "Son belgeyi görmek için bu stack'i bir kez deploy edin",
-    "GIT_SURVEY_TIMEOUT": "Depo zamanında yanıt vermedi"
+    "GIT_SURVEY_TIMEOUT": "Depo zamanında yanıt vermedi",
+    "BACKUP_LIMITS_INVALID": "1 ile 3650 gün arası ve en fazla 10 TiB girin ya da sınırları boş bırakın.",
+    "DEPLOY_KEPT_IMAGES_INVALID": "1 ile {{max}} arasında imaj saklayın.",
+    "TIMEZONE_INVALID": "Europe/Istanbul gibi bir saat dilimi adı girin.",
+    "TASK_NAME_INVALID": "En fazla 100 karakterlik bir ad girin.",
+    "TASK_COMMAND_INVALID": "En fazla {{max}} karakterlik bir komut girin.",
+    "TASK_TIMEOUT_INVALID": "Süre sınırı en fazla 24 saat olabilir.",
+    "TASK_SERVICE_INVALID": "Compose dosyasındaki bir servisin adını girin.",
+    "TASK_EXISTS": "Bu uygulamada aynı adda bir görev zaten var.",
+    "TASK_LIMIT": "Bir uygulamada en fazla {{max}} görev olabilir.",
+    "TASK_NOT_FOUND": "Bu görev artık yok.",
+    "TASK_RUN_NOT_FOUND": "Bu çalıştırma artık yok.",
+    "TASK_STILL_RUNNING": "Önceki çalıştırma bitmemişti.",
+    "TASK_NOT_RUNNING": "Bu çalıştırma zaten bitmiş.",
+    "TASK_CONTAINER_NOT_RUNNING": "Çalışan konteyner bulunamadı. Önce uygulamayı deploy edin.",
+    "TASK_TIMED_OUT": "Süre sınırını aştığı için durduruldu.",
+    "TASK_FAILED": "Komut başarısız oldu. Çıkış kodu: {{exit_code}}.",
+    "CLEANUP_SCOPE_REQUIRED": "Temizlenecek en az bir şey seçin.",
+    "CLEANUP_DISK_PERCENT_INVALID": "Disk sınırı yüzde {{min}} ile {{max}} arasında olmalı.",
+    "CLEANUP_STILL_RUNNING": "Zaten süren bir temizlik var.",
+    "CLEANUP_SERVER_BUSY": "Deploy'lar veya yedekler sunucuyu meşgul ettiği için atlandı.",
+    "CLEANUP_CANCELLED": "Temizlik durduruldu.",
+    "CLEANUP_NOT_FOUND": "Bu temizlik artık yok.",
+    "NOTIFICATION_UNREACHABLE": "Servise ulaşılamadı. Adresi kontrol edin.",
+    "NOTIFICATION_REJECTED": "Servis mesajı reddetti. Adresi ve gizli anahtarı kontrol edin.",
+    "NOTIFICATION_SECRET_REQUIRED": "Gizli anahtarı girin. Adres değiştiğinde de yeniden gerekir.",
+    "NOTIFICATION_SECRET_INVALID": "Bu, seçilen servis için geçerli bir gizli anahtara benzemiyor.",
+    "NOTIFICATION_URL_INVALID": "https:// veya http:// ile başlayan, içinde kullanıcı adı olmayan bir adres girin.",
+    "NOTIFICATION_TOPIC_INVALID": "Konuda harf, rakam, - ve _ kullanın; en fazla 64 karakter.",
+    "NOTIFICATION_CHAT_INVALID": "Sayısal bir sohbet kimliği ya da @ ile başlayan bir kanal adı girin.",
+    "NOTIFICATION_EMAIL_INVALID": "E-posta adreslerinden biri geçerli değil.",
+    "NOTIFICATION_SMTP_INVALID": "SMTP sunucusunu, portu ve alıcıları (en fazla 20) kontrol edin.",
+    "NOTIFICATION_SMTP_PLAINTEXT": "Kullanıcı adı ve parola için şifreli bağlantı gerekir. STARTTLS veya TLS seçin.",
+    "NOTIFICATION_NAME_INVALID": "En fazla 100 karakterlik bir ad girin.",
+    "NOTIFICATION_EVENT_UNKNOWN": "Olaylardan biri tanınmıyor. Sayfayı yenileyin.",
+    "NOTIFICATION_CHANNEL_EXISTS": "Bu adda bir kanal zaten var.",
+    "NOTIFICATION_CHANNEL_LIMIT": "En fazla {{max}} kanal ekleyebilirsiniz.",
+    "NOTIFICATION_CHANNEL_NOT_FOUND": "Bu kanal artık yok."
   },
   "terminal": {
     "workspace": "Terminaller",
@@ -261,7 +298,13 @@
       "running": "Çalışıyor",
       "succeeded": "Tamam",
       "failed": "Başarısız"
-    }
+    },
+    "keepDays": "Şu kadar gün sonra sil",
+    "keepDaysHint": "En yeni yedek her zaman kalır.",
+    "maxTotal": "Toplam boyut sınırı (MiB)",
+    "maxTotalHint": "Önce en eski yedekler silinir.",
+    "noLimit": "Sınırsız",
+    "limitInvalid": "1 ile {{max}} arasında bir tam sayı girin ya da boş bırakın."
   },
   "palette": {
     "label": "Git",
@@ -273,13 +316,28 @@
       "backups": "Panel yedekleri",
       "storage": "Yedek depolama",
       "updates": "Güncellemeler",
-      "appearance": "Görünüm"
+      "appearance": "Görünüm",
+      "notifications": "Bildirimler",
+      "cleanup": "Disk ve temizlik"
     },
     "kinds": {
       "page": "Sayfa",
       "project": "Proje",
       "application": "Uygulama",
       "database": "Veritabanı"
+    }
+  },
+  "schedule": {
+    "label": "Zamanlama",
+    "cron": "Cron ifadesi",
+    "cronHint": "Beş alan: dakika saat gün ay haftanın-günü.",
+    "timezone": "Saat dilimi",
+    "presets": {
+      "quarterHourly": "15 dakikada bir",
+      "hourly": "Saatte bir",
+      "daily": "Her gün 04:00",
+      "weekly": "Her pazar 04:00",
+      "custom": "Özel (cron)"
     }
   }
 }

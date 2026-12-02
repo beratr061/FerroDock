@@ -2,6 +2,8 @@ export { ApiKeysPage } from "./ApiKeysPage";
 export { AppearancePage } from "./AppearancePage";
 export { AuditPage } from "./audit/AuditPage";
 export { BackupsPage } from "./backups/BackupsPage";
+export { CleanupPage } from "./cleanup/CleanupPage";
+export { NotificationsPage } from "./notifications/NotificationsPage";
 export { SecurityPage } from "./security/SecurityPage";
 export { SharedVariablesPage } from "./SharedVariablesPage";
 export { SettingsLayout } from "./SettingsLayout";
