@@ -126,6 +126,7 @@
     "DATABASE_ENGINE_INVALID": "Choose one of the supported database engines.",
     "DATABASE_NAME_INVALID": "Enter a name up to {{max}} characters.",
     "DATABASE_IDENTIFIER_INVALID": "Database names use lowercase letters, digits and underscores (up to {{max}}).",
+    "DATABASE_IDENTIFIER_RESERVED": "This name belongs to the database engine itself. Choose another one.",
     "DATABASE_USERNAME_INVALID": "Usernames use lowercase letters, digits and underscores, and cannot be root.",
     "DATABASE_VERSION_INVALID": "This version is not supported. Choose one of: {{supported}}.",
     "DATABASE_PORT_INVALID": "Use a server port of {{min}} or higher.",

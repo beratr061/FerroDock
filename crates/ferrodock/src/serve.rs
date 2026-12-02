@@ -13,7 +13,8 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    backups, cleanup, container_events, databases, jobs, monitors, scheduled_tasks, wiring,
+    backups, cleanup, container_events, databases, jobs, log_sweep, monitors, scheduled_tasks,
+    wiring,
 };
 
 const SESSION_PURGE_INTERVAL: Duration = Duration::from_secs(3600);
@@ -73,6 +74,14 @@ fn schedule_upkeep(
     databases::schedule_backups(
         state.scheduled_backups.clone(),
         databases::backup_root(config),
+        background.clone(),
+    );
+    log_sweep::schedule(
+        vec![
+            wiring::deployment_logs(config),
+            scheduled_tasks::logs(config),
+        ],
+        Arc::new(store.clone()),
         background.clone(),
     );
     scheduled_tasks::schedule(state.scheduled_tasks.clone(), background.clone());

@@ -6,19 +6,22 @@ FerroDock deploys applications, Docker Compose stacks and managed databases on y
 
 ## What it does today (0.3)
 
-- **Applications** from a Docker image or a Git repository (HTTPS or SSH), built from a Dockerfile, with Railpack or Nixpacks, served as a static site, or run as a Docker Compose stack. The panel can read a repository and suggest how to build it. Deployments run by hand or on every Git push (GitHub, GitLab, Gitea and Forgejo webhooks), use blue-green (zero downtime) or recreate, stream their log live, can be cancelled and rolled back, and old images are pruned (the last five successful ones are kept).
+- **Applications** from a Docker image or a Git repository (HTTPS or SSH), built from a Dockerfile, with Railpack or Nixpacks, served as a static site, or run as a Docker Compose stack. The panel can read a repository and suggest how to build it. Deployments run by hand or on every Git push (GitHub, GitLab, Gitea and Forgejo webhooks), use blue-green (zero downtime) or recreate, stream their log live, can be cancelled and rolled back, and old images are pruned (the last five successful ones are kept unless you change it).
 - **Compose stacks are checked before they run.** Options that reach the host are refused, including privileged mode, the Docker socket, host namespaces, devices and files outside the repository, and volumes or networks of other stacks. A stack can also run on its own isolated network. Compose itself runs in a short-lived helper container that cannot see the panel's keys. Only the organization owner can mark a stack as trusted.
 - **Domains** routed through Traefik, with Let's Encrypt certificates, an HTTP to HTTPS redirect, basic auth and a DNS pre-check.
 - **Encrypted environment variables**, published ports and volumes per application.
 - **Managed databases:** PostgreSQL, MySQL, MariaDB, MongoDB, Redis and Valkey, with generated credentials, CPU and memory limits and an optional public port.
 - **Backups:** scheduled database and volume backups to local disk or S3-compatible storage, streamed and encrypted, with restore. The panel also backs itself up daily.
+- **Scheduled tasks:** commands inside an application container on a cron schedule with a time zone and a time limit, with a log for every run.
+- **Notifications** to Slack, Discord, Telegram, email, ntfy, Gotify or a signed webhook. Each channel chooses its events, such as failed deployments, overdue backups, crashing containers or a full disk.
+- **Docker cleanup** by hand, on a schedule or when the disk fills up. It keeps rollback images and named volumes, and waits for running deployments.
 - **Web terminal** into containers: WebGL rendering, reconnect after a network drop, a mobile key bar.
 - **Live view:** container status, logs and stats over a single WebSocket.
 - **Security:** first-owner setup token, Argon2id passwords, lockout, scoped API keys, roles (owner, admin, developer, viewer), audit log, rate limiting and strict security headers.
 - **Self-update:** signed release manifest, a backup before every update, a health-gated switch and automatic rollback.
 - **Interface:** English and Turkish, light and dark themes, works down to phone width, and a Ctrl/Cmd+K command palette.
 
-Not yet: inviting team members, remote servers over SSH, metrics charts, notifications and preview deployments. The roadmap is in `docs/adr/0001-architecture.md`.
+Not yet: inviting team members, remote servers over SSH, metrics charts and preview deployments. The roadmap is in `docs/adr/0001-architecture.md`.
 
 ## Install on a server
 

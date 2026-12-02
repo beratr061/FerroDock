@@ -13,7 +13,7 @@ use tokio_util::sync::CancellationToken;
 
 const SCHEDULE_TICK: Duration = Duration::from_secs(20);
 
-fn logs(config: &AppConfig) -> DeployLogs {
+pub fn logs(config: &AppConfig) -> DeployLogs {
     DeployLogs::new(config.data_dir.join("task-logs"))
 }
 

@@ -71,7 +71,7 @@ async fn check_update(
         let version = latest.to_string();
         let notice = Notice::new(NoticeKind::UpdateAvailable, None, "")
             .detail(NoticeField::Version, version.clone())
-            .link("/settings")
+            .link("/settings/updates")
             .at_most_every(UPDATE_REMINDER, version);
         events.publish(DomainEvent::Notice(notice));
     }

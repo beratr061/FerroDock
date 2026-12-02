@@ -89,6 +89,10 @@ fn api_settings(config: &AppConfig) -> ApiSettings {
     }
 }
 
+pub fn deployment_logs(config: &AppConfig) -> DeployLogs {
+    DeployLogs::new(config.data_dir.join("deployments"))
+}
+
 fn deploy_context(
     config: &AppConfig,
     store: &PgStore,
@@ -104,7 +108,7 @@ fn deploy_context(
         runtime_configs: Arc::new(store.clone()),
         proxy: proxy_routes(config),
         secrets,
-        logs: DeployLogs::new(config.data_dir.join("deployments")),
+        logs: deployment_logs(config),
         data_dir: config.data_dir.clone(),
         hub: Hub::new(),
         events,

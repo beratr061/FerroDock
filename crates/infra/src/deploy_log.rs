@@ -1,6 +1,7 @@
 use std::io::SeekFrom;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use ferrodock_core::{AppError, AppResult, Id};
 use tokio::fs::{File, OpenOptions};
@@ -91,6 +92,26 @@ impl DeployLogs {
         })
     }
 
+    pub async fn untouched_for(&self, age: Duration) -> AppResult<Vec<Id>> {
+        let mut entries = match tokio::fs::read_dir(&self.dir).await {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(io_error(error)),
+        };
+        let mut found = Vec::new();
+        while let Some(entry) = entries.next_entry().await.map_err(io_error)? {
+            let name = entry.file_name();
+            let id = name
+                .to_str()
+                .and_then(|name| name.strip_suffix(".log"))
+                .and_then(|name| name.parse::<Id>().ok());
+            let changed = entry.metadata().await.and_then(|data| data.modified());
+            let is_old = changed.is_ok_and(|at| at.elapsed().is_ok_and(|passed| passed >= age));
+            found.extend(id.filter(|_| is_old));
+        }
+        Ok(found)
+    }
+
     pub async fn remove(&self, id: Id) {
         let _ = tokio::fs::remove_file(self.path(id)).await;
     }
@@ -156,6 +177,11 @@ mod tests {
         let rest = logs.read(id, first.next_offset).await?;
         assert_eq!(rest.text, "");
         assert_eq!(logs.read(Id::new(), 0).await?.next_offset, 0);
+        assert_eq!(logs.untouched_for(Duration::ZERO).await?, vec![id]);
+        assert_eq!(
+            logs.untouched_for(Duration::from_hours(1)).await?,
+            Vec::<Id>::new()
+        );
         let _ = tokio::fs::remove_dir_all(dir).await;
         Ok(())
     }

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT run.id AS \"id!\" FROM UNNEST($1::uuid[]) AS run (id)\n             WHERE NOT EXISTS (SELECT 1 FROM deployments d WHERE d.id = run.id)\n               AND NOT EXISTS (SELECT 1 FROM scheduled_task_runs r WHERE r.id = run.id)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "72a652d903679613a639f493ee004adfbad906904c36dabf792fa014f9808276"
+}

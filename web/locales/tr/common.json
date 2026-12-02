@@ -126,6 +126,7 @@
     "DATABASE_ENGINE_INVALID": "Desteklenen veritabanı motorlarından birini seçin.",
     "DATABASE_NAME_INVALID": "En fazla {{max}} karakterlik bir ad girin.",
     "DATABASE_IDENTIFIER_INVALID": "Veritabanı adı küçük harf, rakam ve alt çizgiden oluşur (en fazla {{max}}).",
+    "DATABASE_IDENTIFIER_RESERVED": "Bu ad veritabanı motorunun kendisine ait. Başka bir ad seçin.",
     "DATABASE_USERNAME_INVALID": "Kullanıcı adı küçük harf, rakam ve alt çizgiden oluşur ve root olamaz.",
     "DATABASE_VERSION_INVALID": "Bu sürüm desteklenmiyor. Şunlardan birini seçin: {{supported}}.",
     "DATABASE_PORT_INVALID": "{{min}} veya daha büyük bir sunucu portu kullanın.",

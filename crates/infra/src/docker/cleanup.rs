@@ -2,10 +2,13 @@ use std::collections::{HashMap, HashSet};
 
 use bollard::models::{ContainerSummary, ContainerSummaryStateEnum, ImageSummary, Network};
 use bollard::query_parameters::{
-    ListContainersOptionsBuilder, ListImagesOptionsBuilder, ListNetworksOptions,
-    ListVolumesOptionsBuilder, RemoveContainerOptionsBuilder, RemoveVolumeOptionsBuilder,
+    InspectContainerOptions, ListContainersOptionsBuilder, ListImagesOptionsBuilder,
+    ListNetworksOptions, ListVolumesOptionsBuilder, RemoveContainerOptionsBuilder,
+    RemoveVolumeOptionsBuilder,
 };
 use ferrodock_core::AppResult;
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 use super::{
     COMPOSE_PROJECT_LABEL, CONTROL_PLANE_PROJECT, DockerEngine, WORKLOAD_NETWORK, docker_error,
@@ -23,7 +26,7 @@ fn is_ours(labels: &HashMap<String, String>) -> bool {
             .is_some_and(|project| project == CONTROL_PLANE_PROJECT)
 }
 
-fn is_leftover_container(container: &ContainerSummary, now: i64) -> bool {
+fn is_leftover_container(container: &ContainerSummary) -> bool {
     let stopped = matches!(
         container.state,
         Some(
@@ -32,10 +35,16 @@ fn is_leftover_container(container: &ContainerSummary, now: i64) -> bool {
                 | ContainerSummaryStateEnum::CREATED
         )
     );
-    let settled = container
-        .created
-        .is_some_and(|created| now - created > SETTLED_AFTER_SECONDS);
-    stopped && settled && !container.labels.as_ref().is_some_and(is_ours)
+    stopped && !container.labels.as_ref().is_some_and(is_ours)
+}
+
+fn is_settled(created: Option<i64>, finished_at: Option<&str>, now: i64) -> bool {
+    let finished = finished_at
+        .and_then(|text| OffsetDateTime::parse(text, &Rfc3339).ok())
+        .map(OffsetDateTime::unix_timestamp);
+    created
+        .max(finished)
+        .is_some_and(|last_active| now - last_active > SETTLED_AFTER_SECONDS)
 }
 
 fn used_images(containers: &[ContainerSummary]) -> HashSet<String> {
@@ -78,16 +87,31 @@ impl DockerEngine {
             .map_err(docker_error)
     }
 
+    async fn has_settled(&self, id: &str, created: Option<i64>, now: i64) -> bool {
+        let inspected = self
+            .client
+            .inspect_container(id, None::<InspectContainerOptions>)
+            .await;
+        let Ok(state) = inspected.map(|container| container.state) else {
+            return false;
+        };
+        let finished_at = state.and_then(|state| state.finished_at);
+        is_settled(created, finished_at.as_deref(), now)
+    }
+
     pub async fn remove_stopped_containers(&self, now: i64) -> AppResult<i64> {
         let mut reclaimed = 0;
         for container in self.all_containers(true).await? {
             let Some(id) = container
                 .id
                 .as_deref()
-                .filter(|_| is_leftover_container(&container, now))
+                .filter(|_| is_leftover_container(&container))
             else {
                 continue;
             };
+            if !self.has_settled(id, container.created, now).await {
+                continue;
+            }
             let options = RemoveContainerOptionsBuilder::new().force(false).build();
             match self.client.remove_container(id, Some(options)).await {
                 Ok(()) => reclaimed += container.size_rw.unwrap_or(0),
@@ -170,65 +194,4 @@ impl DockerEngine {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const NOW: i64 = 1_000_000;
-
-    fn container(state: ContainerSummaryStateEnum, label: (&str, &str)) -> ContainerSummary {
-        ContainerSummary {
-            state: Some(state),
-            created: Some(NOW - 7200),
-            labels: Some(HashMap::from([(label.0.to_owned(), label.1.to_owned())])),
-            ..ContainerSummary::default()
-        }
-    }
-
-    #[test]
-    fn only_foreign_stopped_containers_are_leftovers() {
-        let exited = ContainerSummaryStateEnum::EXITED;
-        let foreign = container(exited, ("maintainer", "someone"));
-        assert!(is_leftover_container(&foreign, NOW));
-        for label in [
-            ("ferrodock.managed", "true"),
-            ("ferrodock.application", "id"),
-            (COMPOSE_PROJECT_LABEL, CONTROL_PLANE_PROJECT),
-        ] {
-            assert!(!is_leftover_container(&container(exited, label), NOW));
-        }
-        let running = container(ContainerSummaryStateEnum::RUNNING, ("a", "b"));
-        assert!(!is_leftover_container(&running, NOW));
-        let fresh = ContainerSummary {
-            created: Some(NOW - 10),
-            ..foreign
-        };
-        assert!(!is_leftover_container(&fresh, NOW));
-    }
-
-    #[test]
-    fn images_are_matched_by_id_or_tag() {
-        let image = ImageSummary {
-            id: "sha256:a".to_owned(),
-            repo_tags: vec!["fd/app:1".to_owned()],
-            ..ImageSummary::default()
-        };
-        for reference in ["sha256:a", "fd/app:1"] {
-            assert!(is_listed(&image, &HashSet::from([reference.to_owned()])));
-        }
-        assert!(!is_listed(&image, &HashSet::from(["fd/app:2".to_owned()])));
-    }
-
-    #[test]
-    fn shared_and_connected_networks_stay() {
-        let network = |name: &str| Network {
-            name: Some(name.to_owned()),
-            scope: Some("local".to_owned()),
-            ..Network::default()
-        };
-        let connected = HashSet::from(["used"]);
-        assert!(is_unused_network(&network("old_default"), &connected));
-        for kept in ["used", "bridge", WORKLOAD_NETWORK] {
-            assert!(!is_unused_network(&network(kept), &connected), "{kept}");
-        }
-    }
-}
+mod tests;

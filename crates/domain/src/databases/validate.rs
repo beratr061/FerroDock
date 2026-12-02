@@ -9,6 +9,7 @@ use crate::resources::{LimitCodes, checked_limits};
 const MAX_IDENTIFIER_LEN: usize = 63;
 const PASSWORD_LEN: usize = 32;
 const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const SYSTEM_SCHEMAS: [&str; 4] = ["mysql", "sys", "information_schema", "performance_schema"];
 const DEFAULT_USERNAME: &str = "app";
 const MIN_EXTERNAL_PORT: u16 = 1024;
 
@@ -33,10 +34,16 @@ fn identifier(value: &str, code: &'static str) -> AppResult<String> {
 
 pub fn database_name(input: Option<&str>, slug: &str) -> AppResult<String> {
     if let Some(value) = input.filter(|value| !value.trim().is_empty()) {
-        return identifier(value, "DATABASE_IDENTIFIER_INVALID");
+        let name = identifier(value, "DATABASE_IDENTIFIER_INVALID")?;
+        return if SYSTEM_SCHEMAS.contains(&name.as_str()) {
+            Err(AppError::validation("DATABASE_IDENTIFIER_RESERVED"))
+        } else {
+            Ok(name)
+        };
     }
     let underscored = slug.replace('-', "_");
-    let prefixed = if underscored.starts_with(|c: char| c.is_ascii_digit()) {
+    let taken = SYSTEM_SCHEMAS.contains(&underscored.as_str());
+    let prefixed = if taken || underscored.starts_with(|c: char| c.is_ascii_digit()) {
         format!("db_{underscored}")
     } else {
         underscored
@@ -118,6 +125,11 @@ mod tests {
         );
         assert!(database_name(Some("Drop Table"), "x").is_err());
         assert!(database_name(Some("a;b"), "x").is_err());
+        assert_eq!(
+            database_name(None, "mysql").ok().as_deref(),
+            Some("db_mysql")
+        );
+        assert!(database_name(Some("sys"), "x").is_err());
     }
 
     #[test]

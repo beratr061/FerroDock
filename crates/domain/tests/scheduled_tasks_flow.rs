@@ -5,6 +5,7 @@ mod common;
 use std::sync::Arc;
 
 use ferrodock_core::{AppError, AppResult, Id};
+use ferrodock_db::WorkloadOwnerRepo;
 use ferrodock_db::jobs::{JobOutcome, JobStatus, MAINTENANCE_QUEUE};
 use ferrodock_db::pg::PgStore;
 use ferrodock_db::{JobQueue, ScheduledTaskRepo};
@@ -115,6 +116,9 @@ async fn a_due_task_is_skipped_while_the_previous_run_is_active(pool: PgPool) ->
     store.save_task(due.clone()).await?;
     assert_eq!(tasks.run_due(now).await?, 0);
     let skipped = &tasks.runs(&owner, task.id).await?[0];
+    let forgotten = Id::new();
+    let orphans = store.runs_without_owner(&[skipped.id, forgotten]).await?;
+    assert_eq!(orphans, vec![forgotten]);
     assert_eq!(skipped.status, JobStatus::Cancelled);
     assert_eq!(skipped.error_code.as_deref(), Some("TASK_STILL_RUNNING"));
 

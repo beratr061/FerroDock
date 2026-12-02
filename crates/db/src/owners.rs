@@ -12,4 +12,5 @@ pub struct WorkloadOwner {
 #[async_trait]
 pub trait WorkloadOwnerRepo: Send + Sync + 'static {
     async fn workload_owner(&self, id: Id) -> AppResult<Option<WorkloadOwner>>;
+    async fn runs_without_owner(&self, ids: &[Id]) -> AppResult<Vec<Id>>;
 }

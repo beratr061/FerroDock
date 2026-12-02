@@ -5,6 +5,7 @@ mod databases;
 mod delivery;
 mod healthcheck;
 mod jobs;
+mod log_sweep;
 mod monitors;
 mod notifications;
 mod scheduled_tasks;
