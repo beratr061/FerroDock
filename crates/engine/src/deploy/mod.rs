@@ -4,6 +4,7 @@ mod commands;
 mod context;
 mod environment;
 mod image_build;
+mod notice;
 mod release;
 mod storage;
 mod traffic;
@@ -151,6 +152,9 @@ impl JobHandler for DeployHandler {
                 deployment.application_id,
                 deployment.id,
             );
+            if let Err(error) = self.notify(job, deployment).await {
+                tracing::warn!(code = error.code(), "deployment result not announced");
+            }
         }
     }
 }

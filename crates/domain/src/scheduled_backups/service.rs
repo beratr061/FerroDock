@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use ferrodock_core::crypto::SecretBox;
+use ferrodock_core::events::EventBus;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::backups::{DestinationRecord, S3Settings};
 use ferrodock_db::{
@@ -27,6 +28,7 @@ pub struct ScheduledBackupParts {
     pub jobs: Arc<dyn JobQueue>,
     pub secrets: SecretBox,
     pub audit: AuditLog,
+    pub events: Arc<dyn EventBus>,
     pub local_root: PathBuf,
 }
 

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.database_id, b.application_id, b.volume, b.destination_id, b.schedule,\n             b.retention, b.enabled, b.next_run_at, p.organization_id\n             FROM backup_policies b\n             LEFT JOIN databases d ON d.id = b.database_id\n             LEFT JOIN applications a ON a.id = b.application_id\n             JOIN environments e ON e.id = COALESCE(d.environment_id, a.environment_id)\n             JOIN projects p ON p.id = e.project_id\n             WHERE b.enabled AND b.next_run_at <= $1\n             ORDER BY b.next_run_at LIMIT $2",
+  "query": "SELECT b.database_id, b.application_id, b.volume, b.destination_id, b.schedule,\n             b.retention, b.keep_days, b.max_total_mb, b.enabled, b.next_run_at, p.organization_id\n             FROM backup_policies b\n             LEFT JOIN databases d ON d.id = b.database_id\n             LEFT JOIN applications a ON a.id = b.application_id\n             JOIN environments e ON e.id = COALESCE(d.environment_id, a.environment_id)\n             JOIN projects p ON p.id = e.project_id\n             WHERE b.enabled AND b.next_run_at <= $1\n             ORDER BY b.next_run_at LIMIT $2",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,28 @@
       },
       {
         "ordinal": 6,
+        "name": "keep_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "backup_policies",
+            "name": "keep_days"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "max_total_mb",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "backup_policies",
+            "name": "max_total_mb"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
         "name": "enabled",
         "type_info": "Bool",
         "origin": {
@@ -81,7 +103,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 9,
         "name": "next_run_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -92,7 +114,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 10,
         "name": "organization_id",
         "type_info": "Uuid",
         "origin": {
@@ -116,10 +138,12 @@
       false,
       false,
       false,
+      true,
+      true,
       false,
       false,
       false
     ]
   },
-  "hash": "47d61f3d8a6d663e9c1235da20fcbe82d18b8a02d342485a8f2792366c5d4c14"
+  "hash": "f18f77e1fc693e2bb856a9189b9007bea894b3d31628d1b5c73712220610b7de"
 }

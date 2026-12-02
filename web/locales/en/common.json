@@ -133,7 +133,7 @@
     "DATABASE_EXISTS": "A database with this name already exists in the environment.",
     "DATABASE_NOT_FOUND": "The database was not found.",
     "VOLUME_IN_USE": "The data volume is still in use by a container.",
-    "BACKUP_SCHEDULE_INVALID": "Use a five-field cron expression such as 0 3 * * *.",
+    "SCHEDULE_INVALID": "Use a five-field cron expression such as 0 3 * * *.",
     "BACKUP_RETENTION_INVALID": "Keep between 1 and {{max}} backups.",
     "BACKUP_PREFIX_INVALID": "Use letters, digits, dashes, dots and slashes (up to {{max}}).",
     "BACKUP_BUCKET_INVALID": "Bucket names use 3 to 63 lowercase letters, digits, dots and dashes.",

@@ -13,6 +13,7 @@ mod docker;
 mod domain_options;
 mod domains;
 mod git_credentials;
+mod notifications;
 mod password;
 mod projects;
 mod runtime_config;
@@ -58,6 +59,10 @@ pub use domains::{
     UpdateDomainRequest,
 };
 pub use git_credentials::{GitCredentialDto, GitCredentialRequest};
+pub use notifications::{
+    ChannelSettingsDto, EmailSecurityDto, EmailSettingsDto, NotificationChannelDto,
+    NotificationChannelRequest, NotificationLanguageDto,
+};
 pub use password::Password;
 pub use projects::{
     CreateEnvironmentRequest, CreateProjectRequest, EnvironmentDto, ProjectDto,

@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use ferrodock_core::events::EventBus;
 use ferrodock_db::jobs::LOCAL_QUEUE;
 use ferrodock_db::pg::{JobSignals, PgStore};
 use ferrodock_engine::backup::{BackupContext, BackupHandler};
@@ -14,12 +15,12 @@ use tokio_util::sync::CancellationToken;
 const RECONNECT_DELAY: Duration = Duration::from_secs(5);
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(60);
 
-#[derive(Debug)]
 pub struct Contexts {
     pub deploy: DeployContext,
     pub backup: BackupContext,
     pub databases: DatabaseContext,
     pub backup_jobs: BackupJobContext,
+    pub events: Arc<dyn EventBus>,
 }
 
 pub fn start(
@@ -41,7 +42,10 @@ pub fn start(
     let backups = ScheduledBackupHandler::backups(contexts.backup_jobs);
     let runner = JobRunner::new(Arc::new(store.clone()), config, signal.clone())
         .register(Arc::new(DeployHandler::new(contexts.deploy)))
-        .register(Arc::new(BackupHandler::new(contexts.backup)))
+        .register(Arc::new(BackupHandler::new(
+            contexts.backup,
+            contexts.events,
+        )))
         .register(Arc::new(DatabaseHandler::new(contexts.databases)))
         .register(Arc::new(backups.restores()))
         .register(Arc::new(backups));

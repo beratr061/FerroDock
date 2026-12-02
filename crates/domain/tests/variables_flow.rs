@@ -1,3 +1,5 @@
+#[path = "common/applications.rs"]
+mod applications;
 mod common;
 
 use std::sync::Arc;
@@ -26,7 +28,7 @@ async fn secrets_stay_hidden_and_survive_updates(pool: PgPool) -> AppResult<()> 
         principal: &owner,
         ip_address: None,
     };
-    let app = common::application_in(&store, actor, "Shop").await?;
+    let app = applications::application_in(&store, actor, "Shop").await?;
     let variables = VariableService::new(
         (store.clone(), store.clone()),
         common::secrets()?,

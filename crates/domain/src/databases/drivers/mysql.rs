@@ -72,7 +72,7 @@ impl DatabaseDriver for MySqlFamily {
     fn dump_script(&self) -> String {
         let (tool, prefix) = (self.dump, self.prefix);
         format!(
-            "exec {tool} -uroot -p\"${prefix}_ROOT_PASSWORD\" --single-transaction --routines --triggers --events --databases \"${prefix}_DATABASE\""
+            "exec bash -o pipefail -c '{tool} -uroot -p\"${prefix}_ROOT_PASSWORD\" --single-transaction --routines --triggers --events --databases \"${prefix}_DATABASE\" | gzip -c'"
         )
     }
 
@@ -82,7 +82,7 @@ impl DatabaseDriver for MySqlFamily {
     }
 
     fn dump_extension(&self) -> &'static str {
-        "sql"
+        "sql.gz"
     }
 
     fn needs_root_password(&self) -> bool {

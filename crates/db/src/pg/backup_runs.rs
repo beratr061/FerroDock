@@ -3,6 +3,7 @@ use ferrodock_core::{AppError, AppResult, Id};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::backup_watch::close_abandoned;
 use super::{PgStore, db_error};
 use crate::backups::{BackupRunRepo, BackupTarget, NewRun, RunOutcome, RunRecord};
 
@@ -170,5 +171,9 @@ impl BackupRunRepo for PgStore {
             .await
             .map(|_| ())
             .map_err(db_error)
+    }
+
+    async fn close_abandoned_runs(&self) -> AppResult<u64> {
+        close_abandoned(&self.pool).await
     }
 }

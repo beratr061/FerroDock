@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notification_channels SET last_error_code = $2,\n             last_sent_at = CASE WHEN $2::text IS NULL THEN now() ELSE last_sent_at END\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d52af0c022855c18bc4e8392f4893b6aeb4a5c57fbcbdef1901a781f5870dd38"
+}

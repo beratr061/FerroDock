@@ -3,8 +3,11 @@ use ferrodock_core::{AppError, AppResult};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::backup_watch::watched;
 use super::{PgStore, db_error};
-use crate::backups::{BackupPolicyRepo, BackupTarget, DuePolicy, PolicyRecord};
+use crate::backups::{
+    BackupPolicyRepo, BackupTarget, DuePolicy, PolicyRecord, RetentionLimits, WatchedPolicy,
+};
 
 const DUE_BATCH: i64 = 50;
 
@@ -15,6 +18,8 @@ struct PolicyRow {
     destination_id: Uuid,
     schedule: String,
     retention: i32,
+    keep_days: Option<i32>,
+    max_total_mb: Option<i32>,
     enabled: bool,
     next_run_at: OffsetDateTime,
 }
@@ -26,6 +31,8 @@ struct DueRow {
     destination_id: Uuid,
     schedule: String,
     retention: i32,
+    keep_days: Option<i32>,
+    max_total_mb: Option<i32>,
     enabled: bool,
     next_run_at: OffsetDateTime,
     organization_id: Uuid,
@@ -42,6 +49,10 @@ impl TryFrom<PolicyRow> for PolicyRecord {
             destination_id: row.destination_id.into(),
             schedule: row.schedule,
             retention: u16::try_from(row.retention).map_err(AppError::internal)?,
+            limits: RetentionLimits {
+                keep_days: row.keep_days.and_then(|days| u16::try_from(days).ok()),
+                max_total_mb: row.max_total_mb.and_then(|size| u32::try_from(size).ok()),
+            },
             enabled: row.enabled,
             next_run_at: row.next_run_at,
         })
@@ -59,6 +70,8 @@ impl TryFrom<DueRow> for DuePolicy {
             destination_id: row.destination_id,
             schedule: row.schedule,
             retention: row.retention,
+            keep_days: row.keep_days,
+            max_total_mb: row.max_total_mb,
             enabled: row.enabled,
             next_run_at: row.next_run_at,
         };
@@ -76,7 +89,7 @@ impl BackupPolicyRepo for PgStore {
         let row = sqlx::query_as!(
             PolicyRow,
             "SELECT database_id, application_id, volume, destination_id, schedule, retention,
-             enabled, next_run_at
+             keep_days, max_total_mb, enabled, next_run_at
              FROM backup_policies
              WHERE database_id IS NOT DISTINCT FROM $1
                AND application_id IS NOT DISTINCT FROM $2 AND volume IS NOT DISTINCT FROM $3",
@@ -106,14 +119,19 @@ impl BackupPolicyRepo for PgStore {
         .map_err(db_error)?;
         sqlx::query!(
             "INSERT INTO backup_policies (database_id, application_id, volume, destination_id,
-             schedule, retention, enabled, next_run_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+             schedule, retention, keep_days, max_total_mb, enabled, next_run_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
             database_id,
             application_id,
             volume,
             policy.destination_id.as_uuid(),
             policy.schedule,
             i32::from(policy.retention),
+            policy.limits.keep_days.map(i32::from),
+            policy
+                .limits
+                .max_total_mb
+                .and_then(|size| i32::try_from(size).ok()),
             policy.enabled,
             policy.next_run_at
         )
@@ -143,7 +161,7 @@ impl BackupPolicyRepo for PgStore {
         let rows = sqlx::query_as!(
             DueRow,
             "SELECT b.database_id, b.application_id, b.volume, b.destination_id, b.schedule,
-             b.retention, b.enabled, b.next_run_at, p.organization_id
+             b.retention, b.keep_days, b.max_total_mb, b.enabled, b.next_run_at, p.organization_id
              FROM backup_policies b
              LEFT JOIN databases d ON d.id = b.database_id
              LEFT JOIN applications a ON a.id = b.application_id
@@ -182,5 +200,9 @@ impl BackupPolicyRepo for PgStore {
         .await
         .map_err(db_error)?;
         Ok(updated.rows_affected() == 1)
+    }
+
+    async fn watched_policies(&self) -> AppResult<Vec<WatchedPolicy>> {
+        watched(&self.pool).await
     }
 }

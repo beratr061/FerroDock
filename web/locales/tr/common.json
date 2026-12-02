@@ -133,7 +133,7 @@
     "DATABASE_EXISTS": "Bu ortamda aynı adlı bir veritabanı zaten var.",
     "DATABASE_NOT_FOUND": "Veritabanı bulunamadı.",
     "VOLUME_IN_USE": "Veri volume'u hâlâ bir konteyner tarafından kullanılıyor.",
-    "BACKUP_SCHEDULE_INVALID": "0 3 * * * gibi beş alanlı bir cron ifadesi kullanın.",
+    "SCHEDULE_INVALID": "0 3 * * * gibi beş alanlı bir cron ifadesi kullanın.",
     "BACKUP_RETENTION_INVALID": "1 ile {{max}} arasında yedek saklayın.",
     "BACKUP_PREFIX_INVALID": "Harf, rakam, tire, nokta ve eğik çizgi kullanın (en fazla {{max}}).",
     "BACKUP_BUCKET_INVALID": "Bucket adı 3-63 küçük harf, rakam, nokta ve tireden oluşur.",

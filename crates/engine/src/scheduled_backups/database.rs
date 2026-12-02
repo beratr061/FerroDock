@@ -8,6 +8,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::work::Work;
 
+const COMPRESSED_SQL: &str = ".sql.gz.";
 const READY_TIMEOUT: Duration = Duration::from_secs(300);
 
 impl Work<'_> {
@@ -45,6 +46,11 @@ impl Work<'_> {
         let container = self.database_container(database).await?;
         match driver(&database.engine)?.restore_method() {
             RestoreMethod::Stream(script) => {
+                let script = if key.contains(COMPRESSED_SQL) {
+                    format!("gunzip -c | {script}")
+                } else {
+                    script
+                };
                 let pipe = self.ctx.docker.open_pipe(&container, &script, true).await?;
                 self.download_into(key, pipe).await
             }

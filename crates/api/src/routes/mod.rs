@@ -14,6 +14,7 @@ mod git_credentials;
 mod health;
 mod identity;
 mod logs;
+mod operations;
 mod projects;
 mod realtime;
 mod runtime_config;
@@ -62,6 +63,7 @@ pub(crate) use environments::{__path_create_environment, __path_delete_environme
 pub(crate) use git_credentials::GitCredentialApi;
 pub(crate) use health::__path_check;
 pub(crate) use logs::__path_container_logs;
+pub(crate) use operations::operations_document;
 pub(crate) use projects::{
     __path_create_project, __path_delete_project, __path_get_project, __path_list_projects,
     __path_update_project,
@@ -208,25 +210,6 @@ fn variable_routes() -> Router<AppState> {
         )
 }
 
-fn system_routes() -> Router<AppState> {
-    Router::new()
-        .route(
-            "/system/backups",
-            get(backups::list_backups).post(backups::create_backup),
-        )
-        .route(
-            "/system/backups/{name}",
-            get(backups::download_backup).delete(backups::delete_backup),
-        )
-        .route("/system/master-key", post(backups::export_master_key))
-        .route(
-            "/system/update",
-            get(updates::update_overview).post(updates::start_update),
-        )
-        .route("/system/update/check", get(updates::check_update))
-        .route("/system/update/rollback", post(updates::roll_back_update))
-}
-
 pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
     let limiter = credential_limiter(trust_forwarded);
     Router::new()
@@ -240,11 +223,11 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .merge(deployment_routes())
         .merge(domain_routes())
         .merge(variable_routes())
-        .merge(system_routes())
         .merge(docker::docker_routes())
         .merge(webhooks::webhook_routes(trust_forwarded))
         .merge(databases::database_routes())
         .merge(delivery::delivery_routes())
         .merge(git_credentials::git_credential_routes())
         .merge(scheduled_backups::scheduled_backup_routes())
+        .merge(operations::operations_routes())
 }

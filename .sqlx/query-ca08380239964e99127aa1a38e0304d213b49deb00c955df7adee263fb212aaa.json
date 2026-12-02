@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT database_id, application_id, volume, destination_id, schedule, retention,\n             enabled, next_run_at\n             FROM backup_policies\n             WHERE database_id IS NOT DISTINCT FROM $1\n               AND application_id IS NOT DISTINCT FROM $2 AND volume IS NOT DISTINCT FROM $3",
+  "query": "SELECT database_id, application_id, volume, destination_id, schedule, retention,\n             keep_days, max_total_mb, enabled, next_run_at\n             FROM backup_policies\n             WHERE database_id IS NOT DISTINCT FROM $1\n               AND application_id IS NOT DISTINCT FROM $2 AND volume IS NOT DISTINCT FROM $3",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,28 @@
       },
       {
         "ordinal": 6,
+        "name": "keep_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "backup_policies",
+            "name": "keep_days"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "max_total_mb",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "backup_policies",
+            "name": "max_total_mb"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
         "name": "enabled",
         "type_info": "Bool",
         "origin": {
@@ -81,7 +103,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 9,
         "name": "next_run_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -106,9 +128,11 @@
       false,
       false,
       false,
+      true,
+      true,
       false,
       false
     ]
   },
-  "hash": "6b9dc60d84601ee4d38ebfd32bd0249ee50f266a06ceea78075ef14448f7138b"
+  "hash": "ca08380239964e99127aa1a38e0304d213b49deb00c955df7adee263fb212aaa"
 }

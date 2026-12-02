@@ -1,3 +1,5 @@
+#[path = "common/applications.rs"]
+mod applications;
 mod common;
 
 use std::sync::Arc;
@@ -14,7 +16,8 @@ use ferrodock_domain::runtime_config::{
     MountInput, MountKind, RuntimeConfigInput, RuntimeConfigService,
 };
 use ferrodock_domain::scheduled_backups::{
-    BackupTarget, NewDestinationInput, PolicyInput, ScheduledBackupParts, ScheduledBackupService,
+    BackupTarget, NewDestinationInput, PolicyInput, RetentionLimits, ScheduledBackupParts,
+    ScheduledBackupService,
 };
 use ferrodock_infra::deploy_log::DeployLogs;
 use ferrodock_infra::docker::DockerEngine;
@@ -33,6 +36,7 @@ fn backups(store: &Arc<PgStore>) -> AppResult<ScheduledBackupService> {
         jobs: store.clone(),
         secrets: common::secrets()?,
         audit: AuditLog::new(store.clone()),
+        events: Arc::new(common::SilentBus),
         local_root: root,
     }))
 }
@@ -102,18 +106,17 @@ async fn schedules_claim_once_and_destinations_stay_protected(pool: PgPool) -> A
         destination_id: destination.id,
         schedule: "every day".to_owned(),
         retention: 7,
+        limits: RetentionLimits::default(),
         enabled: true,
     };
     let target = BackupTarget::Database(database_id);
     let rejected = service.set_policy(actor, target.clone(), bad).await;
-    assert_eq!(
-        rejected.err().map(|e| e.code()),
-        Some("BACKUP_SCHEDULE_INVALID")
-    );
+    assert_eq!(rejected.err().map(|e| e.code()), Some("SCHEDULE_INVALID"));
     let input = PolicyInput {
         destination_id: destination.id,
         schedule: "0 3 * * *".to_owned(),
         retention: 7,
+        limits: RetentionLimits::default(),
         enabled: true,
     };
     let policy = service
@@ -128,6 +131,7 @@ async fn schedules_claim_once_and_destinations_stay_protected(pool: PgPool) -> A
         destination_id: destination.id,
         schedule: policy.schedule.clone(),
         retention: 7,
+        limits: RetentionLimits::default(),
         enabled: true,
         next_run_at: now - Duration::minutes(5),
     };
@@ -149,7 +153,7 @@ async fn schedules_claim_once_and_destinations_stay_protected(pool: PgPool) -> A
         busy.err().map(|e| e.code()),
         Some("BACKUP_DESTINATION_IN_USE")
     );
-    let application = common::application_in(&store, actor, "Billing").await?;
+    let application = applications::application_in(&store, actor, "Billing").await?;
     let wrong = service
         .policy(&owner, &BackupTarget::Database(application))
         .await;

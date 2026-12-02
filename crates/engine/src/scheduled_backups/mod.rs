@@ -1,5 +1,7 @@
 mod database;
+mod notice;
 mod pipeline;
+mod retention;
 mod volume;
 mod work;
 
@@ -8,6 +10,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use ferrodock_core::crypto::SecretBox;
+use ferrodock_core::events::EventBus;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::backups::{BACKUP_RESTORE_JOB, BACKUP_RUN_JOB, RunOutcome};
 use ferrodock_db::jobs::JobRecord;
@@ -30,6 +33,7 @@ pub struct BackupJobContext {
     pub policies: Arc<dyn BackupPolicyRepo>,
     pub runs: Arc<dyn BackupRunRepo>,
     pub secrets: SecretBox,
+    pub events: Arc<dyn EventBus>,
     pub local_root: PathBuf,
 }
 
@@ -107,8 +111,13 @@ impl JobHandler for ScheduledBackupHandler {
                 error_code: Some(error.code().to_owned()),
             },
         };
-        if let Err(error) = self.ctx.runs.finish_run(id, outcome).await {
+        if let Err(error) = self.ctx.runs.finish_run(id, outcome.clone()).await {
             tracing::warn!(code = error.code(), "backup run not updated");
+        }
+        if self.operation == Operation::Backup
+            && let Err(error) = self.ctx.announce(job, id, &outcome).await
+        {
+            tracing::warn!(code = error.code(), "backup result not announced");
         }
         result.map(|_| ())
     }

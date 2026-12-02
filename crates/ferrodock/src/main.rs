@@ -1,8 +1,10 @@
 mod backups;
 mod container_events;
 mod databases;
+mod delivery;
 mod healthcheck;
 mod jobs;
+mod notifications;
 mod serve;
 mod telemetry;
 mod update;

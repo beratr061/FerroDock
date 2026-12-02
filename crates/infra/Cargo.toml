@@ -10,7 +10,9 @@ base64 = { workspace = true }
 bollard = "0.21.1"
 ed25519-dalek = "3.0.0"
 ferrodock-core = { workspace = true }
+hmac = { workspace = true }
 idna = "1.1.0"
+lettre = { version = "=0.11.24", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "rustls-platform-verifier"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 serde = { workspace = true }
 serde_json = { workspace = true }

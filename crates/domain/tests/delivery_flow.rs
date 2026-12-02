@@ -1,3 +1,5 @@
+#[path = "common/applications.rs"]
+mod applications;
 mod common;
 
 use std::sync::Arc;
@@ -42,7 +44,7 @@ async fn shared_variables_reach_the_deployment(pool: PgPool) -> AppResult<()> {
         principal: &owner,
         ip_address: None,
     };
-    let app = common::application_in(&store, actor, "Shop").await?;
+    let app = applications::application_in(&store, actor, "Shop").await?;
     let record = ApplicationRepo::find(store.as_ref(), owner.organization_id, app)
         .await?
         .ok_or_else(|| AppError::internal("application"))?;
@@ -104,7 +106,7 @@ async fn files_are_sealed_and_capabilities_need_an_admin(pool: PgPool) -> AppRes
         principal: &owner,
         ip_address: None,
     };
-    let app = common::application_in(&store, admin, "Shop").await?;
+    let app = applications::application_in(&store, admin, "Shop").await?;
     let configs = RuntimeConfigService::new(
         (store.clone(), store.clone()),
         common::secrets()?,

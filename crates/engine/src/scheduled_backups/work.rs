@@ -10,6 +10,7 @@ use time::OffsetDateTime;
 use time::macros::format_description;
 
 use super::BackupJobContext;
+use super::retention::stale;
 
 const SEALED_SUFFIX: &str = "fdenc";
 pub(super) const VOLUME_EXTENSION: &str = "tar.gz";
@@ -110,7 +111,7 @@ impl<'a> Work<'a> {
                 self.archive_volume(docker_volume, &key).await?
             }
         };
-        self.prune().await;
+        self.prune(size).await;
         Ok(RunOutcome {
             status: "succeeded",
             object_key: Some(key),
@@ -143,13 +144,13 @@ impl<'a> Work<'a> {
         })
     }
 
-    async fn prune(&self) {
-        if let Err(error) = self.try_prune().await {
+    async fn prune(&self, size: i64) {
+        if let Err(error) = self.try_prune(size).await {
             tracing::warn!(code = error.code(), "old backups not pruned");
         }
     }
 
-    async fn try_prune(&self) -> AppResult<()> {
+    async fn try_prune(&self, size: i64) -> AppResult<()> {
         let target = &self.run.target;
         let Some(policy) = self.ctx.policies.policy(target).await? else {
             return Ok(());
@@ -162,16 +163,15 @@ impl<'a> Work<'a> {
             .runs
             .stored_backups(target, self.destination.id)
             .await?;
-        let kept = usize::from(policy.retention).saturating_sub(1);
-        for stale in stored
+        let older = stored
             .into_iter()
             .filter(|run| run.id != self.run.id)
-            .skip(kept)
-        {
-            if let Some(key) = &stale.object_key {
+            .collect();
+        for run in stale(&policy, OffsetDateTime::now_utc(), size, older) {
+            if let Some(key) = &run.object_key {
                 self.storage.delete(key).await?;
             }
-            self.ctx.runs.delete_run(stale.id).await?;
+            self.ctx.runs.delete_run(run.id).await?;
         }
         Ok(())
     }

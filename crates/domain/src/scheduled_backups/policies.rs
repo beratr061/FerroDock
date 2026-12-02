@@ -7,9 +7,10 @@ use super::model::{Policy, PolicyInput};
 use super::runs::RunRequest;
 use super::service::ScheduledBackupService;
 use super::targets::{describe, resource_id};
-use super::{schedule, validate};
+use super::validate;
 use crate::audit::Actor;
 use crate::auth::{Principal, Role};
+use crate::schedule;
 
 impl ScheduledBackupService {
     pub async fn policy(
@@ -35,8 +36,9 @@ impl ScheduledBackupService {
         let schedule = schedule::normalize(&input.schedule)?;
         let record = PolicyRecord {
             destination_id: input.destination_id,
-            next_run_at: schedule::next_after(&schedule, OffsetDateTime::now_utc())?,
+            next_run_at: schedule::next_after(&schedule, schedule::UTC, OffsetDateTime::now_utc())?,
             retention: validate::retention(input.retention)?,
+            limits: validate::limits(input.limits)?,
             enabled: input.enabled,
             schedule,
             target,
@@ -45,6 +47,8 @@ impl ScheduledBackupService {
         let mut metadata = describe(&record.target);
         metadata["schedule"] = json!(record.schedule);
         metadata["retention"] = json!(record.retention);
+        metadata["keep_days"] = json!(record.limits.keep_days);
+        metadata["max_total_mb"] = json!(record.limits.max_total_mb);
         metadata["enabled"] = json!(record.enabled);
         let resource = resource_id(&record.target);
         self.parts
@@ -84,7 +88,7 @@ impl ScheduledBackupService {
 
     async fn claim(&self, due: &DuePolicy, now: OffsetDateTime) -> AppResult<bool> {
         let policy = &due.policy;
-        let next = schedule::next_after(&policy.schedule, now)?;
+        let next = schedule::next_after(&policy.schedule, schedule::UTC, now)?;
         self.parts
             .policies
             .advance_policy(&policy.target, policy.next_run_at, next)

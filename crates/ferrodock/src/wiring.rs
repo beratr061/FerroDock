@@ -3,9 +3,10 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use ferrodock_api::{ApiSettings, AppState, HealthProbe};
 use ferrodock_core::AppResult;
-use ferrodock_core::config::{AppConfig, ProxyMode};
+use ferrodock_core::config::AppConfig;
 use ferrodock_core::crypto::SecretBox;
-use ferrodock_core::events::{DomainEvent, EventBus};
+use ferrodock_core::events::EventBus;
+use ferrodock_core::notice::Notice;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{ApplicationService, Runtime};
 use ferrodock_domain::audit::AuditLog;
@@ -15,29 +16,16 @@ use ferrodock_engine::databases::DatabaseContext;
 use ferrodock_engine::scheduled_backups::BackupJobContext;
 use ferrodock_engine::updater::UpdateLauncher;
 
-use crate::{backups, databases as database_wiring};
-use ferrodock_domain::deployments::{DeploymentRepos, DeploymentService};
-use ferrodock_domain::domains::{DomainService, DomainSettings};
+use crate::delivery::{deployment_services, domain_service, proxy_routes};
+use crate::{backups, databases as database_wiring, notifications};
 use ferrodock_domain::projects::ProjectService;
-use ferrodock_domain::runtime_config::RuntimeConfigService;
 use ferrodock_domain::terminal::TerminalService;
-use ferrodock_domain::variables::VariableService;
-use ferrodock_domain::webhooks::WebhookService;
 use ferrodock_engine::deploy::DeployContext;
 use ferrodock_infra::deploy_log::DeployLogs;
 use ferrodock_infra::docker::DockerEngine;
-use ferrodock_infra::proxy::ProxyRoutes;
 use ferrodock_infra::realtime::Hub;
 use time::Duration;
-
-#[derive(Debug)]
-struct TracingEventBus;
-
-impl EventBus for TracingEventBus {
-    fn publish(&self, event: DomainEvent) {
-        tracing::info!(?event, "domain event");
-    }
-}
+use tokio::sync::mpsc;
 
 #[derive(Debug)]
 struct DatabaseProbe(PgStore);
@@ -49,7 +37,6 @@ impl HealthProbe for DatabaseProbe {
     }
 }
 
-#[derive(Debug)]
 pub struct Wired {
     pub state: AppState,
     pub store: PgStore,
@@ -57,6 +44,8 @@ pub struct Wired {
     pub backup: BackupContext,
     pub databases: DatabaseContext,
     pub backup_jobs: BackupJobContext,
+    pub events: Arc<dyn EventBus>,
+    pub notices: mpsc::Receiver<Notice>,
 }
 
 pub async fn connect(config: &AppConfig) -> AppResult<PgStore> {
@@ -76,7 +65,7 @@ pub async fn migrate_only(config: &AppConfig) -> AppResult<()> {
     Ok(())
 }
 
-fn auth_service(config: &AppConfig, store: &PgStore, secrets: SecretBox) -> AuthService {
+fn auth_service(config: &AppConfig, store: &PgStore, deploy: &DeployContext) -> AuthService {
     let shared = Arc::new(store.clone());
     let repos = AuthRepos {
         identity: shared.clone(),
@@ -86,9 +75,9 @@ fn auth_service(config: &AppConfig, store: &PgStore, secrets: SecretBox) -> Auth
         login_attempts: shared,
     };
     let session_ttl = Duration::hours(i64::from(config.session_ttl_hours));
-    AuthService::new(repos, Arc::new(TracingEventBus), session_ttl)
+    AuthService::new(repos, deploy.events.clone(), session_ttl)
         .with_setup_token(config.setup_token.clone())
-        .with_secrets(secrets)
+        .with_secrets(deploy.secrets.clone())
 }
 
 fn api_settings(config: &AppConfig) -> ApiSettings {
@@ -104,6 +93,7 @@ fn deploy_context(
     config: &AppConfig,
     store: &PgStore,
     secrets: SecretBox,
+    events: Arc<dyn EventBus>,
 ) -> AppResult<DeployContext> {
     Ok(DeployContext {
         docker: DockerEngine::connect_local()?,
@@ -117,12 +107,8 @@ fn deploy_context(
         logs: DeployLogs::new(config.data_dir.join("deployments")),
         data_dir: config.data_dir.clone(),
         hub: Hub::new(),
+        events,
     })
-}
-
-fn proxy_routes(config: &AppConfig) -> ProxyRoutes {
-    let enabled = config.proxy == ProxyMode::Traefik;
-    ProxyRoutes::new(enabled.then(|| config.proxy_dir.clone()))
 }
 
 fn runtime(config: &AppConfig, deploy: &DeployContext) -> Runtime {
@@ -133,62 +119,18 @@ fn runtime(config: &AppConfig, deploy: &DeployContext) -> Runtime {
     )
 }
 
-pub(crate) fn panel_host(config: &AppConfig) -> Option<String> {
-    let url = config.public_url.as_deref()?;
-    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
-    let host = rest.split(['/', ':']).next()?;
-    Some(host.to_ascii_lowercase())
-}
-
-fn domain_service(config: &AppConfig, store: &PgStore, audit: AuditLog) -> DomainService {
-    let settings = DomainSettings {
-        public_ip: config.public_ip,
-        panel_host: panel_host(config),
-    };
-    let repos = (
-        Arc::new(store.clone()) as Arc<dyn ferrodock_db::DomainRepo>,
-        Arc::new(store.clone()) as Arc<dyn ferrodock_db::ApplicationRepo>,
-    );
-    DomainService::new(repos, proxy_routes(config), settings, audit)
-}
-
-fn deployment_services(
-    store: &PgStore,
-    deploy: &DeployContext,
-    audit: AuditLog,
-) -> (DeploymentService, WebhookService) {
-    let repos = DeploymentRepos {
-        deployments: Arc::new(store.clone()),
-        applications: Arc::new(store.clone()),
-        jobs: Arc::new(store.clone()),
-    };
-    let deployments = DeploymentService::new(
-        repos,
-        deploy.logs.clone(),
-        audit.clone(),
-        deploy.hub.clone(),
-    );
-    let webhooks = WebhookService::new(
-        (Arc::new(store.clone()), Arc::new(store.clone())),
-        deployments.clone(),
-        deploy.secrets.clone(),
-        audit,
-    );
-    (deployments, webhooks)
-}
-
 fn app_state(
     config: &AppConfig,
     store: &PgStore,
     deploy: &DeployContext,
     databases: &DatabaseContext,
     updates: UpdateLauncher,
-) -> AppState {
+) -> AppResult<AppState> {
     let audit = AuditLog::new(Arc::new(store.clone()));
-    let auth = auth_service(config, store, deploy.secrets.clone());
+    let auth = auth_service(config, store, deploy);
     let shared = || Arc::new(store.clone());
     let (deployments, webhooks) = deployment_services(store, deploy, audit.clone());
-    AppState {
+    Ok(AppState {
         auth: auth.clone(),
         docker: deploy.docker.clone(),
         hub: deploy.hub.clone(),
@@ -202,18 +144,16 @@ fn app_state(
         ),
         domains: domain_service(config, store, audit.clone()),
         shared_variables: crate::variables::shared(store, deploy, audit.clone()),
-        variables: VariableService::new(
-            (shared(), shared()),
-            deploy.secrets.clone(),
-            audit.clone(),
-        ),
-        runtime_configs: RuntimeConfigService::new(
-            (shared(), shared()),
-            deploy.secrets.clone(),
-            audit.clone(),
-        ),
+        variables: crate::variables::application(store, deploy, audit.clone()),
+        runtime_configs: crate::variables::runtime_configs(store, deploy, audit.clone()),
         databases: database_wiring::service(config, store, databases, audit.clone()),
-        scheduled_backups: database_wiring::backup_service(config, store, databases, audit.clone()),
+        scheduled_backups: database_wiring::backup_service(
+            config,
+            store,
+            databases,
+            (audit.clone(), deploy.events.clone()),
+        ),
+        notifications: notifications::service(config, store, deploy.secrets.clone())?,
         deployments,
         webhooks,
         terminal: TerminalService::new(deploy.docker.clone(), shared(), audit.clone()),
@@ -221,18 +161,19 @@ fn app_state(
         updates,
         health: Arc::new(DatabaseProbe(store.clone())),
         settings: Arc::new(api_settings(config)),
-    }
+    })
 }
 
 pub async fn build(config: &AppConfig) -> AppResult<Wired> {
     let secrets = SecretBox::load_or_create(&config.master_key_path)?;
     let store = connect(config).await?;
-    let deploy = deploy_context(config, &store, secrets.clone())?;
+    let (events, notices) = notifications::event_bus();
+    let deploy = deploy_context(config, &store, secrets.clone(), events.clone())?;
     let backup = backups::context(config, deploy.docker.clone(), secrets)?;
     let updates = crate::update::launcher(config, &store, &deploy, backup.clone())?;
     let databases = database_wiring::context(config, &store, &deploy);
-    let state = app_state(config, &store, &deploy, &databases, updates);
-    let backup_jobs = database_wiring::backup_jobs(config, &store, &databases);
+    let state = app_state(config, &store, &deploy, &databases, updates)?;
+    let backup_jobs = database_wiring::backup_jobs(config, &store, &databases, events.clone());
     Ok(Wired {
         state,
         store,
@@ -240,5 +181,7 @@ pub async fn build(config: &AppConfig) -> AppResult<Wired> {
         backup,
         databases,
         backup_jobs,
+        events,
+        notices,
     })
 }

@@ -1,5 +1,6 @@
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::backups::BackupTarget;
+use ferrodock_db::{ApplicationRepo, DatabaseRepo};
 use serde_json::{Value, json};
 
 use super::service::ScheduledBackupService;
@@ -13,6 +14,36 @@ pub fn storage_scope(target: &BackupTarget) -> String {
             volume,
         } => format!("{application_id}/volumes/{volume}"),
     }
+}
+
+pub fn target_path(target: &BackupTarget) -> String {
+    match target {
+        BackupTarget::Database(id) => format!("/databases/{id}"),
+        BackupTarget::Volume { application_id, .. } => {
+            format!("/applications/{application_id}?tab=storage")
+        }
+    }
+}
+
+pub async fn target_label(
+    (databases, applications): (&dyn DatabaseRepo, &dyn ApplicationRepo),
+    organization_id: Id,
+    target: &BackupTarget,
+) -> AppResult<String> {
+    let name = match target {
+        BackupTarget::Database(id) => databases
+            .find(organization_id, *id)
+            .await?
+            .map(|database| database.name),
+        BackupTarget::Volume {
+            application_id,
+            volume,
+        } => applications
+            .find(organization_id, *application_id)
+            .await?
+            .map(|application| format!("{} / {volume}", application.name)),
+    };
+    Ok(name.unwrap_or_else(|| resource_id(target).to_string()))
 }
 
 pub(super) fn resource_id(target: &BackupTarget) -> Id {

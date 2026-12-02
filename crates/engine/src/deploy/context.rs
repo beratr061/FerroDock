@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use ferrodock_core::Id;
 use ferrodock_core::crypto::SecretBox;
+use ferrodock_core::events::EventBus;
 use ferrodock_db::{ApplicationRepo, DeploymentRepo, DomainRepo, RuntimeConfigRepo, VariableRepo};
 use ferrodock_infra::deploy_log::DeployLogs;
 use ferrodock_infra::docker::{
@@ -25,6 +26,7 @@ pub struct DeployContext {
     pub secrets: SecretBox,
     pub logs: DeployLogs,
     pub hub: Hub,
+    pub events: Arc<dyn EventBus>,
     pub data_dir: PathBuf,
 }
 

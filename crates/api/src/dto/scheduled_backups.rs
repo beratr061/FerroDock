@@ -1,5 +1,5 @@
 use ferrodock_domain::scheduled_backups::{
-    BackupRun, Destination, NewDestinationInput, Policy, PolicyInput, S3Input,
+    BackupRun, Destination, NewDestinationInput, Policy, PolicyInput, RetentionLimits, S3Input,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -55,6 +55,8 @@ pub struct BackupPolicyDto {
     pub destination_id: Uuid,
     pub schedule: String,
     pub retention: u16,
+    pub keep_days: Option<u16>,
+    pub max_total_mb: Option<u32>,
     pub enabled: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
@@ -66,6 +68,8 @@ pub struct BackupPolicyRequest {
     pub destination_id: Uuid,
     pub schedule: String,
     pub retention: u16,
+    pub keep_days: Option<u16>,
+    pub max_total_mb: Option<u32>,
     pub enabled: bool,
 }
 
@@ -140,6 +144,8 @@ impl From<Policy> for BackupPolicyDto {
             destination_id: policy.destination_id.as_uuid(),
             schedule: policy.schedule,
             retention: policy.retention,
+            keep_days: policy.limits.keep_days,
+            max_total_mb: policy.limits.max_total_mb,
             enabled: policy.enabled,
             next_run_at: policy.next_run_at,
         }
@@ -152,6 +158,10 @@ impl From<BackupPolicyRequest> for PolicyInput {
             destination_id: request.destination_id.into(),
             schedule: request.schedule,
             retention: request.retention,
+            limits: RetentionLimits {
+                keep_days: request.keep_days,
+                max_total_mb: request.max_total_mb,
+            },
             enabled: request.enabled,
         }
     }

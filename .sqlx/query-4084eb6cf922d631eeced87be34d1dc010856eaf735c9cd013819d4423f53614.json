@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notification_throttles (key) VALUES ($1)\n             ON CONFLICT (key) DO UPDATE SET sent_at = now()\n             WHERE notification_throttles.sent_at <= now() - $2::interval",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Interval"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4084eb6cf922d631eeced87be34d1dc010856eaf735c9cd013819d4423f53614"
+}

@@ -22,6 +22,7 @@ pub fn print_openapi() -> AppResult<()> {
 
 pub async fn run(config: AppConfig) -> AppResult<()> {
     let wired = wiring::build(&config).await?;
+    tokio::spawn(wired.state.notifications.clone().dispatch(wired.notices));
     spawn_session_purger(wired.state.auth.clone());
     let background = CancellationToken::new();
     let runner = jobs::start(
@@ -31,12 +32,17 @@ pub async fn run(config: AppConfig) -> AppResult<()> {
             backup: wired.backup.clone(),
             databases: wired.databases.clone(),
             backup_jobs: wired.backup_jobs.clone(),
+            events: wired.events.clone(),
         },
         config.job_concurrency,
         &background,
     );
     backups::schedule(&config, Arc::new(wired.store.clone()), background.clone());
-    databases::schedule_backups(wired.state.scheduled_backups.clone(), background.clone());
+    databases::schedule_backups(
+        wired.state.scheduled_backups.clone(),
+        databases::backup_root(&config),
+        background.clone(),
+    );
     container_events::forward(
         wired.state.docker.clone(),
         wired.state.hub.clone(),

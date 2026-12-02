@@ -1,10 +1,13 @@
 use ferrodock_core::{AppError, AppResult};
+use ferrodock_db::backups::RetentionLimits;
 
 use super::model::S3Input;
 
 const MAX_PREFIX_LEN: usize = 100;
 const MAX_FIELD_LEN: usize = 200;
 pub const MAX_RETENTION: u16 = 365;
+const MAX_KEEP_DAYS: u16 = 3650;
+const MAX_TOTAL_MB: u32 = 10 * 1024 * 1024;
 
 pub fn path_prefix(value: Option<&str>) -> AppResult<String> {
     let trimmed = value.unwrap_or_default().trim().trim_matches('/');
@@ -81,6 +84,20 @@ pub fn retention(value: u16) -> AppResult<u16> {
         Ok(value)
     } else {
         Err(AppError::validation("BACKUP_RETENTION_INVALID").with_param("max", MAX_RETENTION))
+    }
+}
+
+pub fn limits(value: RetentionLimits) -> AppResult<RetentionLimits> {
+    let days = value
+        .keep_days
+        .is_none_or(|days| (1..=MAX_KEEP_DAYS).contains(&days));
+    let size = value
+        .max_total_mb
+        .is_none_or(|size| (1..=MAX_TOTAL_MB).contains(&size));
+    if days && size {
+        Ok(value)
+    } else {
+        Err(AppError::validation("BACKUP_LIMITS_INVALID"))
     }
 }
 

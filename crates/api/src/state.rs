@@ -9,6 +9,7 @@ use ferrodock_domain::backups::BackupService;
 use ferrodock_domain::databases::DatabaseService;
 use ferrodock_domain::deployments::DeploymentService;
 use ferrodock_domain::domains::DomainService;
+use ferrodock_domain::notifications::NotificationService;
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::runtime_config::RuntimeConfigService;
 use ferrodock_domain::scheduled_backups::ScheduledBackupService;
@@ -48,6 +49,7 @@ pub struct AppState {
     pub runtime_configs: RuntimeConfigService,
     pub databases: DatabaseService,
     pub scheduled_backups: ScheduledBackupService,
+    pub notifications: NotificationService,
     pub terminal: TerminalService,
     pub backups: BackupService,
     pub updates: UpdateLauncher,

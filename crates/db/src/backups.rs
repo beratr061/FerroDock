@@ -65,12 +65,19 @@ impl BackupTarget {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RetentionLimits {
+    pub keep_days: Option<u16>,
+    pub max_total_mb: Option<u32>,
+}
+
 #[derive(Debug, Clone)]
 pub struct PolicyRecord {
     pub target: BackupTarget,
     pub destination_id: Id,
     pub schedule: String,
     pub retention: u16,
+    pub limits: RetentionLimits,
     pub enabled: bool,
     pub next_run_at: OffsetDateTime,
 }
@@ -79,6 +86,15 @@ pub struct PolicyRecord {
 pub struct DuePolicy {
     pub policy: PolicyRecord,
     pub organization_id: Id,
+}
+
+#[derive(Debug, Clone)]
+pub struct WatchedPolicy {
+    pub target: BackupTarget,
+    pub organization_id: Id,
+    pub schedule: String,
+    pub last_success_at: Option<OffsetDateTime>,
+    pub updated_at: OffsetDateTime,
 }
 
 #[derive(Debug, Clone)]
@@ -141,6 +157,7 @@ pub trait BackupPolicyRepo: Send + Sync + 'static {
         expected: OffsetDateTime,
         next: OffsetDateTime,
     ) -> AppResult<bool>;
+    async fn watched_policies(&self) -> AppResult<Vec<WatchedPolicy>>;
 }
 
 #[async_trait]
@@ -156,4 +173,5 @@ pub trait BackupRunRepo: Send + Sync + 'static {
         destination_id: Id,
     ) -> AppResult<Vec<RunRecord>>;
     async fn delete_run(&self, id: Id) -> AppResult<()>;
+    async fn close_abandoned_runs(&self) -> AppResult<u64>;
 }

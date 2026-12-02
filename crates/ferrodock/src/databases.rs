@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ferrodock_core::config::AppConfig;
+use ferrodock_core::events::EventBus;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::audit::AuditLog;
 use ferrodock_domain::databases::{DatabaseService, DatabaseServiceParts};
@@ -11,13 +12,16 @@ use ferrodock_engine::databases::DatabaseContext;
 use ferrodock_engine::deploy::DeployContext;
 use ferrodock_engine::scheduled_backups::BackupJobContext;
 use ferrodock_infra::deploy_log::DeployLogs;
+use ferrodock_infra::partial_uploads::remove_abandoned_uploads;
 
 use time::OffsetDateTime;
 use tokio_util::sync::CancellationToken;
 
-use crate::wiring::panel_host;
+use crate::delivery::panel_host;
 
 const SCHEDULE_TICK: Duration = Duration::from_secs(60);
+const WATCH_EVERY_TICKS: u32 = 60;
+const FIRST_WATCH_TICK: u32 = 10;
 
 pub fn context(config: &AppConfig, store: &PgStore, deploy: &DeployContext) -> DatabaseContext {
     DatabaseContext {
@@ -57,6 +61,7 @@ pub fn backup_jobs(
     config: &AppConfig,
     store: &PgStore,
     databases: &DatabaseContext,
+    events: Arc<dyn EventBus>,
 ) -> BackupJobContext {
     let shared = Arc::new(store.clone());
     BackupJobContext {
@@ -67,6 +72,7 @@ pub fn backup_jobs(
         policies: shared.clone(),
         runs: shared,
         secrets: databases.secrets.clone(),
+        events,
         local_root: backup_root(config),
     }
 }
@@ -75,7 +81,7 @@ pub fn backup_service(
     config: &AppConfig,
     store: &PgStore,
     databases: &DatabaseContext,
-    audit: AuditLog,
+    (audit, events): (AuditLog, Arc<dyn EventBus>),
 ) -> ScheduledBackupService {
     let shared = Arc::new(store.clone());
     ScheduledBackupService::new(ScheduledBackupParts {
@@ -88,13 +94,35 @@ pub fn backup_service(
         jobs: shared,
         secrets: databases.secrets.clone(),
         audit,
+        events,
         local_root: backup_root(config),
     })
 }
 
-pub fn schedule_backups(service: ScheduledBackupService, shutdown: CancellationToken) {
+async fn remove_unfinished(local_root: PathBuf) {
+    let removed = remove_abandoned_uploads(local_root).await;
+    if removed > 0 {
+        tracing::info!(removed, "removed unfinished backup files");
+    }
+}
+
+async fn watch(service: &ScheduledBackupService) {
+    if let Err(error) = service.watch(OffsetDateTime::now_utc()).await {
+        tracing::warn!(code = error.code(), "overdue backup check failed");
+    }
+}
+
+pub fn schedule_backups(
+    service: ScheduledBackupService,
+    local_root: PathBuf,
+    shutdown: CancellationToken,
+) {
     tokio::spawn(async move {
-        loop {
+        for tick in (0..WATCH_EVERY_TICKS).cycle() {
+            if tick == FIRST_WATCH_TICK {
+                remove_unfinished(local_root.clone()).await;
+                watch(&service).await;
+            }
             match service.run_due(OffsetDateTime::now_utc()).await {
                 Ok(0) => {}
                 Ok(queued) => tracing::info!(queued, "scheduled database backups queued"),

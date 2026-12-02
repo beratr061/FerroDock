@@ -1,3 +1,5 @@
+#[path = "common/applications.rs"]
+mod applications;
 mod common;
 
 use std::sync::Arc;
@@ -37,8 +39,8 @@ async fn runtime_config_is_saved_and_host_ports_stay_unique(pool: PgPool) -> App
         principal: &owner,
         ip_address: None,
     };
-    let web = common::application_in(&store, actor, "Shop").await?;
-    let api = common::application_in(&store, actor, "Billing").await?;
+    let web = applications::application_in(&store, actor, "Shop").await?;
+    let api = applications::application_in(&store, actor, "Billing").await?;
     let configs = RuntimeConfigService::new(
         (store.clone(), store.clone()),
         common::secrets()?,

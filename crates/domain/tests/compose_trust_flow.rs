@@ -1,3 +1,5 @@
+#[path = "common/applications.rs"]
+mod applications;
 mod common;
 
 use std::sync::Arc;
@@ -106,7 +108,7 @@ async fn only_the_owner_trusts_a_stack_and_new_sources_lose_it(pool: PgPool) -> 
         .await?;
     assert!(!moved.compose_trusted);
 
-    let image = common::application_in(&store, actor, "Web").await?;
+    let image = applications::application_in(&store, actor, "Web").await?;
     let not_compose = applications.set_compose_trusted(actor, image, true).await;
     assert_eq!(
         not_compose.err().map(|e| e.code()),

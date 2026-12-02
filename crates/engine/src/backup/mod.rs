@@ -2,10 +2,13 @@ mod archive;
 mod files;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use ferrodock_core::archive::Entry;
 use ferrodock_core::crypto::SecretBox;
+use ferrodock_core::events::{DomainEvent, EventBus};
+use ferrodock_core::notice::{Notice, NoticeField, NoticeKind};
 use ferrodock_core::{AppError, AppResult};
 use ferrodock_db::jobs::{JobRecord, PANEL_BACKUP_JOB};
 use ferrodock_infra::backup_store::{BackupFile, BackupStore};
@@ -15,9 +18,11 @@ use tokio_util::sync::CancellationToken;
 
 use self::archive::{DATABASE, Manifest};
 use crate::jobs::JobHandler;
+use crate::units::readable_size;
 
 const CONTROL_PLANE_PROJECT: &str = "ferrodock";
 const DATABASE_SERVICE: &str = "postgres";
+const SUBJECT: &str = "FerroDock";
 
 #[derive(Debug, Clone)]
 pub struct DatabaseLocator {
@@ -104,14 +109,34 @@ impl BackupContext {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct BackupHandler {
     context: BackupContext,
+    events: Arc<dyn EventBus>,
+}
+
+impl std::fmt::Debug for BackupHandler {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("BackupHandler")
+    }
+}
+
+fn notice(result: &AppResult<BackupFile>) -> Notice {
+    let notice = match result {
+        Ok(file) => {
+            let size = i64::try_from(file.size).unwrap_or(i64::MAX);
+            Notice::new(NoticeKind::BackupSucceeded, None, SUBJECT)
+                .detail(NoticeField::Size, readable_size(size))
+        }
+        Err(error) => Notice::new(NoticeKind::BackupFailed, None, SUBJECT)
+            .error(Some(error.code().to_owned())),
+    };
+    notice.link("/settings/backups")
 }
 
 impl BackupHandler {
-    pub fn new(context: BackupContext) -> Self {
-        Self { context }
+    pub fn new(context: BackupContext, events: Arc<dyn EventBus>) -> Self {
+        Self { context, events }
     }
 }
 
@@ -122,6 +147,8 @@ impl JobHandler for BackupHandler {
     }
 
     async fn run(&self, _job: &JobRecord, _cancel: CancellationToken) -> AppResult<()> {
-        self.context.create().await.map(|_| ())
+        let result = self.context.create().await;
+        self.events.publish(DomainEvent::Notice(notice(&result)));
+        result.map(|_| ())
     }
 }

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE backup_runs r SET status = 'failed', error_code = 'JOB_INTERRUPTED',\n         finished_at = now()\n         WHERE r.status IN ('queued', 'running') AND r.created_at < now() - interval '5 minutes'\n           AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.payload ->> 'run_id' = r.id::text\n                           AND j.status IN ('queued', 'running'))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "19e56d6c5eab40eb986b4e8c4e03585ca293805bef91c752416343773fac748b"
+}

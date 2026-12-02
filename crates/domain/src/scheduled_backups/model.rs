@@ -1,5 +1,5 @@
 use ferrodock_core::Id;
-use ferrodock_db::backups::{DestinationRecord, PolicyRecord, RunRecord};
+use ferrodock_db::backups::{DestinationRecord, PolicyRecord, RetentionLimits, RunRecord};
 use time::OffsetDateTime;
 use zeroize::Zeroizing;
 
@@ -43,6 +43,7 @@ pub struct Policy {
     pub destination_id: Id,
     pub schedule: String,
     pub retention: u16,
+    pub limits: RetentionLimits,
     pub enabled: bool,
     pub next_run_at: OffsetDateTime,
 }
@@ -52,6 +53,7 @@ pub struct PolicyInput {
     pub destination_id: Id,
     pub schedule: String,
     pub retention: u16,
+    pub limits: RetentionLimits,
     pub enabled: bool,
 }
 
@@ -93,6 +95,7 @@ impl From<PolicyRecord> for Policy {
             destination_id: record.destination_id,
             schedule: record.schedule,
             retention: record.retention,
+            limits: record.limits,
             enabled: record.enabled,
             next_run_at: record.next_run_at,
         }

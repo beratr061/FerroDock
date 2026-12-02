@@ -1,3 +1,5 @@
+#[path = "common/applications.rs"]
+mod applications;
 mod common;
 
 use std::sync::Arc;
@@ -182,7 +184,7 @@ async fn signed_pushes_to_the_branch_deploy(pool: PgPool) -> AppResult<()> {
         .await;
     assert!(disabled.is_err());
 
-    let image = common::application_in(&store, actor, "Images").await?;
+    let image = applications::application_in(&store, actor, "Images").await?;
     let refused = webhooks.rotate(actor, image).await;
     assert_eq!(
         refused.err().map(|e| e.code()),
