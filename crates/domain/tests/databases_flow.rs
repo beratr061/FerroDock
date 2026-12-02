@@ -109,8 +109,11 @@ async fn databases_get_secret_credentials_and_unique_host_ports(pool: PgPool) ->
         .await;
     assert_eq!(clash.err().map(|e| e.code()), Some("DATABASE_PORT_TAKEN"));
     let application = common::application_in(&store, actor, "Billing").await?;
-    let runtime =
-        RuntimeConfigService::new((store.clone(), store.clone()), AuditLog::new(store.clone()));
+    let runtime = RuntimeConfigService::new(
+        (store.clone(), store.clone()),
+        common::secrets()?,
+        AuditLog::new(store.clone()),
+    );
     let ports = RuntimeConfigInput {
         mounts: vec![],
         ports: vec![PortInput {

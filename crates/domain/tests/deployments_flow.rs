@@ -104,7 +104,7 @@ async fn deployments_queue_cancel_and_guard_rollbacks(pool: PgPool) -> AppResult
         ip_address: None,
     };
 
-    let queued = deployments.deploy(actor, app_id).await?;
+    let queued = deployments.deploy(actor, app_id, false).await?;
     assert_eq!(queued.status, DeploymentStatus::Queued);
     let early = deployments.rollback(actor, queued.id).await;
     assert_eq!(
@@ -136,7 +136,7 @@ async fn deployments_queue_cancel_and_guard_rollbacks(pool: PgPool) -> AppResult
         principal: &stranger,
         ip_address: None,
     };
-    let blocked = deployments.deploy(foreign, app_id).await;
+    let blocked = deployments.deploy(foreign, app_id, false).await;
     assert_eq!(
         blocked.err().map(|e| e.code()),
         Some("APPLICATION_NOT_FOUND")

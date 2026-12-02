@@ -1,22 +1,47 @@
 use std::sync::Arc;
 
 use ferrodock_core::{AppError, AppResult, Id};
+use ferrodock_db::applications::ApplicationRecord;
 use ferrodock_db::deployments::{DEPLOYMENT_JOB, DeploymentKind, DeploymentRecord, NewDeployment};
 use ferrodock_db::jobs::{CancelResult, JobStatus, LOCAL_QUEUE, NewJob};
 use ferrodock_db::{ApplicationRepo, DeploymentRepo, JobQueue};
 use ferrodock_infra::deploy_log::{DeployLogs, LogChunk};
 use ferrodock_infra::realtime::{Hub, Signal};
-use serde_json::{Value, json};
+use serde_json::json;
 
-use crate::audit::{Actor, AuditLog, AuditRecord};
+use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
 
 const HISTORY_LIMIT: i64 = 30;
 
-struct Trigger {
-    organization_id: Id,
-    created_by: Option<Id>,
-    application_id: Id,
+pub(super) struct Trigger {
+    pub organization_id: Id,
+    pub created_by: Option<Id>,
+    pub application_id: Id,
+    pub commit: Option<String>,
+    pub rebuild: bool,
+}
+
+impl Trigger {
+    pub fn into_deployment(self, kind: DeploymentKind, rollback_of: Option<Id>) -> NewDeployment {
+        let id = Id::new();
+        let job = NewJob {
+            organization_id: Some(self.organization_id),
+            kind: DEPLOYMENT_JOB.to_owned(),
+            queue: LOCAL_QUEUE.to_owned(),
+            group_key: Some(self.application_id.to_string()),
+            payload: json!({ "deployment_id": id, "rebuild": self.rebuild }),
+        };
+        NewDeployment {
+            id,
+            application_id: self.application_id,
+            kind,
+            rollback_of,
+            created_by: self.created_by,
+            commit_sha: self.commit,
+            job,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -34,9 +59,9 @@ impl std::fmt::Debug for DeploymentRepos {
 
 #[derive(Clone)]
 pub struct DeploymentService {
-    repos: DeploymentRepos,
+    pub(super) repos: DeploymentRepos,
     logs: DeployLogs,
-    audit: AuditLog,
+    pub(super) audit: AuditLog,
     hub: Hub,
 }
 
@@ -56,7 +81,7 @@ impl DeploymentService {
         }
     }
 
-    fn announce(&self, organization_id: Id, deployment: &DeploymentRecord) {
+    pub(super) fn announce(&self, organization_id: Id, deployment: &DeploymentRecord) {
         let signal = Signal::DeploymentStatus {
             application_id: deployment.application_id,
             deployment_id: deployment.id,
@@ -99,11 +124,19 @@ impl DeploymentService {
         &self,
         actor: Actor<'_>,
         application_id: Id,
+        rebuild: bool,
     ) -> AppResult<DeploymentRecord> {
         actor.principal.require(Role::Developer)?;
         self.owned_application(actor.principal, application_id)
             .await?;
-        self.enqueue(actor, application_id, DeploymentKind::Deploy, None)
+        let trigger = Trigger {
+            organization_id: actor.principal.organization_id,
+            created_by: Some(actor.principal.user_id),
+            application_id,
+            commit: None,
+            rebuild,
+        };
+        self.enqueue(actor, trigger, DeploymentKind::Deploy, None)
             .await
     }
 
@@ -119,13 +152,15 @@ impl DeploymentService {
         if !usable {
             return Err(AppError::validation("ROLLBACK_TARGET_UNAVAILABLE"));
         }
-        self.enqueue(
-            actor,
-            target.application_id,
-            DeploymentKind::Rollback,
-            Some(target.id),
-        )
-        .await
+        let trigger = Trigger {
+            organization_id: actor.principal.organization_id,
+            created_by: Some(actor.principal.user_id),
+            application_id: target.application_id,
+            commit: target.commit_sha,
+            rebuild: false,
+        };
+        self.enqueue(actor, trigger, DeploymentKind::Rollback, Some(target.id))
+            .await
     }
 
     pub async fn cancel(&self, actor: Actor<'_>, id: Id) -> AppResult<DeploymentRecord> {
@@ -147,15 +182,11 @@ impl DeploymentService {
     async fn enqueue(
         &self,
         actor: Actor<'_>,
-        application_id: Id,
+        trigger: Trigger,
         kind: DeploymentKind,
         rollback_of: Option<Id>,
     ) -> AppResult<DeploymentRecord> {
-        let trigger = Trigger {
-            organization_id: actor.principal.organization_id,
-            created_by: Some(actor.principal.user_id),
-            application_id,
-        };
+        let application_id = trigger.application_id;
         let record = self.queue(trigger, kind, rollback_of).await?;
         let metadata = json!({ "application_id": application_id, "kind": kind.as_str() });
         self.audit
@@ -164,62 +195,28 @@ impl DeploymentService {
         Ok(record)
     }
 
-    pub async fn deploy_from_webhook(
-        &self,
-        organization_id: Id,
-        application_id: Id,
-        metadata: Value,
-    ) -> AppResult<DeploymentRecord> {
-        let trigger = Trigger {
-            organization_id,
-            created_by: None,
-            application_id,
-        };
-        let record = self.queue(trigger, DeploymentKind::Deploy, None).await?;
-        let entry = AuditRecord {
-            action: "deployment.webhook",
-            resource_type: "deployment",
-            resource_id: Some(record.id),
-            metadata,
-            ip_address: None,
-        };
-        self.audit.system(organization_id, entry).await;
-        Ok(record)
-    }
-
-    async fn queue(
+    pub(super) async fn queue(
         &self,
         trigger: Trigger,
         kind: DeploymentKind,
         rollback_of: Option<Id>,
     ) -> AppResult<DeploymentRecord> {
-        let id = Id::new();
-        let job = NewJob {
-            organization_id: Some(trigger.organization_id),
-            kind: DEPLOYMENT_JOB.to_owned(),
-            queue: LOCAL_QUEUE.to_owned(),
-            group_key: Some(trigger.application_id.to_string()),
-            payload: json!({ "deployment_id": id }),
-        };
-        let deployment = NewDeployment {
-            id,
-            application_id: trigger.application_id,
-            kind,
-            rollback_of,
-            created_by: trigger.created_by,
-            job,
-        };
+        let organization_id = trigger.organization_id;
+        let deployment = trigger.into_deployment(kind, rollback_of);
         let record = self.repos.deployments.create(deployment).await?;
-        self.announce(trigger.organization_id, &record);
+        self.announce(organization_id, &record);
         Ok(record)
     }
 
-    async fn owned_application(&self, principal: &Principal, id: Id) -> AppResult<()> {
+    pub(super) async fn owned_application(
+        &self,
+        principal: &Principal,
+        id: Id,
+    ) -> AppResult<ApplicationRecord> {
         self.repos
             .applications
             .find(principal.organization_id, id)
             .await?
-            .map(|_| ())
             .ok_or_else(|| AppError::not_found("APPLICATION_NOT_FOUND"))
     }
 }

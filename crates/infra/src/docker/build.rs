@@ -19,6 +19,26 @@ pub struct ImageBuild<'a> {
     pub context: &'a Path,
     pub tag: &'a str,
     pub labels: &'a [(&'a str, &'a str)],
+    pub arguments: &'a [(String, String)],
+    pub secrets: &'a [(String, String)],
+    pub fresh: bool,
+}
+
+fn secret_variable(index: usize) -> String {
+    format!("FD_BUILD_SECRET_{index}")
+}
+
+fn with_build_values(command: &mut Command, build: &ImageBuild<'_>) {
+    for (key, value) in build.arguments {
+        command.arg("--build-arg").arg(format!("{key}={value}"));
+    }
+    for (index, (key, value)) in build.secrets.iter().enumerate() {
+        let variable = secret_variable(index);
+        command
+            .arg("--secret")
+            .arg(format!("id={key},env={variable}"))
+            .env(variable, value);
+    }
 }
 
 #[derive(Debug)]
@@ -52,6 +72,10 @@ pub async fn build_image(
     for (key, value) in build.labels {
         command.arg("--label").arg(format!("{key}={value}"));
     }
+    if build.fresh {
+        command.arg("--no-cache");
+    }
+    with_build_values(&mut command, &build);
     command.arg(build.context);
     log.step(&format!("Building image {}", build.tag)).await;
     run_logged(command, log, cancel, "IMAGE_BUILD_FAILED").await
@@ -148,4 +172,33 @@ pub async fn compose_service_up(file: &Path, directory: &Path, service: &str) ->
         .arg(directory)
         .args(["up", "-d", "--no-deps", service]);
     capture(command, "COMPOSE_UP_FAILED").await.map(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn build_secrets_never_reach_the_command_line() {
+        let build = ImageBuild {
+            dockerfile: Path::new("Dockerfile"),
+            context: Path::new("."),
+            tag: "fd/app:1",
+            labels: &[],
+            arguments: &[("MODE".to_owned(), "prod".to_owned())],
+            secrets: &[("DOCKER_CONFIG".to_owned(), "t0ken".to_owned())],
+            fresh: false,
+        };
+        let mut command = Command::new("docker");
+        with_build_values(&mut command, &build);
+        let std = command.as_std();
+        let args: Vec<_> = std.get_args().map(|arg| arg.to_string_lossy()).collect();
+        assert!(args.iter().any(|arg| arg == "MODE=prod"));
+        assert!(
+            args.iter()
+                .any(|arg| arg == "id=DOCKER_CONFIG,env=FD_BUILD_SECRET_0")
+        );
+        assert!(args.iter().all(|arg| !arg.contains("t0ken")));
+        assert!(std.get_envs().all(|(name, _)| name != "DOCKER_CONFIG"));
+    }
 }

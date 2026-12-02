@@ -6,6 +6,7 @@ mod jobs;
 mod serve;
 mod telemetry;
 mod update;
+mod variables;
 mod wiring;
 
 use std::path::PathBuf;
@@ -56,7 +57,7 @@ enum Command {
 async fn main() -> ExitCode {
     let cli = Cli::parse();
     telemetry::init();
-    match run(cli).await {
+    match Box::pin(run(cli)).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!(code = error.code(), error = ?error, "ferrodock exited with an error");
@@ -74,7 +75,7 @@ async fn run(cli: Cli) -> AppResult<()> {
     }
     let config = AppConfig::load(cli.config.as_deref())?;
     match cli.command {
-        Command::Serve => serve::run(config).await,
+        Command::Serve => Box::pin(serve::run(config)).await,
         Command::Migrate => wiring::migrate_only(&config).await,
         Command::Backup => backups::create_now(&config).await,
         Command::Restore {

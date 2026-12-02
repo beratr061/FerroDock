@@ -200,12 +200,17 @@ fn app_state(
             runtime(config, deploy),
         ),
         domains: domain_service(config, store, audit.clone()),
+        shared_variables: crate::variables::shared(store, deploy, audit.clone()),
         variables: VariableService::new(
             (shared(), shared()),
             deploy.secrets.clone(),
             audit.clone(),
         ),
-        runtime_configs: RuntimeConfigService::new((shared(), shared()), audit.clone()),
+        runtime_configs: RuntimeConfigService::new(
+            (shared(), shared()),
+            deploy.secrets.clone(),
+            audit.clone(),
+        ),
         databases: database_wiring::service(config, store, databases, audit.clone()),
         scheduled_backups: database_wiring::backup_service(config, store, databases, audit.clone()),
         deployments,

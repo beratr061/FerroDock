@@ -160,7 +160,7 @@ pub async fn delete_application(
     get,
     path = "/api/v1/applications/{id}/containers",
     tag = "applications",
-    description = "Lists the containers currently running for an application",
+    description = "Lists the containers of an application with their restart count; crash_looping is true when a container keeps exiting",
     params(("id" = Uuid, Path, description = "Application id")),
     responses((status = 200, body = Vec<WorkloadDto>), (status = 404, body = ErrorEnvelope))
 )]
@@ -169,6 +169,9 @@ pub async fn application_containers(
     Auth(principal): Auth,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Vec<WorkloadDto>>> {
-    let containers = state.applications.containers(&principal, id.into()).await?;
+    let containers = state
+        .applications
+        .container_states(&principal, id.into())
+        .await?;
     Ok(Json(containers.into_iter().map(Into::into).collect()))
 }

@@ -3,7 +3,9 @@ mod applications;
 mod audit;
 mod auth;
 mod backups;
+mod container_options;
 mod databases;
+mod deploy_settings;
 mod deployments;
 mod docker;
 mod domain_options;
@@ -30,10 +32,15 @@ pub use auth::{
     HealthResponse, MeResponse, MembershipDto, RoleDto, SetupRequest, SetupStatus, SignInRequest,
 };
 pub use backups::{BackupDto, BackupRequestedDto, MasterKeyDto, MasterKeyRequest};
+pub use container_options::ContainerOptionsDto;
 pub use databases::{
     CreateDatabaseRequest, DatabaseActionDto, DatabaseActionRequest, DatabaseCredentialsDto,
     DatabaseDto, DatabaseEngineDto, DatabaseLimitsRequest, DatabaseLogDto, DatabaseLogQuery,
     DatabaseLogsQuery, DatabaseStatusDto, RemoveDataQuery, UpdateDatabaseRequest,
+};
+pub use deploy_settings::{
+    ApplicationFileDto, DeployRequest, DeploySettingsDto, FileContentDto, FilePathQuery,
+    SaveFileRequest,
 };
 pub use deployments::{
     DeploymentDto, DeploymentKindDto, DeploymentLogDto, DeploymentLogQuery, DeploymentStatusDto,
@@ -62,7 +69,9 @@ pub use two_factor::{
     TotpEnrollmentDto, TwoFactorStatusDto,
 };
 pub use updates::{UpdateCheckDto, UpdateOverviewDto, UpdateRecordDto, UpdateStateDto};
-pub use variables::{ReplaceVariablesRequest, RevealedVariableDto, VariableDto, VariableInputDto};
+pub use variables::{
+    ReplaceVariablesRequest, RevealedVariableDto, VariableDto, VariableInputDto, VariableScopeDto,
+};
 pub use webhooks::{CreatedWebhookDto, WebhookDeliveryDto, WebhookDto};
 pub use workload_settings::{HealthCheckDto, HealthKindDto, WorkloadSettingsDto};
 pub use workloads::WorkloadDto;

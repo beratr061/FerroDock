@@ -47,6 +47,28 @@ pub struct DeploymentRecord {
     pub finished_at: Option<OffsetDateTime>,
 }
 
+pub const SUPERSEDED: &str = "DEPLOYMENT_SUPERSEDED";
+pub const DEFAULT_DRAIN_SECONDS: u16 = 5;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeploySettings {
+    pub watch_paths: Vec<String>,
+    pub pre_deploy_command: Option<String>,
+    pub post_deploy_command: Option<String>,
+    pub drain_seconds: u16,
+}
+
+impl Default for DeploySettings {
+    fn default() -> Self {
+        Self {
+            watch_paths: Vec::new(),
+            pre_deploy_command: None,
+            post_deploy_command: None,
+            drain_seconds: DEFAULT_DRAIN_SECONDS,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct NewDeployment {
     pub id: Id,
@@ -54,6 +76,7 @@ pub struct NewDeployment {
     pub kind: DeploymentKind,
     pub rollback_of: Option<Id>,
     pub created_by: Option<Id>,
+    pub commit_sha: Option<String>,
     pub job: NewJob,
 }
 
@@ -67,6 +90,15 @@ pub struct DeploymentArtifact {
 #[async_trait]
 pub trait DeploymentRepo: Send + Sync + 'static {
     async fn create(&self, deployment: NewDeployment) -> AppResult<DeploymentRecord>;
+    async fn record_skipped(
+        &self,
+        deployment: NewDeployment,
+        reason: &str,
+    ) -> AppResult<DeploymentRecord>;
+    async fn is_active_commit(&self, application_id: Id, commit_sha: &str) -> AppResult<bool>;
+    async fn settings(&self, application_id: Id) -> AppResult<DeploySettings>;
+    async fn replace_settings(&self, application_id: Id, settings: DeploySettings)
+    -> AppResult<()>;
     async fn list(&self, application_id: Id, limit: i64) -> AppResult<Vec<DeploymentRecord>>;
     async fn find(&self, id: Id) -> AppResult<Option<DeploymentRecord>>;
     async fn find_in_organization(

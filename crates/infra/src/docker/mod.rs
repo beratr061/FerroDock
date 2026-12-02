@@ -17,7 +17,11 @@ mod naming;
 mod port_probe;
 mod prune;
 mod readiness;
+mod restarts;
+mod reuse;
+mod task;
 mod updater;
+mod workload_options;
 mod workload_storage;
 mod workloads;
 
@@ -43,7 +47,10 @@ pub use naming::{
     application_key, application_volume, compose_project, compose_service_alias, network_alias,
     short_key,
 };
+pub use restarts::RestartState;
+pub use reuse::BuildIdentity;
 pub use updater::{UPDATER_NAME, UpdaterSpec};
+pub use workload_options::{WorkloadFile, WorkloadOptions};
 pub use workload_storage::{MountSource, WorkloadMount, WorkloadPort};
 pub use workloads::{APPLICATION_LABEL, DEPLOYMENT_LABEL, WorkloadContainer, WorkloadSpec};
 

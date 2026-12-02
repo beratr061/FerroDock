@@ -1,5 +1,12 @@
+mod effective;
+mod references;
 mod service;
+mod shared;
 mod validate;
+mod vault;
 
-pub use service::{Variable, VariableInput, VariableService};
+pub use effective::{EffectiveVariables, effective_variables};
+pub use service::VariableService;
+pub use shared::{SharedRepos, SharedScope, SharedVariableService};
 pub use validate::MAX_VARIABLES;
+pub use vault::{Variable, VariableInput, VariableScope};

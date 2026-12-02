@@ -39,6 +39,17 @@ fn same(expected: &str, given: &str) -> bool {
     !expected.is_empty() && bool::from(expected.as_bytes().ct_eq(given.trim().as_bytes()))
 }
 
+const GITHUB_COMMIT_LIMIT: usize = 2048;
+
+fn files_of(commit: &Value) -> Option<Vec<String>> {
+    let mut files = Vec::new();
+    for field in ["added", "modified", "removed"] {
+        let paths = commit.get(field)?.as_array()?;
+        files.extend(paths.iter().filter_map(Value::as_str).map(str::to_owned));
+    }
+    Some(files)
+}
+
 fn bitbucket_push(changes: &Value) -> Option<Push> {
     let change = changes.get(0)?;
     let Some(new) = change.get("new").filter(|new| !new.is_null()) else {
@@ -75,6 +86,31 @@ impl Delivery<'_> {
             Some("ping") => Event::Ping,
             _ => Event::Other,
         }
+    }
+
+    pub fn changed_files(&self) -> Option<Vec<String>> {
+        let payload: Value = serde_json::from_slice(self.body).ok()?;
+        let first_push = payload
+            .get("before")
+            .and_then(Value::as_str)
+            .is_some_and(|sha| sha.bytes().all(|byte| byte == b'0'));
+        let rewritten = first_push || payload.get("forced").and_then(Value::as_bool) == Some(true);
+        let commits = payload.get("commits")?.as_array()?;
+        let total = ["total_commits_count", "total_commits"]
+            .iter()
+            .find_map(|field| payload.get(field).and_then(Value::as_u64));
+        let listed = u64::try_from(commits.len()).ok()?;
+        let complete = !commits.is_empty()
+            && commits.len() < GITHUB_COMMIT_LIMIT
+            && total.is_none_or(|total| total <= listed);
+        if rewritten || !complete {
+            return None;
+        }
+        commits
+            .iter()
+            .map(files_of)
+            .collect::<Option<Vec<_>>>()
+            .map(|files| files.concat())
     }
 
     pub fn push(&self) -> Option<Push> {

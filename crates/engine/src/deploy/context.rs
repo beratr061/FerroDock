@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use ferrodock_core::AppResult;
 use ferrodock_core::Id;
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_db::{ApplicationRepo, DeploymentRepo, DomainRepo, RuntimeConfigRepo, VariableRepo};
@@ -86,19 +85,6 @@ impl DeployContext {
             deployment_id,
         };
         self.hub.publish(organization_id, signal);
-    }
-
-    pub async fn variables(&self, application_id: Id) -> AppResult<Vec<(String, String)>> {
-        let records = self.variables.list(application_id).await?;
-        records
-            .into_iter()
-            .map(|record| {
-                let bytes = self.secrets.decrypt(&record.value_enc)?;
-                let value = String::from_utf8(bytes.to_vec())
-                    .map_err(|_| ferrodock_core::AppError::validation("SECRET_CORRUPTED"))?;
-                Ok((record.key, value))
-            })
-            .collect()
     }
 
     pub fn build_dir(&self, deployment_id: Id) -> PathBuf {

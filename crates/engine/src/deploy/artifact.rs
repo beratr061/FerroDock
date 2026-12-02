@@ -1,8 +1,9 @@
 use ferrodock_core::{AppError, AppResult};
 use ferrodock_db::applications::{ApplicationRecord, GitSourceRecord, SourceRecord};
 use ferrodock_db::deployments::{DeploymentArtifact, DeploymentKind, DeploymentRecord};
+use ferrodock_domain::variables::EffectiveVariables;
 use ferrodock_infra::deploy_log::DeployLog;
-use ferrodock_infra::docker::{ComposeUp, ImageBuild, build_image, compose_up};
+use ferrodock_infra::docker::{ComposeUp, compose_up};
 use ferrodock_infra::git::{CheckoutSpec, HttpsLogin, checkout, contained_path};
 use tokio_util::sync::CancellationToken;
 
@@ -18,7 +19,8 @@ pub struct Job<'a> {
     pub application: &'a ApplicationRecord,
     pub deployment: &'a DeploymentRecord,
     pub names: &'a Names,
-    pub variables: &'a [(String, String)],
+    pub variables: &'a EffectiveVariables,
+    pub rebuild: bool,
     pub log: &'a DeployLog,
     pub cancel: &'a CancellationToken,
 }
@@ -96,7 +98,7 @@ impl Job<'_> {
         Ok(Some((credential.username, zeroize::Zeroizing::new(token))))
     }
 
-    async fn fetch(
+    pub async fn fetch(
         &self,
         git: &GitSourceRecord,
         destination: &std::path::Path,
@@ -120,45 +122,13 @@ impl Job<'_> {
         Ok(commit)
     }
 
-    async fn build(&self, git: &GitSourceRecord) -> AppResult<DeploymentArtifact> {
-        let workspace = self.ctx.build_dir(self.deployment.id);
-        let result = self.build_in(git, &workspace).await;
-        let _ = tokio::fs::remove_dir_all(&workspace).await;
-        result
-    }
-
-    async fn build_in(
-        &self,
-        git: &GitSourceRecord,
-        workspace: &std::path::Path,
-    ) -> AppResult<DeploymentArtifact> {
-        let commit = self.fetch(git, workspace).await?;
-        let tag = self.names.image_tag();
-        let application_id = self.application.id.to_string();
-        let build = ImageBuild {
-            dockerfile: &contained_path(workspace, &git.build_path)?,
-            context: &contained_path(workspace, &git.build_context)?,
-            tag: &tag,
-            labels: &[
-                ("ferrodock.application", &application_id),
-                ("ferrodock.commit", &commit),
-            ],
-        };
-        build_image(build, self.log, self.cancel).await?;
-        Ok(DeploymentArtifact {
-            image_id: self.ctx.docker.image_id(&tag).await?,
-            commit_sha: Some(commit),
-            image_ref: tag,
-        })
-    }
-
     async fn compose(&self, git: &GitSourceRecord) -> AppResult<DeploymentArtifact> {
         let directory = self.ctx.compose_dir(self.names);
         let commit = self.fetch(git, &directory).await?;
         let project = self.names.compose_project();
         let compose = ComposeUp {
             project: &project,
-            variables: self.variables,
+            variables: &self.variables.all,
             file: &contained_path(&directory, &git.build_path)?,
             directory: &directory,
             application_id: self.application.id,

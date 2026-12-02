@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use ferrodock_core::AppResult;
+use ferrodock_db::deployments::DeploymentArtifact;
 use ferrodock_infra::docker::{WorkloadContainer, WorkloadSpec};
 
 use super::artifact::Job;
@@ -16,41 +17,57 @@ fn readiness_timeout(spec: &WorkloadSpec) -> Duration {
 }
 
 impl Job<'_> {
-    pub async fn release(&self, image: &str) -> AppResult<()> {
-        let docker = &self.ctx.docker;
-        docker.ensure_network().await?;
-        let previous = docker
-            .application_workloads(&self.application.id.to_string())
-            .await?;
+    pub async fn release(&self, artifact: &DeploymentArtifact) -> AppResult<()> {
+        self.ctx.docker.ensure_network().await?;
+        let rules = self.deploy_settings().await?;
         let storage = self.storage().await?;
         let recreate = self.replaces_running(&storage).await;
-        if recreate {
-            self.stop_previous(&previous).await?;
+        let environment = self.runtime_environment(artifact).await?;
+        let spec = self.workload_spec(&artifact.image_id, environment, storage);
+        self.run_pre_deploy(&spec, &rules).await?;
+        let previous = self
+            .ctx
+            .docker
+            .application_workloads(&self.application.id.to_string())
+            .await?;
+        let id = if recreate {
+            self.replace(&spec, &previous).await?
+        } else {
+            self.bring_up(&spec).await?
+        };
+        self.run_post_deploy(&id, &rules).await;
+        if !recreate && previous.iter().any(|container| container.running) {
+            self.drain(&rules).await;
         }
-        let spec = self.workload_spec(image, storage);
+        self.retire(&previous).await;
+        Ok(())
+    }
+
+    async fn replace(
+        &self,
+        spec: &WorkloadSpec,
+        previous: &[WorkloadContainer],
+    ) -> AppResult<String> {
+        self.stop_previous(previous).await?;
+        let started = self.bring_up(spec).await;
+        if started.is_err() {
+            self.restore(previous).await;
+        }
+        started
+    }
+
+    async fn bring_up(&self, spec: &WorkloadSpec) -> AppResult<String> {
         self.log
             .step(&format!("Starting container {}", spec.name))
             .await;
-        let outcome = match self.start_and_verify(&spec).await {
-            Ok(id) => self.switch_or_discard(&id, &spec.name).await,
-            Err(error) => Err(error),
-        };
-        match outcome {
-            Ok(()) => {
-                self.retire(&previous).await;
-                Ok(())
-            }
-            Err(error) => {
-                if recreate {
-                    self.restore(&previous).await;
-                }
-                Err(error)
-            }
-        }
+        let id = self.start_and_verify(spec).await?;
+        self.switch_or_discard(&id, &spec.name).await?;
+        Ok(id)
     }
 
-    fn workload_spec(&self, image: &str, storage: Storage) -> WorkloadSpec {
+    fn workload_spec(&self, image: &str, env: Vec<String>, storage: Storage) -> WorkloadSpec {
         let health = storage.health();
+        let options = storage.options();
         let limits = storage.workload.limits;
         WorkloadSpec {
             name: self.names.container(),
@@ -58,17 +75,15 @@ impl Job<'_> {
             application_id: self.application.id.to_string(),
             deployment_id: self.deployment.id.to_string(),
             alias: self.names.alias(),
-            env: self
-                .variables
-                .iter()
-                .map(|(key, value)| format!("{key}={value}"))
-                .collect(),
+            env,
             mounts: storage.mounts,
             ports: storage.ports,
             memory_bytes: limits.memory_bytes(),
             nano_cpus: limits.nano_cpus(),
             stop_grace_seconds: storage.workload.stop_grace_seconds,
             health,
+            options,
+            files: storage.files,
         }
     }
 

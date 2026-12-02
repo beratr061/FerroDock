@@ -174,9 +174,13 @@ async fn schedules_claim_once_and_destinations_stay_protected(pool: PgPool) -> A
         }],
         ports: vec![],
     };
-    RuntimeConfigService::new((store.clone(), store.clone()), AuditLog::new(store.clone()))
-        .replace(actor, application, mounts)
-        .await?;
+    RuntimeConfigService::new(
+        (store.clone(), store.clone()),
+        common::secrets()?,
+        AuditLog::new(store.clone()),
+    )
+    .replace(actor, application, mounts)
+    .await?;
     service.set_policy(actor, volume("data"), input).await?;
     let queued = service
         .back_up_now(actor, volume("data"), destination.id)

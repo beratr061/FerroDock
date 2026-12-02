@@ -5,6 +5,8 @@ use ferrodock_domain::runtime_config::{
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use super::container_options::ContainerOptionsDto;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum HealthKindDto {
@@ -30,6 +32,8 @@ pub struct WorkloadSettingsDto {
     pub cpu_limit_millis: Option<u32>,
     pub stop_grace_seconds: u16,
     pub health: Option<HealthCheckDto>,
+    #[serde(default)]
+    pub options: ContainerOptionsDto,
 }
 
 impl From<HealthCheckRecord> for HealthCheckDto {
@@ -57,6 +61,7 @@ impl From<WorkloadRecord> for WorkloadSettingsDto {
             cpu_limit_millis: workload.limits.cpu_millis,
             stop_grace_seconds: workload.stop_grace_seconds,
             health: workload.health.map(Into::into),
+            options: workload.options.into(),
         }
     }
 }
@@ -87,6 +92,7 @@ impl From<WorkloadSettingsDto> for WorkloadInput {
             },
             stop_grace_seconds: request.stop_grace_seconds,
             health: request.health.map(Into::into),
+            options: request.options.into(),
         }
     }
 }

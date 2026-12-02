@@ -13,6 +13,7 @@ use futures_util::StreamExt;
 
 use super::health::{WorkloadHealth, health_config};
 use super::images::WORKLOAD_NETWORK;
+use super::workload_options::{WorkloadFile, WorkloadOptions, with_options};
 use super::workload_storage::{WorkloadMount, WorkloadPort, exposed_ports, with_storage};
 use super::{DockerEngine, MANAGED_LABEL, docker_error, is_not_modified};
 
@@ -34,6 +35,8 @@ pub struct WorkloadSpec {
     pub nano_cpus: Option<i64>,
     pub stop_grace_seconds: u16,
     pub health: Option<WorkloadHealth>,
+    pub options: WorkloadOptions,
+    pub files: Vec<WorkloadFile>,
 }
 
 #[derive(Debug, Clone)]
@@ -52,7 +55,7 @@ fn labels(spec: &WorkloadSpec) -> HashMap<String, String> {
     ])
 }
 
-fn container_body(spec: &WorkloadSpec) -> ContainerCreateBody {
+pub(super) fn container_body(spec: &WorkloadSpec) -> ContainerCreateBody {
     let endpoint = EndpointSettings {
         aliases: Some(vec![spec.alias.clone()]),
         ..EndpointSettings::default()
@@ -65,18 +68,20 @@ fn container_body(spec: &WorkloadSpec) -> ContainerCreateBody {
         healthcheck: spec.health.as_ref().map(health_config),
         stop_timeout: Some(i64::from(spec.stop_grace_seconds)),
         host_config: Some(with_storage(
-            HostConfig {
-                restart_policy: Some(RestartPolicy {
-                    name: Some(RestartPolicyNameEnum::UNLESS_STOPPED),
-                    maximum_retry_count: None,
-                }),
-                init: Some(true),
-                network_mode: Some(WORKLOAD_NETWORK.to_owned()),
-                memory: spec.memory_bytes,
-                memory_swap: spec.memory_bytes,
-                nano_cpus: spec.nano_cpus,
-                ..HostConfig::default()
-            },
+            with_options(
+                HostConfig {
+                    restart_policy: Some(RestartPolicy {
+                        name: Some(RestartPolicyNameEnum::UNLESS_STOPPED),
+                        maximum_retry_count: None,
+                    }),
+                    network_mode: Some(WORKLOAD_NETWORK.to_owned()),
+                    memory: spec.memory_bytes,
+                    memory_swap: spec.memory_bytes,
+                    nano_cpus: spec.nano_cpus,
+                    ..HostConfig::default()
+                },
+                &spec.options,
+            ),
             &spec.mounts,
             &spec.ports,
         )),
@@ -97,8 +102,20 @@ impl DockerEngine {
             .create_container(Some(options), container_body(spec))
             .await
             .map_err(docker_error)?;
-        self.start_workload(&created.id).await?;
+        if let Err(error) = self.prepare_and_start(&created.id, &spec.files).await {
+            let _ = self.remove_workload(&created.id).await;
+            return Err(error);
+        }
         Ok(created.id)
+    }
+
+    pub(super) async fn prepare_and_start(
+        &self,
+        id: &str,
+        files: &[WorkloadFile],
+    ) -> AppResult<()> {
+        self.write_files(id, files).await?;
+        self.start_workload(id).await
     }
 
     pub async fn start_workload(&self, id: &str) -> AppResult<()> {

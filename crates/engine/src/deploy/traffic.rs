@@ -12,7 +12,7 @@ impl Job<'_> {
                 Ok(artifact)
             }
             Prepared::Image(artifact) => {
-                self.release(&artifact.image_id).await?;
+                self.release(&artifact).await?;
                 Ok(artifact)
             }
         }

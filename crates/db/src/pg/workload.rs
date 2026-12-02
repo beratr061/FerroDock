@@ -1,10 +1,10 @@
 use ferrodock_core::{AppError, AppResult};
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use super::db_error;
 use crate::databases::ResourceLimits;
-use crate::runtime_config::{HealthCheckRecord, WorkloadRecord};
+use crate::runtime_config::{ContainerOptions, HealthCheckRecord, WorkloadRecord};
 
 struct WorkloadRow {
     memory_limit_mb: Option<i32>,
@@ -17,6 +17,13 @@ struct WorkloadRow {
     health_timeout_seconds: i32,
     health_retries: i32,
     health_start_period_seconds: i32,
+    run_init: bool,
+    gpus: bool,
+    shm_size_mb: Option<i32>,
+    nofile_limit: Option<i32>,
+    extra_hosts: Vec<String>,
+    cap_add: Vec<String>,
+    cap_drop: Vec<String>,
 }
 
 fn narrow<T: TryFrom<i32>>(value: i32) -> AppResult<T> {
@@ -53,6 +60,15 @@ impl TryFrom<WorkloadRow> for WorkloadRecord {
             },
             stop_grace_seconds: narrow(row.stop_grace_seconds)?,
             health: health(&row)?,
+            options: ContainerOptions {
+                run_init: row.run_init,
+                gpus: row.gpus,
+                shm_size_mb: optional(row.shm_size_mb)?,
+                nofile_limit: optional(row.nofile_limit)?,
+                extra_hosts: row.extra_hosts,
+                cap_add: row.cap_add,
+                cap_drop: row.cap_drop,
+            },
         })
     }
 }
@@ -69,7 +85,8 @@ pub(super) async fn load(pool: &PgPool, id: Uuid) -> AppResult<WorkloadRecord> {
         WorkloadRow,
         "SELECT memory_limit_mb, cpu_limit_millis, stop_grace_seconds, health_kind, health_target,
          health_port, health_interval_seconds, health_timeout_seconds, health_retries,
-         health_start_period_seconds
+         health_start_period_seconds, run_init, gpus, shm_size_mb, nofile_limit, extra_hosts,
+         cap_add, cap_drop
          FROM application_workload WHERE application_id = $1",
         id
     )
@@ -79,17 +96,15 @@ pub(super) async fn load(pool: &PgPool, id: Uuid) -> AppResult<WorkloadRecord> {
     row.map_or_else(|| Ok(WorkloadRecord::default()), WorkloadRecord::try_from)
 }
 
-pub(super) async fn save(pool: &PgPool, id: Uuid, workload: WorkloadRecord) -> AppResult<()> {
+async fn save_limits_and_health(
+    tx: &mut Transaction<'_, Postgres>,
+    id: Uuid,
+    workload: &WorkloadRecord,
+) -> AppResult<()> {
     let health = workload.health.as_ref();
-    let check = health.cloned().unwrap_or(HealthCheckRecord {
-        kind: String::new(),
-        target: String::new(),
-        port: None,
-        interval_seconds: 10,
-        timeout_seconds: 5,
-        retries: 3,
-        start_period_seconds: 30,
-    });
+    let seconds = |pick: fn(&HealthCheckRecord) -> u16, default: i32| {
+        health.map_or(default, |check| i32::from(pick(check)))
+    };
     sqlx::query!(
         "INSERT INTO application_workload (application_id, memory_limit_mb, cpu_limit_millis,
          stop_grace_seconds, health_kind, health_target, health_port, health_interval_seconds,
@@ -103,16 +118,47 @@ pub(super) async fn save(pool: &PgPool, id: Uuid, workload: WorkloadRecord) -> A
         wide(workload.limits.memory_mb)?,
         wide(workload.limits.cpu_millis)?,
         i32::from(workload.stop_grace_seconds),
-        health.map(|h| h.kind.clone()),
-        health.map(|h| h.target.clone()),
-        check.port.map(i32::from),
-        i32::from(check.interval_seconds),
-        i32::from(check.timeout_seconds),
-        i32::from(check.retries),
-        i32::from(check.start_period_seconds)
+        health.map(|check| check.kind.as_str()),
+        health.map(|check| check.target.as_str()),
+        health.and_then(|check| check.port).map(i32::from),
+        seconds(|check| check.interval_seconds, 10),
+        seconds(|check| check.timeout_seconds, 5),
+        seconds(|check| check.retries, 3),
+        seconds(|check| check.start_period_seconds, 30)
     )
-    .execute(pool)
+    .execute(&mut **tx)
     .await
-    .map_err(db_error)?;
-    Ok(())
+    .map(|_| ())
+    .map_err(db_error)
+}
+
+async fn save_options(
+    tx: &mut Transaction<'_, Postgres>,
+    id: Uuid,
+    options: &ContainerOptions,
+) -> AppResult<()> {
+    sqlx::query!(
+        "UPDATE application_workload SET run_init = $2, gpus = $3, shm_size_mb = $4,
+         nofile_limit = $5, extra_hosts = $6, cap_add = $7, cap_drop = $8
+         WHERE application_id = $1",
+        id,
+        options.run_init,
+        options.gpus,
+        wide(options.shm_size_mb)?,
+        wide(options.nofile_limit)?,
+        &options.extra_hosts,
+        &options.cap_add,
+        &options.cap_drop
+    )
+    .execute(&mut **tx)
+    .await
+    .map(|_| ())
+    .map_err(db_error)
+}
+
+pub(super) async fn save(pool: &PgPool, id: Uuid, workload: WorkloadRecord) -> AppResult<()> {
+    let mut tx = pool.begin().await.map_err(db_error)?;
+    save_limits_and_health(&mut tx, id, &workload).await?;
+    save_options(&mut tx, id, &workload.options).await?;
+    tx.commit().await.map_err(db_error)
 }

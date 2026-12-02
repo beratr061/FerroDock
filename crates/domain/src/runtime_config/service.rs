@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::ApplicationRecord;
 use ferrodock_db::runtime_config::{RuntimeConfigRecord, WorkloadRecord};
@@ -14,9 +15,10 @@ use crate::domains::is_compose;
 
 #[derive(Clone)]
 pub struct RuntimeConfigService {
-    configs: Arc<dyn RuntimeConfigRepo>,
+    pub(super) configs: Arc<dyn RuntimeConfigRepo>,
     applications: Arc<dyn ApplicationRepo>,
-    audit: AuditLog,
+    pub(super) secrets: SecretBox,
+    pub(super) audit: AuditLog,
 }
 
 impl std::fmt::Debug for RuntimeConfigService {
@@ -33,6 +35,13 @@ fn port_taken(error: AppError) -> AppError {
     }
 }
 
+fn grants_more(next: &WorkloadRecord, current: &WorkloadRecord) -> bool {
+    next.options
+        .cap_add
+        .iter()
+        .any(|capability| !current.options.cap_add.contains(capability))
+}
+
 fn summary(config: &RuntimeConfigRecord) -> Value {
     let mounts: Vec<&str> = config.mounts.iter().map(|m| m.target.as_str()).collect();
     let ports: Vec<String> = config
@@ -46,12 +55,14 @@ fn summary(config: &RuntimeConfigRecord) -> Value {
 impl RuntimeConfigService {
     pub fn new(
         repos: (Arc<dyn RuntimeConfigRepo>, Arc<dyn ApplicationRepo>),
+        secrets: SecretBox,
         audit: AuditLog,
     ) -> Self {
         let (configs, applications) = repos;
         Self {
             configs,
             applications,
+            secrets,
             audit,
         }
     }
@@ -112,12 +123,17 @@ impl RuntimeConfigService {
             return Err(AppError::validation("RUNTIME_COMPOSE_UNSUPPORTED"));
         }
         let workload = validate_workload(&input)?;
+        let current = self.configs.workload(application_id).await?;
+        if grants_more(&workload, &current) {
+            actor.principal.require(Role::Admin)?;
+        }
         self.configs
             .replace_workload(application_id, workload.clone())
             .await?;
         let details = json!({
             "memory_mb": workload.limits.memory_mb,
             "cpu_millis": workload.limits.cpu_millis,
+            "cap_add": workload.options.cap_add,
             "health": workload.health.as_ref().map(|check| check.kind.clone()),
         });
         self.audit
@@ -126,7 +142,11 @@ impl RuntimeConfigService {
         Ok(workload)
     }
 
-    async fn owned(&self, principal: &Principal, id: Id) -> AppResult<ApplicationRecord> {
+    pub(super) async fn owned(
+        &self,
+        principal: &Principal,
+        id: Id,
+    ) -> AppResult<ApplicationRecord> {
         self.applications
             .find(principal.organization_id, id)
             .await?

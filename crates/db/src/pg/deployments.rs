@@ -3,10 +3,11 @@ use ferrodock_core::{AppError, AppResult, Id};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::jobs::insert_job;
-use super::{PgStore, db_error};
+use super::deployment_queue::{insert_deployment, supersede_queued};
+use super::{PgStore, db_error, deploy_settings};
 use crate::deployments::{
-    DeploymentArtifact, DeploymentKind, DeploymentRecord, DeploymentRepo, NewDeployment,
+    DeploySettings, DeploymentArtifact, DeploymentKind, DeploymentRecord, DeploymentRepo,
+    NewDeployment,
 };
 use crate::jobs::JobStatus;
 
@@ -48,28 +49,74 @@ impl From<DeploymentRow> for DeploymentRecord {
     }
 }
 
+impl PgStore {
+    async fn created(&self, id: Id) -> AppResult<DeploymentRecord> {
+        DeploymentRepo::find(self, id)
+            .await?
+            .ok_or_else(|| AppError::not_found("DEPLOYMENT_NOT_FOUND"))
+    }
+}
+
 #[async_trait]
 impl DeploymentRepo for PgStore {
-    async fn create(&self, deployment: NewDeployment) -> AppResult<DeploymentRecord> {
+    async fn create(&self, mut deployment: NewDeployment) -> AppResult<DeploymentRecord> {
         let mut tx = self.pool.begin().await.map_err(db_error)?;
-        let job = insert_job(&mut *tx, deployment.job).await?;
+        if deployment.kind == DeploymentKind::Deploy {
+            let rebuild = supersede_queued(&mut tx, deployment.application_id).await?;
+            if rebuild {
+                deployment.job.payload["rebuild"] = true.into();
+            }
+        }
+        let id = deployment.id;
+        insert_deployment(&mut tx, deployment).await?;
+        tx.commit().await.map_err(db_error)?;
+        self.created(id).await
+    }
+
+    async fn record_skipped(
+        &self,
+        deployment: NewDeployment,
+        reason: &str,
+    ) -> AppResult<DeploymentRecord> {
+        let id = deployment.id;
+        let mut tx = self.pool.begin().await.map_err(db_error)?;
+        let job_id = insert_deployment(&mut tx, deployment).await?;
         sqlx::query!(
-            "INSERT INTO deployments (id, application_id, job_id, kind, rollback_of, created_by)
-             VALUES ($1, $2, $3, $4, $5, $6)",
-            deployment.id.as_uuid(),
-            deployment.application_id.as_uuid(),
-            job.id.as_uuid(),
-            deployment.kind.as_str(),
-            deployment.rollback_of.map(|id| id.as_uuid()),
-            deployment.created_by.map(|id| id.as_uuid())
+            "UPDATE jobs SET status = 'cancelled', error_code = $2, finished_at = now()
+             WHERE id = $1",
+            job_id.as_uuid(),
+            reason
         )
         .execute(&mut *tx)
         .await
         .map_err(db_error)?;
         tx.commit().await.map_err(db_error)?;
-        self.find(deployment.id)
-            .await?
-            .ok_or_else(|| AppError::not_found("DEPLOYMENT_NOT_FOUND"))
+        self.created(id).await
+    }
+
+    async fn is_active_commit(&self, application_id: Id, commit_sha: &str) -> AppResult<bool> {
+        sqlx::query_scalar!(
+            "SELECT EXISTS (SELECT 1 FROM deployments d JOIN jobs j ON j.id = d.job_id
+                 WHERE d.application_id = $1 AND d.kind = 'deploy' AND d.commit_sha = $2
+                   AND j.status IN ('queued', 'running') AND NOT j.cancel_requested) AS \"active!\"",
+            application_id.as_uuid(),
+            commit_sha
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(db_error)
+    }
+
+    async fn settings(&self, application_id: Id) -> AppResult<DeploySettings> {
+        deploy_settings::load(&self.pool, application_id).await
+    }
+
+    async fn replace_settings(
+        &self,
+        application_id: Id,
+        settings: DeploySettings,
+    ) -> AppResult<()> {
+        deploy_settings::save(&self.pool, application_id, settings).await
     }
 
     async fn list(&self, application_id: Id, limit: i64) -> AppResult<Vec<DeploymentRecord>> {

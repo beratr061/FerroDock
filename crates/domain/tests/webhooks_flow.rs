@@ -9,7 +9,9 @@ use ferrodock_domain::applications::{
     ApplicationService, BuildKind, GitSourceInput, NewApplicationInput, Runtime, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
-use ferrodock_domain::deployments::{DeploymentRepos, DeploymentService};
+use ferrodock_domain::deployments::{
+    DeploySettings, DeploymentRepos, DeploymentService, DeploymentStatus,
+};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
 use ferrodock_domain::webhooks::{Delivery, Outcome, WebhookService};
 use ferrodock_infra::deploy_log::DeployLogs;
@@ -19,25 +21,27 @@ use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use sqlx::PgPool;
 
-fn service(store: &Arc<PgStore>) -> AppResult<WebhookService> {
+fn deployment_service(store: &Arc<PgStore>) -> DeploymentService {
     let repos = DeploymentRepos {
         deployments: store.clone(),
         applications: store.clone(),
         jobs: store.clone(),
     };
     let logs = DeployLogs::new(std::env::temp_dir().join(format!("fd-test-{}", Id::new())));
-    let audit = AuditLog::new(store.clone());
-    let deployments = DeploymentService::new(
+    DeploymentService::new(
         repos,
         logs,
-        audit.clone(),
+        AuditLog::new(store.clone()),
         ferrodock_infra::realtime::Hub::new(),
-    );
+    )
+}
+
+fn service(store: &Arc<PgStore>) -> AppResult<WebhookService> {
     Ok(WebhookService::new(
         (store.clone(), store.clone()),
-        deployments,
+        deployment_service(store),
         common::secrets()?,
-        audit,
+        AuditLog::new(store.clone()),
     ))
 }
 
@@ -110,6 +114,36 @@ async fn signed_pushes_to_the_branch_deploy(pool: PgPool) -> AppResult<()> {
         .receive(app, github(&signature(&secret, main), main))
         .await?;
     assert!(matches!(outcome, Outcome::Deployed(_)));
+
+    let docs = br#"{"ref":"refs/heads/main","after":"0123456789abcdef","commits":[{"added":[],"modified":["docs/a.md"],"removed":[]}]}"#;
+    let rules = DeploySettings {
+        watch_paths: vec!["src".to_owned()],
+        ..DeploySettings::default()
+    };
+    let deployments = deployment_service(&store);
+    deployments.replace_settings(actor, app, rules).await?;
+    let outcome = webhooks
+        .receive(app, github(&signature(&secret, docs), docs))
+        .await?;
+    assert_eq!(outcome, Outcome::Ignored("ignored_paths"));
+    let history = deployments.list(&owner, app).await?;
+    assert_eq!(
+        history[0].error_code.as_deref(),
+        Some("DEPLOYMENT_SKIPPED_PATHS")
+    );
+    assert_eq!(history[1].status, DeploymentStatus::Queued);
+
+    let source = br#"{"ref":"refs/heads/main","after":"fedcba9876543210","commits":[{"added":["src/a"],"modified":[],"removed":[]}]}"#;
+    let signed = signature(&secret, source);
+    let outcome = webhooks.receive(app, github(&signed, source)).await?;
+    assert!(matches!(outcome, Outcome::Deployed(_)));
+    let outcome = webhooks.receive(app, github(&signed, source)).await?;
+    assert_eq!(outcome, Outcome::Ignored("ignored_duplicate"));
+    let history = deployments.list(&owner, app).await?;
+    assert_eq!(
+        history[2].error_code.as_deref(),
+        Some("DEPLOYMENT_SUPERSEDED")
+    );
 
     let other = br#"{"ref":"refs/heads/feature","after":"abc123"}"#;
     let outcome = webhooks

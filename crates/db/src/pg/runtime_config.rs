@@ -3,10 +3,11 @@ use ferrodock_core::{AppError, AppResult, Id};
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
-use super::workload;
 use super::{PgStore, db_error};
+use super::{application_files, workload};
 use crate::runtime_config::{
-    MountRecord, PortRecord, RuntimeConfigRecord, RuntimeConfigRepo, WorkloadRecord,
+    FileRecord, MountRecord, NewFile, PortRecord, RuntimeConfigRecord, RuntimeConfigRepo,
+    WorkloadRecord,
 };
 
 struct PortRow {
@@ -130,6 +131,18 @@ impl RuntimeConfigRepo for PgStore {
         insert_mounts(&mut tx, id, config.mounts).await?;
         insert_ports(&mut tx, id, config.ports).await?;
         tx.commit().await.map_err(db_error)
+    }
+
+    async fn files(&self, application_id: Id) -> AppResult<Vec<FileRecord>> {
+        application_files::list(&self.pool, application_id).await
+    }
+
+    async fn save_file(&self, application_id: Id, file: NewFile) -> AppResult<()> {
+        application_files::save(&self.pool, application_id, file).await
+    }
+
+    async fn delete_file(&self, application_id: Id, path: &str) -> AppResult<bool> {
+        application_files::delete(&self.pool, application_id, path).await
     }
 
     async fn workload(&self, application_id: Id) -> AppResult<WorkloadRecord> {

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO application_files (application_id, path, content_enc, size_bytes)\n         VALUES ($1, $2, $3, $4)\n         ON CONFLICT (application_id, path) DO UPDATE\n         SET content_enc = $3, size_bytes = $4, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8edad111adb4355935b755a89377c2968495b1234c19604c629b0302d91259b2"
+}

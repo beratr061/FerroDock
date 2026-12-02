@@ -114,6 +114,7 @@ impl JobRunner {
         self.tasks.spawn(async move {
             let outcome = runner.execute(&job, cancel).await;
             if runner.interrupt.is_cancelled()
+                && outcome == JobOutcome::Cancelled
                 && let Err(error) = runner.repo.release(job.id).await
             {
                 tracing::error!(code = error.code(), job = %job.id, "job release failed");
@@ -139,8 +140,10 @@ impl JobRunner {
         let outcome = tokio::select! {
             result = &mut work => outcome_of(result, &cancel),
             () = cancel.cancelled() => {
-                let _ = tokio::time::timeout(self.config.cancel_grace, &mut work).await;
-                JobOutcome::Cancelled
+                match tokio::time::timeout(self.config.cancel_grace, &mut work).await {
+                    Ok(Ok(())) => JobOutcome::Succeeded,
+                    _ => JobOutcome::Cancelled,
+                }
             }
         };
         watcher.abort();

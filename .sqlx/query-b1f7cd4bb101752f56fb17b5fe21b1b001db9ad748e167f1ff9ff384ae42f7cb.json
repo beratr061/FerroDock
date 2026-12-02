@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM deployments d JOIN jobs j ON j.id = d.job_id\n                 WHERE d.application_id = $1 AND d.kind = 'deploy' AND d.commit_sha = $2\n                   AND j.status IN ('queued', 'running') AND NOT j.cancel_requested) AS \"active!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "active!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b1f7cd4bb101752f56fb17b5fe21b1b001db9ad748e167f1ff9ff384ae42f7cb"
+}

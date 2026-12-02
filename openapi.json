@@ -373,7 +373,7 @@
         "tags": [
           "applications"
         ],
-        "description": "Lists the containers currently running for an application",
+        "description": "Lists the containers of an application with their restart count; crash_looping is true when a container keeps exiting",
         "operationId": "application_containers",
         "parameters": [
           {
@@ -477,6 +477,110 @@
         }
       }
     },
+    "/api/v1/applications/{id}/deploy-settings": {
+      "get": {
+        "tags": [
+          "deployments"
+        ],
+        "description": "Reads the watch paths, deploy commands and drain time of an application",
+        "operationId": "get_deploy_settings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploySettingsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "deployments"
+        ],
+        "description": "Replaces the deploy rules. Pushes deploy only when a changed file matches watch_paths (globs, ! excludes, the last match wins). The pre-deploy command runs in a one-off container of the new image and stops the deployment when it fails; the post-deploy command runs in the live container and never does",
+        "operationId": "replace_deploy_settings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeploySettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploySettingsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/applications/{id}/deployments": {
       "get": {
         "tags": [
@@ -526,7 +630,7 @@
         "tags": [
           "deployments"
         ],
-        "description": "Queues a deployment of the application's current source; requires the developer role",
+        "description": "Queues a deployment of the application's current source and replaces one that is still waiting. An unchanged commit reuses its image unless rebuild is true; requires the developer role",
         "operationId": "create_deployment",
         "parameters": [
           {
@@ -540,6 +644,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/DeployRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "Accepted",
@@ -871,6 +991,229 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DnsCheckDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/files": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Lists the files written into the container before it starts; contents are read separately",
+        "operationId": "list_files",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationFileDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Creates or replaces one text file at an absolute container path. Contents are stored encrypted and applied on the next deployment",
+        "operationId": "save_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationFileDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Removes a file from the next deployment",
+        "operationId": "delete_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/files/read": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Returns the contents of one file; every read is written to the audit log",
+        "operationId": "read_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileContentDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             }
@@ -4599,6 +4942,214 @@
         }
       }
     },
+    "/api/v1/shared-variables": {
+      "get": {
+        "tags": [
+          "variables"
+        ],
+        "description": "Lists variables shared by the organization, a project or an environment; applications use them as ${{scope.KEY}}. Secret values are omitted",
+        "operationId": "list_shared_variables",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "organization",
+                "project",
+                "environment"
+              ]
+            }
+          },
+          {
+            "name": "owner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VariableDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "variables"
+        ],
+        "description": "Replaces the shared variables of one scope; send a null value to keep an existing secret. Applies to each application on its next deployment",
+        "operationId": "replace_shared_variables",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "organization",
+                "project",
+                "environment"
+              ]
+            }
+          },
+          {
+            "name": "owner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceVariablesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VariableDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shared-variables/{key}/reveal": {
+      "post": {
+        "tags": [
+          "variables"
+        ],
+        "description": "Returns one shared secret; every reveal is written to the audit log",
+        "operationId": "reveal_shared_variable",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Variable name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "organization",
+                "project",
+                "environment"
+              ]
+            }
+          },
+          {
+            "name": "owner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealedVariableDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/system/backups": {
       "get": {
         "tags": [
@@ -5203,6 +5754,27 @@
           }
         }
       },
+      "ApplicationFileDto": {
+        "type": "object",
+        "required": [
+          "path",
+          "size_bytes",
+          "updated_at"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "AuditEntryDto": {
         "type": "object",
         "required": [
@@ -5600,6 +6172,58 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "ContainerOptionsDto": {
+        "type": "object",
+        "properties": {
+          "cap_add": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "cap_drop": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "extra_hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "gpus": {
+            "type": "boolean",
+            "default": false
+          },
+          "nofile_limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "default": null,
+            "minimum": 0
+          },
+          "run_init": {
+            "type": "boolean",
+            "default": true
+          },
+          "shm_size_mb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "default": null,
+            "minimum": 0
           }
         }
       },
@@ -6069,6 +6693,46 @@
           "failed"
         ]
       },
+      "DeployRequest": {
+        "type": "object",
+        "properties": {
+          "rebuild": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DeploySettingsDto": {
+        "type": "object",
+        "required": [
+          "watch_paths",
+          "drain_seconds"
+        ],
+        "properties": {
+          "drain_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "post_deploy_command": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pre_deploy_command": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "watch_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "DeploymentDto": {
         "type": "object",
         "required": [
@@ -6378,6 +7042,17 @@
         "properties": {
           "error": {
             "$ref": "#/components/schemas/ErrorBody"
+          }
+        }
+      },
+      "FileContentDto": {
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
           }
         }
       },
@@ -6787,6 +7462,21 @@
           "secret_access_key": {
             "type": "string",
             "format": "password"
+          }
+        }
+      },
+      "SaveFileRequest": {
+        "type": "object",
+        "required": [
+          "path",
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
           }
         }
       },
@@ -7300,11 +7990,15 @@
         "required": [
           "key",
           "secret",
+          "scope",
           "updated_at"
         ],
         "properties": {
           "key": {
             "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/VariableScopeDto"
           },
           "secret": {
             "type": "boolean"
@@ -7331,6 +8025,9 @@
           "key": {
             "type": "string"
           },
+          "scope": {
+            "$ref": "#/components/schemas/VariableScopeDto"
+          },
           "secret": {
             "type": "boolean"
           },
@@ -7341,6 +8038,14 @@
             ]
           }
         }
+      },
+      "VariableScopeDto": {
+        "type": "string",
+        "enum": [
+          "runtime",
+          "build",
+          "all"
+        ]
       },
       "WebhookDeliveryDto": {
         "type": "object",
@@ -7396,9 +8101,14 @@
         "required": [
           "id",
           "name",
-          "running"
+          "running",
+          "restarts",
+          "crash_looping"
         ],
         "properties": {
+          "crash_looping": {
+            "type": "boolean"
+          },
           "deployment_id": {
             "type": [
               "string",
@@ -7408,8 +8118,19 @@
           "id": {
             "type": "string"
           },
+          "last_exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
           "name": {
             "type": "string"
+          },
+          "restarts": {
+            "type": "integer",
+            "format": "int64"
           },
           "running": {
             "type": "boolean"
@@ -7447,6 +8168,9 @@
             ],
             "format": "int32",
             "minimum": 0
+          },
+          "options": {
+            "$ref": "#/components/schemas/ContainerOptionsDto"
           },
           "stop_grace_seconds": {
             "type": "integer",

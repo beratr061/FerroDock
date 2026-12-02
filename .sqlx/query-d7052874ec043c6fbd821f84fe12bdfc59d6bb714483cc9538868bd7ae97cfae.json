@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT watch_paths, pre_deploy_command, post_deploy_command, drain_seconds\n         FROM application_deploy_settings WHERE application_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "watch_paths",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "watch_paths"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "pre_deploy_command",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "pre_deploy_command"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "post_deploy_command",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "post_deploy_command"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "drain_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "drain_seconds"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "d7052874ec043c6fbd821f84fe12bdfc59d6bb714483cc9538868bd7ae97cfae"
+}

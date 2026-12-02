@@ -11,7 +11,7 @@ use time::OffsetDateTime;
 use super::delivery::{Delivery, Event, Push};
 use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
-use crate::deployments::DeploymentService;
+use crate::deployments::{DeploymentService, PushResult, PushTrigger};
 
 #[derive(Debug, Clone)]
 pub struct Webhook {
@@ -154,13 +154,18 @@ impl WebhookService {
         if target.git_branch.as_deref() != Some(name.as_str()) {
             return Ok(Outcome::Ignored("ignored_branch"));
         }
-        let metadata =
-            json!({ "application_id": target.application_id, "branch": name, "commit": commit });
-        let record = self
-            .deployments
-            .deploy_from_webhook(target.organization_id, target.application_id, metadata)
-            .await?;
-        Ok(Outcome::Deployed(record.id))
+        let push = PushTrigger {
+            organization_id: target.organization_id,
+            application_id: target.application_id,
+            branch: &name,
+            commit: &commit,
+            changed_files: delivery.changed_files(),
+        };
+        Ok(match self.deployments.deploy_from_push(push).await? {
+            PushResult::Deployed(id) => Outcome::Deployed(id),
+            PushResult::AlreadyActive => Outcome::Ignored("ignored_duplicate"),
+            PushResult::PathsUnchanged => Outcome::Ignored("ignored_paths"),
+        })
     }
 
     async fn git_application(&self, principal: &Principal, id: Id) -> AppResult<()> {

@@ -111,3 +111,33 @@ fn bitbucket_pushes_are_read() {
     };
     assert_eq!(named.event(), Event::Push);
 }
+
+#[test]
+fn changed_files_are_read_only_when_complete() {
+    let files = |body: &str| {
+        Delivery {
+            body: body.as_bytes(),
+            ..Delivery::default()
+        }
+        .changed_files()
+    };
+    let commits = r#""commits":[{"added":["a"],"modified":["b/c"],"removed":[]},{"added":[],"modified":[],"removed":["d"]}]"#;
+    let expected = Some(vec!["a".to_owned(), "b/c".to_owned(), "d".to_owned()]);
+    assert_eq!(files(&format!("{{{commits}}}")), expected);
+    assert_eq!(
+        files(&format!(r#"{{"total_commits_count":2,{commits}}}"#)),
+        expected
+    );
+    assert_eq!(
+        files(&format!(r#"{{"total_commits_count":21,{commits}}}"#)),
+        None
+    );
+    assert_eq!(files(&format!(r#"{{"forced":true,{commits}}}"#)), None);
+    assert_eq!(
+        files(&format!(r#"{{"before":"0000000000",{commits}}}"#)),
+        None
+    );
+    assert_eq!(files(r#"{"commits":[]}"#), None);
+    assert_eq!(files(r#"{"commits":[{"id":"x"}]}"#), None);
+    assert_eq!(files(r#"{"push":{"changes":[]}}"#), None);
+}

@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use uuid::Uuid;
 
 use super::actor;
-use crate::dto::{DeploymentDto, DeploymentLogDto, DeploymentLogQuery};
+use crate::dto::{DeployRequest, DeploymentDto, DeploymentLogDto, DeploymentLogQuery};
 use crate::error::{ApiResult, ErrorEnvelope};
 use crate::extract::{Auth, ClientMeta};
 use crate::state::AppState;
@@ -30,8 +30,9 @@ pub async fn list_deployments(
     post,
     path = "/api/v1/applications/{id}/deployments",
     tag = "deployments",
-    description = "Queues a deployment of the application's current source; requires the developer role",
+    description = "Queues a deployment of the application's current source and replaces one that is still waiting. An unchanged commit reuses its image unless rebuild is true; requires the developer role",
     params(("id" = Uuid, Path, description = "Application id")),
+    request_body = Option<DeployRequest>,
     responses(
         (status = 202, body = DeploymentDto),
         (status = 403, body = ErrorEnvelope),
@@ -43,10 +44,12 @@ pub async fn create_deployment(
     Auth(principal): Auth,
     client: ClientMeta,
     Path(id): Path<Uuid>,
+    request: Option<Json<DeployRequest>>,
 ) -> ApiResult<(StatusCode, Json<DeploymentDto>)> {
+    let rebuild = request.is_some_and(|Json(request)| request.rebuild);
     let deployment = state
         .deployments
-        .deploy(actor(&principal, &client), id.into())
+        .deploy(actor(&principal, &client), id.into(), rebuild)
         .await?;
     Ok((StatusCode::ACCEPTED, Json(deployment.into())))
 }

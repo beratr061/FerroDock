@@ -6,7 +6,7 @@ use ferrodock_core::{AppResult, Id};
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{Principal, Role};
-use ferrodock_domain::variables::{VariableInput, VariableService};
+use ferrodock_domain::variables::{VariableInput, VariableScope, VariableService};
 use sqlx::PgPool;
 
 fn input(key: &str, value: Option<&str>, secret: bool) -> VariableInput {
@@ -14,6 +14,7 @@ fn input(key: &str, value: Option<&str>, secret: bool) -> VariableInput {
         key: key.to_owned(),
         value: value.map(str::to_owned),
         secret,
+        scope: VariableScope::Runtime,
     }
 }
 

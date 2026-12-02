@@ -1,38 +1,38 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT key, value_enc, secret, updated_at FROM application_variables\n             WHERE application_id = $1 ORDER BY key",
+  "query": "SELECT path, content_enc, size_bytes, updated_at FROM application_files\n         WHERE application_id = $1 ORDER BY path",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "key",
+        "name": "path",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "application_variables",
-            "name": "key"
+            "table": "application_files",
+            "name": "path"
           }
         }
       },
       {
         "ordinal": 1,
-        "name": "value_enc",
+        "name": "content_enc",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "application_variables",
-            "name": "value_enc"
+            "table": "application_files",
+            "name": "content_enc"
           }
         }
       },
       {
         "ordinal": 2,
-        "name": "secret",
-        "type_info": "Bool",
+        "name": "size_bytes",
+        "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "application_variables",
-            "name": "secret"
+            "table": "application_files",
+            "name": "size_bytes"
           }
         }
       },
@@ -42,7 +42,7 @@
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
-            "table": "application_variables",
+            "table": "application_files",
             "name": "updated_at"
           }
         }
@@ -60,5 +60,5 @@
       false
     ]
   },
-  "hash": "e8031c400ec6dbaa5c61625870616d09e7b977e406bbf196beedc5213b68c5d5"
+  "hash": "4f4bc6cd6e4601548a498ef00234478df7283b31fbf71abb770d7e2cf647aa92"
 }

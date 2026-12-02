@@ -5,6 +5,7 @@ mod auth;
 mod backups;
 mod compose_trust;
 mod databases;
+mod delivery;
 mod deployments;
 mod docker;
 mod domains;
@@ -47,6 +48,7 @@ pub(crate) use backups::{
 };
 pub(crate) use compose_trust::__path_set_compose_trust;
 pub(crate) use databases::DatabaseApi;
+pub(crate) use delivery::DeliveryApi;
 pub(crate) use deployments::{
     __path_cancel_deployment, __path_create_deployment, __path_deployment_log,
     __path_get_deployment, __path_list_deployments, __path_rollback_deployment,
@@ -242,6 +244,7 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .merge(docker::docker_routes())
         .merge(webhooks::webhook_routes(trust_forwarded))
         .merge(databases::database_routes())
+        .merge(delivery::delivery_routes())
         .merge(git_credentials::git_credential_routes())
         .merge(scheduled_backups::scheduled_backup_routes())
 }

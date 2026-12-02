@@ -1,6 +1,9 @@
 mod artifact;
 mod cleanup;
+mod commands;
 mod context;
+mod environment;
+mod image_build;
 mod release;
 mod storage;
 mod traffic;
@@ -11,6 +14,7 @@ use async_trait::async_trait;
 use ferrodock_core::{AppError, AppResult, Id};
 
 use ferrodock_db::jobs::JobRecord;
+use ferrodock_domain::variables::effective_variables;
 use ferrodock_infra::deploy_log::DeployLog;
 use ferrodock_infra::realtime::LogSignal;
 use tokio_util::sync::CancellationToken;
@@ -34,6 +38,11 @@ fn deployment_id(job: &JobRecord) -> AppResult<Id> {
         .and_then(|value| Uuid::parse_str(value).ok())
         .map(Id::from)
         .ok_or_else(|| AppError::validation("JOB_PAYLOAD_INVALID"))
+}
+
+fn wants_rebuild(job: &JobRecord) -> bool {
+    let flag = job.payload.get("rebuild");
+    flag.and_then(serde_json::Value::as_bool) == Some(true)
 }
 
 impl DeployHandler {
@@ -62,13 +71,20 @@ impl DeployHandler {
             .ok_or_else(|| AppError::not_found("APPLICATION_NOT_FOUND"))?;
         ctx.announce(Some(organization_id), application.id, deployment.id);
         let names = Names::new(application.id, deployment.id, &application.slug);
-        let variables = ctx.variables(application.id).await?;
+        let variables = effective_variables(
+            ctx.variables.as_ref(),
+            &ctx.secrets,
+            organization_id,
+            &application,
+        )
+        .await?;
         let run = Job {
             ctx,
             application: &application,
             deployment: &deployment,
             names: &names,
             variables: &variables,
+            rebuild: wants_rebuild(job),
             log,
             cancel,
         };

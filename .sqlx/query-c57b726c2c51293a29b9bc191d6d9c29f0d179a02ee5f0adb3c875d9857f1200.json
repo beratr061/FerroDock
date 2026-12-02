@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE jobs j SET status = 'cancelled', error_code = $2, finished_at = now()\n         FROM deployments d\n         WHERE d.job_id = j.id AND d.application_id = $1 AND d.kind = 'deploy'\n           AND j.status = 'queued'\n         RETURNING COALESCE((j.payload ->> 'rebuild')::boolean, false) AS \"rebuild!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "rebuild!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c57b726c2c51293a29b9bc191d6d9c29f0d179a02ee5f0adb3c875d9857f1200"
+}

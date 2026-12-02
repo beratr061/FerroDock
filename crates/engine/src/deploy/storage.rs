@@ -3,7 +3,8 @@ use std::time::Duration;
 use ferrodock_core::AppResult;
 use ferrodock_db::runtime_config::{HealthCheckRecord, MountRecord, WorkloadRecord};
 use ferrodock_infra::docker::{
-    APPLICATION_LABEL, HealthProbe, MountSource, WorkloadHealth, WorkloadMount, WorkloadPort,
+    APPLICATION_LABEL, HealthProbe, MountSource, WorkloadFile, WorkloadHealth, WorkloadMount,
+    WorkloadOptions, WorkloadPort,
 };
 
 use super::artifact::Job;
@@ -13,6 +14,7 @@ pub struct Storage {
     pub mounts: Vec<WorkloadMount>,
     pub ports: Vec<WorkloadPort>,
     pub workload: WorkloadRecord,
+    pub files: Vec<WorkloadFile>,
 }
 
 fn seconds(value: u16) -> Duration {
@@ -39,6 +41,19 @@ fn health(check: &HealthCheckRecord) -> WorkloadHealth {
 impl Storage {
     pub fn health(&self) -> Option<WorkloadHealth> {
         self.workload.health.as_ref().map(health)
+    }
+
+    pub fn options(&self) -> WorkloadOptions {
+        let options = &self.workload.options;
+        WorkloadOptions {
+            run_init: options.run_init,
+            gpus: options.gpus,
+            shm_size_bytes: options.shm_size_mb.map(|mb| i64::from(mb) * 1024 * 1024),
+            nofile_limit: options.nofile_limit.map(i64::from),
+            extra_hosts: options.extra_hosts.clone(),
+            cap_add: options.cap_add.clone(),
+            cap_drop: options.cap_drop.clone(),
+        }
     }
 }
 
@@ -71,7 +86,21 @@ impl Job<'_> {
             mounts,
             ports,
             workload,
+            files: self.files().await?,
         })
+    }
+
+    async fn files(&self) -> AppResult<Vec<WorkloadFile>> {
+        let records = self.ctx.runtime_configs.files(self.application.id).await?;
+        records
+            .into_iter()
+            .map(|file| {
+                Ok(WorkloadFile {
+                    content: self.ctx.secrets.decrypt(&file.content_enc)?.to_vec(),
+                    path: file.path,
+                })
+            })
+            .collect()
     }
 
     async fn prepare_mount(&self, record: MountRecord) -> AppResult<WorkloadMount> {

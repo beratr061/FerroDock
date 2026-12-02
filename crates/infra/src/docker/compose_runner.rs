@@ -29,7 +29,7 @@ pub struct ComposeRun<'a> {
 }
 
 #[derive(Default)]
-struct Captured {
+pub(super) struct Captured {
     stdout: Vec<u8>,
     stderr: Vec<u8>,
 }
@@ -110,7 +110,7 @@ impl DockerEngine {
         Ok(created.id)
     }
 
-    async fn follow_compose(
+    pub(super) async fn follow_output(
         &self,
         id: &str,
         log: Option<&DeployLog>,
@@ -150,7 +150,7 @@ impl DockerEngine {
         }
     }
 
-    async fn exit_code(&self, id: &str) -> i64 {
+    pub(super) async fn exit_code(&self, id: &str) -> i64 {
         let mut waits = self.client.wait_container(id, None::<WaitContainerOptions>);
         match waits.next().await {
             Some(Ok(response)) => response.status_code,
@@ -167,7 +167,7 @@ impl DockerEngine {
         code: &'static str,
     ) -> AppResult<Vec<u8>> {
         let id = self.start_compose(run).await?;
-        let followed = self.follow_compose(&id, log, cancel).await;
+        let followed = self.follow_output(&id, log, cancel).await;
         let exit_code = self.exit_code(&id).await;
         let remove = RemoveContainerOptionsBuilder::new().force(true).build();
         let _ = self.client.remove_container(&id, Some(remove)).await;

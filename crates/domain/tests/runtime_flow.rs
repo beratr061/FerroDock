@@ -39,8 +39,11 @@ async fn runtime_config_is_saved_and_host_ports_stay_unique(pool: PgPool) -> App
     };
     let web = common::application_in(&store, actor, "Shop").await?;
     let api = common::application_in(&store, actor, "Billing").await?;
-    let configs =
-        RuntimeConfigService::new((store.clone(), store.clone()), AuditLog::new(store.clone()));
+    let configs = RuntimeConfigService::new(
+        (store.clone(), store.clone()),
+        common::secrets()?,
+        AuditLog::new(store.clone()),
+    );
 
     let input = RuntimeConfigInput {
         mounts: vec![mount(MountKind::Volume, "data", "/var/lib/data/")],

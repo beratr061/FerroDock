@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE application_workload SET run_init = $2, gpus = $3, shm_size_mb = $4,\n         nofile_limit = $5, extra_hosts = $6, cap_add = $7, cap_drop = $8\n         WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Bool",
+        "Int4",
+        "Int4",
+        "TextArray",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f794c8db61c1746bdda4507ab5af42d7f6f6011f9933bb022992eecea6530207"
+}

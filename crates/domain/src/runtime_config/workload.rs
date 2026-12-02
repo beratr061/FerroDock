@@ -2,7 +2,9 @@ use std::ops::RangeInclusive;
 
 use ferrodock_core::{AppError, AppResult};
 use ferrodock_db::databases::ResourceLimits;
-use ferrodock_db::runtime_config::{HealthCheckRecord, WorkloadRecord};
+use ferrodock_db::runtime_config::{ContainerOptions, HealthCheckRecord, WorkloadRecord};
+
+use super::options::validate_options;
 
 use crate::resources::{LimitCodes, checked_limits};
 
@@ -37,6 +39,7 @@ pub struct WorkloadInput {
     pub limits: ResourceLimits,
     pub stop_grace_seconds: u16,
     pub health: Option<HealthCheckInput>,
+    pub options: ContainerOptions,
 }
 
 fn within(value: u16, range: &RangeInclusive<u16>, field: &'static str) -> AppResult<u16> {
@@ -111,6 +114,7 @@ pub fn validate_workload(input: &WorkloadInput) -> AppResult<WorkloadRecord> {
         limits: checked_limits(input.limits, codes)?,
         stop_grace_seconds: within(input.stop_grace_seconds, &STOP_GRACE, "stop_grace")?,
         health: input.health.as_ref().map(health).transpose()?,
+        options: validate_options(&input.options)?,
     })
 }
 
@@ -134,6 +138,7 @@ mod tests {
                 retries: 3,
                 start_period_seconds: 0,
             }),
+            options: ContainerOptions::default(),
         }
     }
 
