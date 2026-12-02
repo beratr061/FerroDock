@@ -1,3 +1,4 @@
+mod builds;
 mod files;
 mod settings;
 mod shared_variables;
@@ -6,20 +7,23 @@ use axum::Router;
 use axum::routing::{get, post};
 use utoipa::OpenApi;
 
+use self::builds::{__path_detect_build, __path_preview_compose};
 use self::files::{__path_delete_file, __path_list_files, __path_read_file, __path_save_file};
 use self::settings::{__path_get_deploy_settings, __path_replace_deploy_settings};
 use self::shared_variables::{
     __path_list_shared_variables, __path_replace_shared_variables, __path_reveal_shared_variable,
 };
 use crate::dto::{
-    ApplicationFileDto, ContainerOptionsDto, DeployRequest, DeploySettingsDto, FileContentDto,
-    SaveFileRequest, VariableScopeDto,
+    ApplicationFileDto, BuildSuggestionDto, ComposePreviewDto, ContainerOptionsDto, DeployRequest,
+    DeploySettingsDto, DetectBuildRequest, FileContentDto, SaveFileRequest, VariableScopeDto,
 };
 use crate::state::AppState;
 
 #[derive(OpenApi)]
 #[openapi(
     paths(
+        detect_build,
+        preview_compose,
         get_deploy_settings,
         replace_deploy_settings,
         list_files,
@@ -32,6 +36,9 @@ use crate::state::AppState;
     ),
     components(schemas(
         ApplicationFileDto,
+        BuildSuggestionDto,
+        ComposePreviewDto,
+        DetectBuildRequest,
         ContainerOptionsDto,
         DeployRequest,
         DeploySettingsDto,
@@ -44,6 +51,11 @@ pub(crate) struct DeliveryApi;
 
 pub(crate) fn delivery_routes() -> Router<AppState> {
     Router::new()
+        .route("/applications/detect-build", post(builds::detect_build))
+        .route(
+            "/applications/{id}/compose-preview",
+            get(builds::preview_compose),
+        )
         .route(
             "/applications/{id}/deploy-settings",
             get(settings::get_deploy_settings).put(settings::replace_deploy_settings),

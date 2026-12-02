@@ -1,18 +1,13 @@
 use ferrodock_domain::applications::{
-    Application, ApplicationUpdate, BuildKind, GitSourceInput, NewApplicationInput, Source,
-    SourceInput, Strategy,
+    Application, ApplicationUpdate, GitSourceInput, NewApplicationInput, Source, SourceInput,
+    Strategy,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum BuildKindDto {
-    Dockerfile,
-    Compose,
-}
+use super::build::{BuildKindDto, BuildOptionsDto};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -30,6 +25,8 @@ pub enum SourceRequest {
         build_kind: BuildKindDto,
         build_path: Option<String>,
         build_context: Option<String>,
+        #[serde(default)]
+        options: BuildOptionsDto,
     },
     Image {
         image: String,
@@ -45,6 +42,7 @@ pub enum SourceDto {
         build_kind: BuildKindDto,
         build_path: String,
         build_context: String,
+        options: BuildOptionsDto,
     },
     Image {
         image: String,
@@ -92,24 +90,6 @@ pub struct UpdateApplicationRequest {
     pub strategy: Option<StrategyDto>,
 }
 
-impl From<BuildKind> for BuildKindDto {
-    fn from(kind: BuildKind) -> Self {
-        match kind {
-            BuildKind::Dockerfile => Self::Dockerfile,
-            BuildKind::Compose => Self::Compose,
-        }
-    }
-}
-
-impl From<BuildKindDto> for BuildKind {
-    fn from(kind: BuildKindDto) -> Self {
-        match kind {
-            BuildKindDto::Dockerfile => Self::Dockerfile,
-            BuildKindDto::Compose => Self::Compose,
-        }
-    }
-}
-
 impl From<Strategy> for StrategyDto {
     fn from(strategy: Strategy) -> Self {
         match strategy {
@@ -138,12 +118,14 @@ impl From<SourceRequest> for SourceInput {
                 build_kind,
                 build_path,
                 build_context,
+                options,
             } => Self::Git(GitSourceInput {
                 url,
                 branch,
                 build_kind: build_kind.into(),
                 build_path,
                 build_context,
+                options: options.into(),
             }),
         }
     }
@@ -159,6 +141,7 @@ impl From<Source> for SourceDto {
                 build_kind: git.build_kind.into(),
                 build_path: git.build_path,
                 build_context: git.build_context,
+                options: git.options.into(),
             },
         }
     }

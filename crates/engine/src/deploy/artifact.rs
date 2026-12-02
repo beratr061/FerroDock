@@ -1,10 +1,11 @@
 use ferrodock_core::{AppError, AppResult};
 use ferrodock_db::applications::{ApplicationRecord, GitSourceRecord, SourceRecord};
 use ferrodock_db::deployments::{DeploymentArtifact, DeploymentKind, DeploymentRecord};
+use ferrodock_domain::applications::GitSecrets;
 use ferrodock_domain::variables::EffectiveVariables;
 use ferrodock_infra::deploy_log::DeployLog;
-use ferrodock_infra::docker::{ComposeUp, compose_up};
-use ferrodock_infra::git::{CheckoutSpec, HttpsLogin, checkout, contained_path};
+use ferrodock_infra::docker::{ComposeUp, compose_directory, compose_up};
+use ferrodock_infra::git::{CheckoutSpec, checkout, contained_path};
 use tokio_util::sync::CancellationToken;
 
 use super::context::{DeployContext, Names};
@@ -79,43 +80,19 @@ impl Job<'_> {
         })
     }
 
-    fn private_key(&self) -> AppResult<Option<zeroize::Zeroizing<Vec<u8>>>> {
-        self.application
-            .deploy_key
-            .as_ref()
-            .map(|key| self.ctx.secrets.decrypt(&key.private_enc))
-            .transpose()
-    }
-
-    async fn https_login(&self) -> AppResult<Option<(String, zeroize::Zeroizing<String>)>> {
-        let applications = &self.ctx.applications;
-        let Some(credential) = applications.git_credential(self.application.id).await? else {
-            return Ok(None);
-        };
-        let token = self.ctx.secrets.decrypt(&credential.token_enc)?;
-        let token = String::from_utf8(token.to_vec())
-            .map_err(|_| ferrodock_core::AppError::validation("SECRET_CORRUPTED"))?;
-        Ok(Some((credential.username, zeroize::Zeroizing::new(token))))
-    }
-
     pub async fn fetch(
         &self,
         git: &GitSourceRecord,
         destination: &std::path::Path,
     ) -> AppResult<String> {
-        let key = self.private_key()?;
+        let repo = self.ctx.applications.as_ref();
+        let secrets = GitSecrets::open(repo, &self.ctx.secrets, self.application).await?;
         let known_hosts = self.ctx.known_hosts();
-        let login = self.https_login().await?;
         let spec = CheckoutSpec {
-            url: &git.url,
+            access: secrets.access(&git.url, &known_hosts),
             branch: &git.branch,
             destination,
-            private_key: key.as_deref().map(Vec::as_slice),
-            https_login: login.as_ref().map(|(username, token)| HttpsLogin {
-                username,
-                token: token.as_str(),
-            }),
-            known_hosts: &known_hosts,
+            submodules: git.options.submodules,
         };
         let commit = checkout(spec, self.log, self.cancel).await?;
         self.log.line(&format!("Checked out {commit}")).await;
@@ -123,7 +100,7 @@ impl Job<'_> {
     }
 
     async fn compose(&self, git: &GitSourceRecord) -> AppResult<DeploymentArtifact> {
-        let directory = self.ctx.compose_dir(self.names);
+        let directory = compose_directory(&self.ctx.data_dir, self.application.id);
         let commit = self.fetch(git, &directory).await?;
         let project = self.names.compose_project();
         let compose = ComposeUp {
@@ -133,8 +110,8 @@ impl Job<'_> {
             directory: &directory,
             application_id: self.application.id,
             trusted: self.application.compose_trusted,
+            isolated: git.options.isolated,
         };
-        self.ctx.docker.ensure_network().await?;
         compose_up(&self.ctx.docker, compose, self.log, self.cancel).await?;
         Ok(DeploymentArtifact {
             image_ref: format!("compose:{project}"),

@@ -3,6 +3,8 @@ mod applications;
 mod audit;
 mod auth;
 mod backups;
+mod build;
+mod build_detection;
 mod container_options;
 mod databases;
 mod deploy_settings;
@@ -24,14 +26,16 @@ mod workloads;
 
 pub use api_keys::{ApiKeyDto, CreateApiKeyRequest, CreatedApiKeyResponse};
 pub use applications::{
-    ApplicationDto, BuildKindDto, ComposeTrustRequest, CreateApplicationRequest, SourceDto,
-    SourceRequest, StrategyDto, UpdateApplicationRequest,
+    ApplicationDto, ComposeTrustRequest, CreateApplicationRequest, SourceDto, SourceRequest,
+    StrategyDto, UpdateApplicationRequest,
 };
 pub use audit::{AuditEntryDto, AuditListQuery, AuditPageDto};
 pub use auth::{
     HealthResponse, MeResponse, MembershipDto, RoleDto, SetupRequest, SetupStatus, SignInRequest,
 };
 pub use backups::{BackupDto, BackupRequestedDto, MasterKeyDto, MasterKeyRequest};
+pub use build::BuildKindDto;
+pub use build_detection::{BuildSuggestionDto, ComposePreviewDto, DetectBuildRequest};
 pub use container_options::ContainerOptionsDto;
 pub use databases::{
     CreateDatabaseRequest, DatabaseActionDto, DatabaseActionRequest, DatabaseCredentialsDto,

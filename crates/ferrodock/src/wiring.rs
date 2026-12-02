@@ -126,10 +126,11 @@ fn proxy_routes(config: &AppConfig) -> ProxyRoutes {
 }
 
 fn runtime(config: &AppConfig, deploy: &DeployContext) -> Runtime {
-    Runtime {
-        docker: deploy.docker.clone(),
-        proxy: proxy_routes(config),
-    }
+    Runtime::new(
+        deploy.docker.clone(),
+        proxy_routes(config),
+        config.data_dir.clone(),
+    )
 }
 
 pub(crate) fn panel_host(config: &AppConfig) -> Option<String> {

@@ -7,12 +7,37 @@ use super::naming::compose_service_alias;
 use super::workloads::APPLICATION_LABEL;
 
 pub const OVERRIDE_FILE: &str = ".ferrodock.override.yml";
+const DEFAULT_NETWORK: &str = "default";
 
 fn invalid(error: serde_json::Error) -> AppError {
     AppError::validation("COMPOSE_CONFIG_INVALID").with_source(error)
 }
 
-fn attached_networks(application_id: Id, name: &str, service: &Value) -> Map<String, Value> {
+#[derive(Clone, Copy)]
+pub struct Attachment<'a> {
+    pub application_id: Id,
+    pub isolated_network: Option<&'a str>,
+}
+
+impl<'a> Attachment<'a> {
+    fn key(self) -> &'static str {
+        if self.isolated_network.is_some() {
+            DEFAULT_NETWORK
+        } else {
+            WORKLOAD_NETWORK
+        }
+    }
+
+    fn network(self) -> &'a str {
+        self.isolated_network.unwrap_or(WORKLOAD_NETWORK)
+    }
+}
+
+fn attached_networks(
+    attachment: Attachment<'_>,
+    name: &str,
+    service: &Value,
+) -> Map<String, Value> {
     let mut networks: Map<String, Value> = service
         .get("networks")
         .and_then(Value::as_object)
@@ -24,38 +49,38 @@ fn attached_networks(application_id: Id, name: &str, service: &Value) -> Map<Str
         })
         .unwrap_or_default();
     if networks.is_empty() {
-        networks.insert("default".to_owned(), json!({}));
+        networks.insert(DEFAULT_NETWORK.to_owned(), json!({}));
     }
-    let alias = compose_service_alias(application_id, name);
-    networks.insert(WORKLOAD_NETWORK.to_owned(), json!({ "aliases": [alias] }));
+    let alias = compose_service_alias(attachment.application_id, name);
+    networks.insert(attachment.key().to_owned(), json!({ "aliases": [alias] }));
     networks
 }
 
-fn attachment(application_id: Id, name: &str, service: &Value) -> Value {
+fn attached(attachment: Attachment<'_>, name: &str, service: &Value) -> Value {
     json!({
         "labels": {
             MANAGED_LABEL: "true",
-            APPLICATION_LABEL: application_id.to_string(),
+            APPLICATION_LABEL: attachment.application_id.to_string(),
         },
-        "networks": attached_networks(application_id, name, service),
+        "networks": attached_networks(attachment, name, service),
     })
 }
 
-pub fn render_override(rendered_config: &str, application_id: Id) -> AppResult<String> {
+pub fn render_override(rendered_config: &str, attachment: Attachment<'_>) -> AppResult<String> {
     let config: Value = serde_json::from_str(rendered_config).map_err(invalid)?;
     let services = config
         .get("services")
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    let attached: Map<String, Value> = services
+    let services: Map<String, Value> = services
         .iter()
         .filter(|(_, service)| service.get("network_mode").is_none())
-        .map(|(name, service)| (name.clone(), attachment(application_id, name, service)))
+        .map(|(name, service)| (name.clone(), attached(attachment, name, service)))
         .collect();
     let document = json!({
-        "services": attached,
-        "networks": { WORKLOAD_NETWORK: { "external": true, "name": WORKLOAD_NETWORK } },
+        "services": services,
+        "networks": { attachment.key(): { "external": true, "name": attachment.network() } },
     });
     serde_json::to_string_pretty(&document).map_err(invalid)
 }
@@ -64,7 +89,14 @@ pub fn render_override(rendered_config: &str, application_id: Id) -> AppResult<S
 mod tests {
     use super::*;
 
-    fn rendered(id: Id) -> Value {
+    fn attachment(application_id: Id, isolated_network: Option<&str>) -> Attachment<'_> {
+        Attachment {
+            application_id,
+            isolated_network,
+        }
+    }
+
+    fn rendered(id: Id, isolated_network: Option<&str>) -> Value {
         let config = json!({
             "services": {
                 "web": { "image": "nginx", "networks": { "default": null } },
@@ -72,14 +104,15 @@ mod tests {
                 "sidecar": { "image": "busybox", "network_mode": "service:web" }
             }
         });
-        let output = render_override(&config.to_string(), id).unwrap_or_default();
+        let output = render_override(&config.to_string(), attachment(id, isolated_network))
+            .unwrap_or_default();
         serde_json::from_str(&output).unwrap_or_default()
     }
 
     #[test]
     fn joins_services_to_the_workload_network_with_stable_aliases() {
         let id = Id::new();
-        let document = rendered(id);
+        let document = rendered(id, None);
         let web = &document["services"]["web"];
         assert_eq!(web["labels"][APPLICATION_LABEL], id.to_string());
         assert!(web["networks"]["default"].is_object());
@@ -93,7 +126,19 @@ mod tests {
     }
 
     #[test]
+    fn isolated_stacks_never_touch_the_shared_network() {
+        let id = Id::new();
+        let document = rendered(id, Some("fd-a-isolated"));
+        let alias = compose_service_alias(id, "web");
+        let web = &document["services"]["web"]["networks"];
+        assert_eq!(web["default"]["aliases"][0], alias);
+        assert!(document["services"]["worker"]["networks"]["backend"].is_object());
+        assert_eq!(document["networks"]["default"]["name"], "fd-a-isolated");
+        assert!(!document.to_string().contains(WORKLOAD_NETWORK));
+    }
+
+    #[test]
     fn rejects_output_that_is_not_json() {
-        assert!(render_override("services: {}", Id::new()).is_err());
+        assert!(render_override("services: {}", attachment(Id::new(), None)).is_err());
     }
 }

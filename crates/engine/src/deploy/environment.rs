@@ -5,6 +5,9 @@ use ferrodock_db::domains::DomainRecord;
 
 use super::artifact::Job;
 
+const DEFAULT_PORT: u16 = 3000;
+const PORT_AWARE_BUILDERS: [&str; 2] = ["railpack", "nixpacks"];
+
 type Pairs = Vec<(String, String)>;
 
 fn public_url(domain: &DomainRecord) -> String {
@@ -30,6 +33,18 @@ fn panel_values(
         .collect()
 }
 
+fn assigned_port(source: &SourceRecord, domain: Option<&DomainRecord>) -> Option<(String, String)> {
+    let SourceRecord::Git(git) = source else {
+        return None;
+    };
+    PORT_AWARE_BUILDERS
+        .contains(&git.build_kind.as_str())
+        .then(|| {
+            let port = domain.map_or(DEFAULT_PORT, |domain| domain.container_port);
+            ("PORT".to_owned(), port.to_string())
+        })
+}
+
 fn merged(own: &Pairs, provided: &Pairs) -> Vec<String> {
     let extra = provided
         .iter()
@@ -51,7 +66,8 @@ impl Job<'_> {
             SourceRecord::Git(git) => Some(git.branch.as_str()),
             SourceRecord::Image(_) => None,
         };
-        let provided = panel_values(branch, artifact.commit_sha.as_deref(), domain);
+        let mut provided = panel_values(branch, artifact.commit_sha.as_deref(), domain);
+        provided.extend(assigned_port(&self.application.source, domain));
         Ok(merged(&self.variables.runtime, &provided))
     }
 }

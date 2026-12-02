@@ -31,7 +31,13 @@ function DomainList({ applicationId, compose, domains, adding }: DomainListProps
   );
 }
 
-export function DomainsPanel({ applicationId, compose }: { applicationId: string; compose: boolean }) {
+interface DomainsPanelProps {
+  applicationId: string;
+  compose: boolean;
+  defaultPort: string;
+}
+
+export function DomainsPanel({ applicationId, compose, defaultPort }: DomainsPanelProps) {
   const { t } = useTranslation("applications");
   const domains = useQuery(domainsQuery(applicationId));
   const [adding, setAdding] = useState(false);
@@ -59,6 +65,7 @@ export function DomainsPanel({ applicationId, compose }: { applicationId: string
           <AddDomainForm
             applicationId={applicationId}
             compose={compose}
+            defaultPort={defaultPort}
             suggestedHost={domains.data?.suggested_host ?? null}
             onDone={() => setAdding(false)}
           />

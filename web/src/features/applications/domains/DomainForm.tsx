@@ -18,6 +18,7 @@ interface Submission {
 interface DomainFormProps {
   compose: boolean;
   domain?: Domain;
+  defaultPort?: string;
   suggestedHost?: string | null;
   submission: Submission;
   onDone: () => void;
@@ -25,9 +26,11 @@ interface DomainFormProps {
 
 const PORT_PATTERN = /^\d{1,5}$/;
 
-export function DomainForm({ compose, domain, suggestedHost, submission, onDone }: DomainFormProps) {
+export function DomainForm({ compose, domain, defaultPort = EMPTY_DOMAIN_FORM.port, suggestedHost, submission, onDone }: DomainFormProps) {
   const { t } = useTranslation("applications");
-  const form = useForm<DomainFormValues>({ defaultValues: domain ? toForm(domain) : EMPTY_DOMAIN_FORM });
+  const form = useForm<DomainFormValues>({
+    defaultValues: domain ? toForm(domain) : { ...EMPTY_DOMAIN_FORM, port: defaultPort },
+  });
   const { register, handleSubmit, formState, control } = form;
   const required = t("validation.required", { ns: "auth" });
   const hasCredential = domain?.basic_auth_user != null;

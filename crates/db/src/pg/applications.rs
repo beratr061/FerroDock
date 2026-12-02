@@ -1,10 +1,12 @@
 use async_trait::async_trait;
 use ferrodock_core::{AppError, AppResult, Id};
+use sqlx::types::Json;
 
 use super::application_rows::{ApplicationRow, into_records, source_columns};
 use super::{PgStore, db_error, git_credentials};
 use crate::applications::{
-    ApplicationFields, ApplicationRecord, ApplicationRepo, GitCredentialRecord, NewApplication,
+    ApplicationFields, ApplicationRecord, ApplicationRepo, BuildOptions, GitCredentialRecord,
+    NewApplication,
 };
 
 #[async_trait]
@@ -33,8 +35,8 @@ impl ApplicationRepo for PgStore {
         sqlx::query!(
             "INSERT INTO applications (id, environment_id, name, slug, description, source_kind,
              git_url, git_branch, build_kind, build_path, build_context, image,
-             deploy_key_public, deploy_key_private_enc, strategy)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)",
+             deploy_key_public, deploy_key_private_enc, strategy, build_options)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)",
             application.id.as_uuid(),
             application.environment_id.as_uuid(),
             fields.name,
@@ -49,7 +51,8 @@ impl ApplicationRepo for PgStore {
             source.image,
             key.map(|key| key.public.as_str()),
             key.map(|key| key.private_enc.as_str()),
-            fields.strategy
+            fields.strategy,
+            source.build_options as _
         )
         .execute(&self.pool)
         .await
@@ -66,7 +69,8 @@ impl ApplicationRepo for PgStore {
             ApplicationRow,
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
-             a.image, a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
+             a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
+             a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
              a.active_container, a.compose_trusted, a.created_at, a.updated_at
              FROM applications a
              JOIN environments e ON e.id = a.environment_id
@@ -87,7 +91,8 @@ impl ApplicationRepo for PgStore {
             ApplicationRow,
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
-             a.image, a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
+             a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
+             a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
              a.active_container, a.compose_trusted, a.created_at, a.updated_at
              FROM applications a
              JOIN environments e ON e.id = a.environment_id
@@ -109,6 +114,7 @@ impl ApplicationRepo for PgStore {
             "UPDATE applications SET name = $2, description = $3, source_kind = $4, git_url = $5,
              git_branch = $6, build_kind = $7, build_path = $8, build_context = $9, image = $10,
              deploy_key_public = $11, deploy_key_private_enc = $12, strategy = $13,
+             build_options = $14,
              updated_at = now()
              WHERE id = $1",
             id.as_uuid(),
@@ -123,7 +129,8 @@ impl ApplicationRepo for PgStore {
             source.image,
             key.map(|key| key.public.as_str()),
             key.map(|key| key.private_enc.as_str()),
-            fields.strategy
+            fields.strategy,
+            source.build_options as _
         )
         .execute(&self.pool)
         .await
@@ -182,7 +189,8 @@ impl PgStore {
             ApplicationRow,
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
-             a.image, a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
+             a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
+             a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
              a.active_container, a.compose_trusted, a.created_at, a.updated_at
              FROM applications a JOIN environments e ON e.id = a.environment_id
              WHERE a.id = $1",

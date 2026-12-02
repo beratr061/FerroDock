@@ -1,4 +1,6 @@
 mod credentials;
+mod detection;
+mod git_access;
 mod keys;
 mod logs;
 mod model;
@@ -7,9 +9,11 @@ mod service;
 mod source;
 
 pub use credentials::{GitCredentialInput, GitCredentialStatus};
+pub use detection::{BuildSuggestion, DetectionInput};
+pub use git_access::GitSecrets;
 pub use model::{
-    Application, ApplicationUpdate, BuildKind, GitSource, GitSourceInput, NewApplicationInput,
-    Source, SourceInput, Strategy,
+    Application, ApplicationUpdate, BuildKind, BuildOptions, GitSource, GitSourceInput,
+    NewApplicationInput, Source, SourceInput, Strategy,
 };
 pub use runtime::Runtime;
 pub use service::ApplicationService;

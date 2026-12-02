@@ -1,3 +1,5 @@
+import type { UseFormReturn } from "react-hook-form";
+
 import type { Application, BuildKind, SourceRequest, Strategy } from "./api";
 
 export type SourceKind = "git" | "image";
@@ -8,9 +10,18 @@ export interface SourceFormValues {
   branch: string;
   buildKind: BuildKind;
   buildPath: string;
+  buildContext: string;
+  target: string;
+  submodules: boolean;
+  spa: boolean;
+  isolated: boolean;
   image: string;
   strategy: Strategy;
 }
+
+export type SourceForm = UseFormReturn<SourceFormValues & { name: string; description: string }>;
+
+export const DETECTING_BUILDERS: BuildKind[] = ["railpack", "nixpacks"];
 
 export const EMPTY_SOURCE: SourceFormValues = {
   kind: "git",
@@ -18,6 +29,11 @@ export const EMPTY_SOURCE: SourceFormValues = {
   branch: "main",
   buildKind: "dockerfile",
   buildPath: "",
+  buildContext: "",
+  target: "",
+  submodules: false,
+  spa: false,
+  isolated: false,
   image: "",
   strategy: "recreate",
 };
@@ -37,7 +53,13 @@ export function toSourceRequest(values: SourceFormValues): SourceRequest {
     branch: optional(values.branch),
     build_kind: values.buildKind,
     build_path: optional(values.buildPath),
-    build_context: null,
+    build_context: optional(values.buildContext),
+    options: {
+      target: optional(values.target),
+      submodules: values.submodules,
+      spa: values.spa,
+      isolated: values.isolated,
+    },
   };
 }
 
@@ -52,6 +74,11 @@ export function sourceValues(application: Application): SourceFormValues {
     branch: source.branch,
     buildKind: source.build_kind,
     buildPath: source.build_path,
+    buildContext: source.build_context === "." ? "" : source.build_context,
+    target: source.options.target ?? "",
+    submodules: source.options.submodules ?? false,
+    spa: source.options.spa ?? false,
+    isolated: source.options.isolated ?? false,
     strategy: application.strategy,
   };
 }
@@ -63,6 +90,11 @@ export function sourceSummary(application: Application): string {
 
 export function isCompose(application: Application): boolean {
   return application.source.kind === "git" && application.source.build_kind === "compose";
+}
+
+export function defaultPort(application: Application): string {
+  const source = application.source;
+  return source.kind === "git" && DETECTING_BUILDERS.includes(source.build_kind) ? "3000" : "80";
 }
 
 export function usesHttpsGit(application: Application): boolean {

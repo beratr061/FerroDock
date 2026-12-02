@@ -1,8 +1,11 @@
 use ferrodock_core::{AppError, AppResult, ErrorKind};
+use sqlx::types::Json;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::applications::{ApplicationRecord, DeployKeyRecord, GitSourceRecord, SourceRecord};
+use crate::applications::{
+    ApplicationRecord, BuildOptions, DeployKeyRecord, GitSourceRecord, SourceRecord,
+};
 
 pub(super) struct ApplicationRow {
     pub(super) id: Uuid,
@@ -17,6 +20,7 @@ pub(super) struct ApplicationRow {
     pub(super) build_kind: Option<String>,
     pub(super) build_path: Option<String>,
     pub(super) build_context: Option<String>,
+    pub(super) build_options: Json<BuildOptions>,
     pub(super) image: Option<String>,
     pub(super) deploy_key_public: Option<String>,
     pub(super) deploy_key_private_enc: Option<String>,
@@ -35,6 +39,7 @@ pub(super) struct SourceColumns<'a> {
     pub(super) build_kind: Option<&'a str>,
     pub(super) build_path: Option<&'a str>,
     pub(super) build_context: Option<&'a str>,
+    pub(super) build_options: Json<BuildOptions>,
     pub(super) image: Option<&'a str>,
 }
 
@@ -47,6 +52,7 @@ pub(super) fn source_columns(source: &SourceRecord) -> SourceColumns<'_> {
             build_kind: Some(&git.build_kind),
             build_path: Some(&git.build_path),
             build_context: Some(&git.build_context),
+            build_options: Json(git.options.clone()),
             image: None,
         },
         SourceRecord::Image(image) => SourceColumns {
@@ -68,6 +74,7 @@ fn git_source(row: &mut ApplicationRow) -> Option<SourceRecord> {
         build_kind: row.build_kind.take()?,
         build_path: row.build_path.take()?,
         build_context: row.build_context.take()?,
+        options: std::mem::take(&mut row.build_options.0),
     }))
 }
 

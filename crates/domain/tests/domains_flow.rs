@@ -59,10 +59,11 @@ async fn two_applications(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<(
     let project = ProjectService::new(store.clone(), audit.clone())
         .create(actor, project_input)
         .await?;
-    let runtime = Runtime {
-        docker: DockerEngine::connect_local()?,
-        proxy: ProxyRoutes::new(None),
-    };
+    let runtime = Runtime::new(
+        DockerEngine::connect_local()?,
+        ProxyRoutes::new(None),
+        std::env::temp_dir(),
+    );
     let service = ApplicationService::new(
         store.clone(),
         SecretBox::from_key(&[5u8; 32])?,

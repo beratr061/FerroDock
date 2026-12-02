@@ -187,7 +187,10 @@
     "CAPABILITY_NOT_ALLOWED": "The capability {{capability}} cannot be used here.",
     "EXTRA_HOST_INVALID": "{{entry}} is not a valid host entry. Write name:address.",
     "FILE_NOT_FOUND": "This file does not exist or was removed.",
-    "FILE_TOO_LARGE": "A file can be at most {{max}} bytes."
+    "FILE_TOO_LARGE": "A file can be at most {{max}} bytes.",
+    "BUILD_TARGET_INVALID": "The build stage name is not valid",
+    "COMPOSE_NOT_DEPLOYED": "Deploy this stack once to see its final document",
+    "GIT_SURVEY_TIMEOUT": "The repository took too long to answer"
   },
   "terminal": {
     "workspace": "Terminals",

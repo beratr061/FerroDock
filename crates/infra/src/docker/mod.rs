@@ -2,6 +2,7 @@ mod build;
 mod compose_override;
 mod compose_policy;
 mod compose_runner;
+mod compose_stack;
 mod containers;
 mod database;
 mod databases;
@@ -12,6 +13,7 @@ mod health;
 mod helper;
 mod image;
 mod images;
+mod isolation;
 mod logs;
 mod naming;
 mod port_probe;
@@ -29,9 +31,11 @@ use bollard::Docker;
 use ferrodock_core::{AppError, AppResult, ErrorKind};
 use serde::Serialize;
 
-pub use build::{ComposeUp, ImageBuild, build_image, compose_down, compose_service_up, compose_up};
+pub use build::{BuildOutput, ImageBuild, build_image, label_image, secret_variable};
+pub use compose_override::OVERRIDE_FILE;
 pub use compose_policy::audit_compose;
 pub use compose_runner::{COMPOSE_IMAGE, ComposeRun};
+pub use compose_stack::{ComposeUp, compose_down, compose_preview, compose_service_up, compose_up};
 pub use containers::{ContainerAction, ContainerInfo};
 pub use database::DatabaseTarget;
 pub use databases::{DATABASE_LABEL, DatabaseContainer, DatabaseSpec};
@@ -44,8 +48,8 @@ pub use image::validate_image;
 pub use images::WORKLOAD_NETWORK;
 pub use logs::{LogLine, LogQuery, LogStream};
 pub use naming::{
-    application_key, application_volume, compose_project, compose_service_alias, network_alias,
-    short_key,
+    application_key, application_volume, compose_directory, compose_project, compose_service_alias,
+    network_alias, short_key,
 };
 pub use restarts::RestartState;
 pub use reuse::BuildIdentity;

@@ -5,8 +5,8 @@ use std::sync::Arc;
 use ferrodock_core::AppResult;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{
-    ApplicationService, ApplicationUpdate, BuildKind, GitSourceInput, NewApplicationInput, Runtime,
-    SourceInput,
+    ApplicationService, ApplicationUpdate, BuildKind, BuildOptions, GitSourceInput,
+    NewApplicationInput, Runtime, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{Principal, Role};
@@ -22,6 +22,7 @@ fn compose(branch: &str) -> SourceInput {
         build_kind: BuildKind::Compose,
         build_path: Some("compose.yaml".to_owned()),
         build_context: None,
+        options: BuildOptions::default(),
     })
 }
 
@@ -50,10 +51,11 @@ async fn only_the_owner_trusts_a_stack_and_new_sources_lose_it(pool: PgPool) -> 
             },
         )
         .await?;
-    let runtime = Runtime {
-        docker: DockerEngine::connect_local()?,
-        proxy: ProxyRoutes::new(None),
-    };
+    let runtime = Runtime::new(
+        DockerEngine::connect_local()?,
+        ProxyRoutes::new(None),
+        std::env::temp_dir(),
+    );
     let applications = ApplicationService::new(store.clone(), common::secrets()?, audit, runtime);
     let input = NewApplicationInput {
         name: "stack".to_owned(),

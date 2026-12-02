@@ -10,8 +10,6 @@ import {
 
 import { meQuery, setupStatusQuery } from "@/features/auth";
 
-import { AppShell } from "./layout/AppShell";
-
 interface RouterContext {
   queryClient: QueryClient;
 }
@@ -56,7 +54,7 @@ const appRoute = createRoute({
       throw redirect({ to: "/sign-in" });
     }
   },
-  component: AppShell,
+  component: lazyRouteComponent(() => import("./layout/AppShell"), "AppShell"),
 });
 
 const indexRoute = createRoute({

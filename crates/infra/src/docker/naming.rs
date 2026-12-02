@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use ferrodock_core::Id;
 
 pub fn short_key(id: Id, length: usize) -> String {
@@ -11,6 +13,17 @@ pub fn application_key(id: Id) -> String {
 
 pub fn compose_project(application_id: Id) -> String {
     format!("fd-{}", application_key(application_id))
+}
+
+pub fn compose_directory(data_dir: &Path, application_id: Id) -> PathBuf {
+    data_dir
+        .join("apps")
+        .join(application_key(application_id))
+        .join("compose")
+}
+
+pub fn isolated_network(application_id: Id) -> String {
+    format!("fd-{}-isolated", application_key(application_id))
 }
 
 pub fn compose_service_alias(application_id: Id, service: &str) -> String {

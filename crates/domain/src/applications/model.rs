@@ -1,10 +1,14 @@
 use ferrodock_core::Id;
+pub use ferrodock_db::applications::BuildOptions;
 use time::OffsetDateTime;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuildKind {
     Dockerfile,
     Compose,
+    Railpack,
+    Nixpacks,
+    Static,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -21,6 +25,7 @@ pub struct GitSource {
     pub build_kind: BuildKind,
     pub build_path: String,
     pub build_context: String,
+    pub options: BuildOptions,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,6 +57,7 @@ pub struct GitSourceInput {
     pub build_kind: BuildKind,
     pub build_path: Option<String>,
     pub build_context: Option<String>,
+    pub options: BuildOptions,
 }
 
 #[derive(Debug, Clone)]

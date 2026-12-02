@@ -6,7 +6,8 @@ use ferrodock_core::crypto::hex;
 use ferrodock_core::{AppResult, Id};
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{
-    ApplicationService, BuildKind, GitSourceInput, NewApplicationInput, Runtime, SourceInput,
+    ApplicationService, BuildKind, BuildOptions, GitSourceInput, NewApplicationInput, Runtime,
+    SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::deployments::{
@@ -56,16 +57,18 @@ async fn git_application(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<Id
             },
         )
         .await?;
-    let runtime = Runtime {
-        docker: DockerEngine::connect_local()?,
-        proxy: ProxyRoutes::new(None),
-    };
+    let runtime = Runtime::new(
+        DockerEngine::connect_local()?,
+        ProxyRoutes::new(None),
+        std::env::temp_dir(),
+    );
     let source = SourceInput::Git(GitSourceInput {
         url: "https://github.com/example/shop.git".to_owned(),
         branch: Some("main".to_owned()),
         build_kind: BuildKind::Dockerfile,
         build_path: None,
         build_context: None,
+        options: BuildOptions::default(),
     });
     let input = NewApplicationInput {
         name: "shop".to_owned(),

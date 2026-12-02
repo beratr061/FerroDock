@@ -145,8 +145,9 @@ async fn deployments_queue_cancel_and_guard_rollbacks(pool: PgPool) -> AppResult
 }
 
 fn runtime() -> AppResult<Runtime> {
-    Ok(Runtime {
-        docker: ferrodock_infra::docker::DockerEngine::connect_local()?,
-        proxy: ferrodock_infra::proxy::ProxyRoutes::new(None),
-    })
+    Ok(Runtime::new(
+        ferrodock_infra::docker::DockerEngine::connect_local()?,
+        ferrodock_infra::proxy::ProxyRoutes::new(None),
+        std::env::temp_dir(),
+    ))
 }

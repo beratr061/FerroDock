@@ -1,6 +1,16 @@
 use async_trait::async_trait;
 use ferrodock_core::{AppResult, Id};
+use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BuildOptions {
+    pub target: Option<String>,
+    pub submodules: bool,
+    pub spa: bool,
+    pub isolated: bool,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GitSourceRecord {
@@ -9,6 +19,7 @@ pub struct GitSourceRecord {
     pub build_kind: String,
     pub build_path: String,
     pub build_context: String,
+    pub options: BuildOptions,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

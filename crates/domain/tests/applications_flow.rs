@@ -6,8 +6,8 @@ use ferrodock_core::{AppResult, ErrorKind, Id};
 use ferrodock_db::ApplicationRepo;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{
-    ApplicationService, ApplicationUpdate, BuildKind, GitSourceInput, NewApplicationInput, Runtime,
-    Source, SourceInput,
+    ApplicationService, ApplicationUpdate, BuildKind, BuildOptions, GitSourceInput,
+    NewApplicationInput, Runtime, Source, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{AuthRepos, AuthService, Principal, SetupInput};
@@ -90,6 +90,7 @@ fn git(url: &str) -> SourceInput {
         build_kind: BuildKind::Dockerfile,
         build_path: None,
         build_context: None,
+        options: BuildOptions::default(),
     })
 }
 
@@ -199,8 +200,9 @@ async fn applications_validate_and_stay_in_their_organization(pool: PgPool) -> A
 }
 
 fn runtime() -> AppResult<Runtime> {
-    Ok(Runtime {
-        docker: ferrodock_infra::docker::DockerEngine::connect_local()?,
-        proxy: ferrodock_infra::proxy::ProxyRoutes::new(None),
-    })
+    Ok(Runtime::new(
+        ferrodock_infra::docker::DockerEngine::connect_local()?,
+        ferrodock_infra::proxy::ProxyRoutes::new(None),
+        std::env::temp_dir(),
+    ))
 }

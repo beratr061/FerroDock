@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 
 use super::audit_compose;
 
+const PROJECT: &str = "fd-abc";
+
 fn repository() -> PathBuf {
     let root = std::env::temp_dir().join(format!("fd-compose-{}", Id::new()));
     let _ = std::fs::create_dir_all(root.join("conf"));
@@ -43,7 +45,7 @@ fn benign(root: &Path) -> Value {
 }
 
 fn rejected_option(root: &Path, config: &Value) -> Option<String> {
-    audit_compose(&config.to_string(), root)
+    audit_compose(&config.to_string(), root, PROJECT)
         .err()
         .and_then(|error| {
             error
@@ -63,7 +65,19 @@ fn with_service(root: &Path, key: &str, value: Value) -> Value {
 #[test]
 fn a_regular_stack_passes() {
     let root = repository();
-    assert!(audit_compose(&benign(&root).to_string(), &root).is_ok());
+    assert!(audit_compose(&benign(&root).to_string(), &root, PROJECT).is_ok());
+}
+
+#[test]
+fn volumes_and_networks_of_other_owners_are_out_of_reach() {
+    let root = repository();
+    for (kind, resource) in [("volumes", "data"), ("networks", "default")] {
+        for foreign in ["ferrodock_postgres-data", "fd-abcd_data", "fd-abc"] {
+            let mut config = benign(&root);
+            config[kind][resource]["name"] = json!(foreign);
+            assert_eq!(rejected_option(&root, &config).as_deref(), Some("name"));
+        }
+    }
 }
 
 fn assert_refused(cases: &[(&str, Value, &str)]) {

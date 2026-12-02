@@ -9,6 +9,7 @@ import { InlineAlert } from "@/shared/ui";
 import { applicationQuery, type Application } from "./api";
 import { ApplicationSettings } from "./ApplicationSettings";
 import { ApplicationTabs } from "./ApplicationTabs";
+import { ComposePreviewPanel } from "./build/ComposePreviewPanel";
 import { ComposeTrustPanel } from "./ComposeTrustPanel";
 import { WebhookPanel } from "./WebhookPanel";
 import { ContainerTerminal } from "./ContainerTerminal";
@@ -20,7 +21,7 @@ import { FilesPanel } from "./files/FilesPanel";
 import { LogsPanel } from "./logs/LogsPanel";
 import { RuntimePanel } from "./runtime/RuntimePanel";
 import { VolumeBackups } from "./runtime/VolumeBackups";
-import { isCompose, sourceSummary, usesHttpsGit } from "./sourceForm";
+import { defaultPort, isCompose, sourceSummary, usesHttpsGit } from "./sourceForm";
 import { WorkloadPanel } from "./workload/WorkloadPanel";
 import { GitCredentialPanel } from "./credentials/GitCredentialPanel";
 import { applicationTab, type ApplicationTab } from "./tabs";
@@ -35,7 +36,11 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
     case "environment":
       return <VariablesPanel application={application} />;
     case "domains":
-      return <DomainsPanel applicationId={application.id} compose={isCompose(application)} />;
+      return <DomainsPanel
+          applicationId={application.id}
+          compose={isCompose(application)}
+          defaultPort={defaultPort(application)}
+        />;
     case "storage":
       return (
         <>
@@ -55,7 +60,12 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
           <ApplicationSettings application={application} />
           <DeliveryPanel application={application} />
           {application.source.kind === "git" ? <WebhookPanel application={application} /> : null}
-          {isCompose(application) ? <ComposeTrustPanel application={application} /> : null}
+          {isCompose(application) ? (
+            <>
+              <ComposeTrustPanel application={application} />
+              <ComposePreviewPanel applicationId={application.id} />
+            </>
+          ) : null}
           <DeployKeyPanel application={application} />
           {usesHttpsGit(application) ? <GitCredentialPanel applicationId={application.id} /> : null}
         </>

@@ -7,6 +7,7 @@ export type Environment = Schemas["EnvironmentDto"];
 export type SourceRequest = Schemas["SourceRequest"];
 export type Strategy = Schemas["StrategyDto"];
 export type BuildKind = Schemas["BuildKindDto"];
+export type BuildSuggestion = Schemas["BuildSuggestionDto"];
 
 const APPLICATIONS_KEY = ["applications"] as const;
 
@@ -59,6 +60,18 @@ export function useUpdateApplication(id: string) {
     mutationFn: (body: Schemas["UpdateApplicationRequest"]) =>
       unwrap(api.PATCH("/api/v1/applications/{id}", { params: { path: { id } }, body })),
     onSuccess: invalidate,
+  });
+}
+
+export function useDetectBuild() {
+  return useMutation({
+    mutationFn: (body: Schemas["DetectBuildRequest"]) => unwrap(api.POST("/api/v1/applications/detect-build", { body })),
+  });
+}
+
+export function useComposePreview(id: string) {
+  return useMutation({
+    mutationFn: () => unwrap(api.GET("/api/v1/applications/{id}/compose-preview", { params: { path: { id } } })),
   });
 }
 

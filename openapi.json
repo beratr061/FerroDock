@@ -129,6 +129,60 @@
         }
       }
     },
+    "/api/v1/applications/detect-build": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Looks at the file list of a repository and suggests how to build it, best match first. Stored credentials are used only when the given application already clones from the same URL",
+        "operationId": "detect_build",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetectBuildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BuildSuggestionDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/applications/{id}": {
       "get": {
         "tags": [
@@ -258,6 +312,69 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApplicationDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/compose-preview": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Returns the compose document of the last deployment as Docker receives it, with the networks and labels FerroDock adds. Variable references are left unresolved",
+        "operationId": "preview_compose",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComposePreviewDto"
                 }
               }
             }
@@ -6085,8 +6202,64 @@
         "type": "string",
         "enum": [
           "dockerfile",
-          "compose"
+          "compose",
+          "railpack",
+          "nixpacks",
+          "static"
         ]
+      },
+      "BuildOptionsDto": {
+        "type": "object",
+        "properties": {
+          "isolated": {
+            "type": "boolean",
+            "default": false
+          },
+          "spa": {
+            "type": "boolean",
+            "default": false
+          },
+          "submodules": {
+            "type": "boolean",
+            "default": false
+          },
+          "target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "BuildSuggestionDto": {
+        "type": "object",
+        "required": [
+          "build_kind",
+          "build_path"
+        ],
+        "properties": {
+          "build_kind": {
+            "$ref": "#/components/schemas/BuildKindDto"
+          },
+          "build_path": {
+            "type": "string"
+          },
+          "port": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "technology": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "CertificateDto": {
         "type": "string",
@@ -6094,6 +6267,17 @@
           "letsencrypt",
           "external"
         ]
+      },
+      "ComposePreviewDto": {
+        "type": "object",
+        "required": [
+          "document"
+        ],
+        "properties": {
+          "document": {
+            "type": "string"
+          }
+        }
       },
       "ComposeTrustRequest": {
         "type": "object",
@@ -6847,6 +7031,36 @@
           "s3"
         ]
       },
+      "DetectBuildRequest": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "application_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "directory": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "DnsCheckDto": {
         "type": "object",
         "required": [
@@ -7575,6 +7789,7 @@
               "build_kind",
               "build_path",
               "build_context",
+              "options",
               "kind"
             ],
             "properties": {
@@ -7595,6 +7810,9 @@
                 "enum": [
                   "git"
                 ]
+              },
+              "options": {
+                "$ref": "#/components/schemas/BuildOptionsDto"
               },
               "url": {
                 "type": "string"
@@ -7657,6 +7875,9 @@
                 "enum": [
                   "git"
                 ]
+              },
+              "options": {
+                "$ref": "#/components/schemas/BuildOptionsDto"
               },
               "url": {
                 "type": "string"

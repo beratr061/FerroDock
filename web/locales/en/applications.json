@@ -16,7 +16,12 @@
     "branch": "Branch",
     "buildKind": "Build",
     "buildPath": "File path",
-    "strategy": "Deployment strategy"
+    "strategy": "Deployment strategy",
+    "publishDirectory": "Published directory",
+    "buildContext": "Root directory",
+    "buildContextHint": "Leave empty to use the repository root.",
+    "target": "Build stage",
+    "targetHint": "Leave empty to build the last stage."
   },
   "source": {
     "label": "Source",
@@ -25,7 +30,24 @@
   },
   "build": {
     "dockerfile": "Dockerfile",
-    "compose": "Docker Compose"
+    "compose": "Docker Compose",
+    "railpack": "Railpack",
+    "nixpacks": "Nixpacks",
+    "static": "Static site",
+    "detect": "Detect from repository",
+    "detectEmpty": "No known build setup was found in this directory.",
+    "port": "port {{port}}",
+    "spa": "Single-page app: send unknown paths to index.html",
+    "isolated": "Isolated network: other apps and panel databases cannot reach this stack, and it cannot reach them",
+    "submodules": "Fetch Git submodules",
+    "targetInvalid": "Use letters, digits, dots, dashes and underscores",
+    "hints": {
+      "dockerfile": "Builds the Dockerfile in the repository.",
+      "railpack": "No Dockerfile needed. Detects the language and builds it. Set build variables such as RAILPACK_START_CMD to change it. The app must listen on $PORT.",
+      "nixpacks": "The older builder, no longer developed. Choose Railpack for new apps. The app must listen on $PORT.",
+      "static": "Serves the files of one directory with nginx on port 80. Nothing is built.",
+      "compose": "Starts every service in the compose file."
+    }
   },
   "strategy": {
     "recreate": "Recreate: stop old, start new",
@@ -285,5 +307,10 @@
     "capAddHint": "Needs the admin role. NET_ADMIN, IPC_LOCK, SYS_NICE, SYS_PTRACE, SYS_RESOURCE or SYS_TIME.",
     "capDrop": "Drop capabilities",
     "capDropHint": "For example ALL, NET_RAW or SETUID."
+  },
+  "composePreview": {
+    "title": "Final compose document",
+    "description": "The document of the last deployment, with the networks and labels FerroDock adds. Variable values are not filled in.",
+    "show": "Show"
   }
 }

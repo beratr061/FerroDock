@@ -3,16 +3,22 @@ use ferrodock_db::applications::{ApplicationRecord, GitSourceRecord, SourceRecor
 use ferrodock_infra::docker::validate_image;
 use ferrodock_infra::git::{validate_branch, validate_relative_path};
 
-use super::model::{Application, BuildKind, GitSource, Source, SourceInput, Strategy};
+use super::model::{
+    Application, BuildKind, BuildOptions, GitSource, Source, SourceInput, Strategy,
+};
 
 const DEFAULT_BRANCH: &str = "main";
 const DEFAULT_CONTEXT: &str = ".";
+const MAX_TARGET_LEN: usize = 64;
 
 impl BuildKind {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Dockerfile => "dockerfile",
             Self::Compose => "compose",
+            Self::Railpack => "railpack",
+            Self::Nixpacks => "nixpacks",
+            Self::Static => "static",
         }
     }
 
@@ -20,13 +26,17 @@ impl BuildKind {
         match self {
             Self::Dockerfile => "Dockerfile",
             Self::Compose => "docker-compose.yml",
+            Self::Railpack | Self::Nixpacks | Self::Static => ".",
         }
     }
 
-    fn parse(value: &str) -> AppResult<Self> {
+    pub fn parse(value: &str) -> AppResult<Self> {
         match value {
             "dockerfile" => Ok(Self::Dockerfile),
             "compose" => Ok(Self::Compose),
+            "railpack" => Ok(Self::Railpack),
+            "nixpacks" => Ok(Self::Nixpacks),
+            "static" => Ok(Self::Static),
             _ => Err(AppError::validation("BUILD_KIND_INVALID")),
         }
     }
@@ -57,6 +67,34 @@ fn trimmed_or(value: Option<&str>, fallback: &str) -> String {
         .to_owned()
 }
 
+fn clean_target(target: Option<&str>) -> AppResult<Option<String>> {
+    let Some(target) = target.map(str::trim).filter(|target| !target.is_empty()) else {
+        return Ok(None);
+    };
+    let valid = target.len() <= MAX_TARGET_LEN
+        && target.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && target
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if valid {
+        Ok(Some(target.to_owned()))
+    } else {
+        Err(AppError::validation("BUILD_TARGET_INVALID"))
+    }
+}
+
+fn applicable_options(kind: BuildKind, options: &BuildOptions) -> AppResult<BuildOptions> {
+    let target = (kind == BuildKind::Dockerfile)
+        .then_some(options.target.as_deref())
+        .flatten();
+    Ok(BuildOptions {
+        target: clean_target(target)?,
+        submodules: options.submodules,
+        spa: options.spa && kind == BuildKind::Static,
+        isolated: options.isolated && kind == BuildKind::Compose,
+    })
+}
+
 pub(super) fn validate_source(input: &SourceInput) -> AppResult<Source> {
     match input {
         SourceInput::Image(image) => {
@@ -79,6 +117,7 @@ pub(super) fn validate_source(input: &SourceInput) -> AppResult<Source> {
                 build_kind: git.build_kind,
                 build_path,
                 build_context,
+                options: applicable_options(git.build_kind, &git.options)?,
             }))
         }
     }
@@ -93,6 +132,7 @@ pub(super) fn to_record(source: &Source) -> SourceRecord {
             build_kind: git.build_kind.as_str().to_owned(),
             build_path: git.build_path.clone(),
             build_context: git.build_context.clone(),
+            options: git.options.clone(),
         }),
     }
 }
@@ -106,6 +146,7 @@ fn from_record(source: SourceRecord) -> AppResult<Source> {
             branch: git.branch,
             build_path: git.build_path,
             build_context: git.build_context,
+            options: git.options,
         }),
     })
 }

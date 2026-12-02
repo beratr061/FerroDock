@@ -4,11 +4,12 @@ import { DomainForm } from "./DomainForm";
 interface AddDomainFormProps {
   applicationId: string;
   compose: boolean;
+  defaultPort: string;
   suggestedHost: string | null;
   onDone: () => void;
 }
 
-export function AddDomainForm({ applicationId, compose, suggestedHost, onDone }: AddDomainFormProps) {
+export function AddDomainForm({ applicationId, compose, defaultPort, suggestedHost, onDone }: AddDomainFormProps) {
   const add = useAddDomain(applicationId);
   const submission = {
     isPending: add.isPending,
@@ -16,7 +17,15 @@ export function AddDomainForm({ applicationId, compose, suggestedHost, onDone }:
     submit: (body: Parameters<typeof add.mutate>[0], _keep: boolean, onSuccess: () => void) =>
       add.mutate(body, { onSuccess }),
   };
-  return <DomainForm compose={compose} suggestedHost={suggestedHost} submission={submission} onDone={onDone} />;
+  return (
+    <DomainForm
+      compose={compose}
+      defaultPort={defaultPort}
+      suggestedHost={suggestedHost}
+      submission={submission}
+      onDone={onDone}
+    />
+  );
 }
 
 interface EditDomainFormProps {

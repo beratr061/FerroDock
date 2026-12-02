@@ -16,7 +16,12 @@
     "branch": "Dal",
     "buildKind": "Derleme",
     "buildPath": "Dosya yolu",
-    "strategy": "Dağıtım stratejisi"
+    "strategy": "Dağıtım stratejisi",
+    "publishDirectory": "Yayınlanan klasör",
+    "buildContext": "Kök klasör",
+    "buildContextHint": "Depo kökünü kullanmak için boş bırakın.",
+    "target": "Derleme aşaması",
+    "targetHint": "Son aşamayı derlemek için boş bırakın."
   },
   "source": {
     "label": "Kaynak",
@@ -25,7 +30,24 @@
   },
   "build": {
     "dockerfile": "Dockerfile",
-    "compose": "Docker Compose"
+    "compose": "Docker Compose",
+    "railpack": "Railpack",
+    "nixpacks": "Nixpacks",
+    "static": "Statik site",
+    "detect": "Depodan algıla",
+    "detectEmpty": "Bu klasörde bilinen bir derleme düzeni bulunamadı.",
+    "port": "port {{port}}",
+    "spa": "Tek sayfa uygulaması: bilinmeyen yolları index.html'e yönlendir",
+    "isolated": "Yalıtılmış ağ: diğer uygulamalar ve panel veritabanları bu stack'e erişemez, o da onlara erişemez",
+    "submodules": "Git submodule'lerini indir",
+    "targetInvalid": "Harf, rakam, nokta, tire ve alt çizgi kullanın",
+    "hints": {
+      "dockerfile": "Depodaki Dockerfile'ı derler.",
+      "railpack": "Dockerfile gerekmez. Dili algılayıp derler. Değiştirmek için RAILPACK_START_CMD gibi derleme değişkenleri ekleyin. Uygulama $PORT üzerinden dinlemelidir.",
+      "nixpacks": "Artık geliştirilmeyen eski derleyici. Yeni uygulamalarda Railpack seçin. Uygulama $PORT üzerinden dinlemelidir.",
+      "static": "Bir klasördeki dosyaları nginx ile 80 portundan sunar. Derleme yapılmaz.",
+      "compose": "Compose dosyasındaki tüm servisleri başlatır."
+    }
   },
   "strategy": {
     "recreate": "Yeniden oluştur: eskiyi durdur, yeniyi başlat",
@@ -285,5 +307,10 @@
     "capAddHint": "Admin rolü gerekir. NET_ADMIN, IPC_LOCK, SYS_NICE, SYS_PTRACE, SYS_RESOURCE veya SYS_TIME.",
     "capDrop": "Yetenek kaldır",
     "capDropHint": "Örneğin ALL, NET_RAW veya SETUID."
+  },
+  "composePreview": {
+    "title": "Son compose belgesi",
+    "description": "Son deploy'un belgesi; FerroDock'un eklediği ağ ve etiketlerle birlikte. Değişken değerleri doldurulmaz.",
+    "show": "Göster"
   }
 }

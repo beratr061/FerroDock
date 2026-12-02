@@ -1,30 +1,33 @@
 use std::path::Path;
 
-use ferrodock_core::{AppError, AppResult, Id};
+use ferrodock_core::{AppError, AppResult};
 use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
-use super::DockerEngine;
-use super::compose_override::{OVERRIDE_FILE, render_override};
-use super::compose_policy::audit_compose;
-use super::compose_runner::ComposeRun;
 use crate::deploy_log::DeployLog;
 use crate::process::{capture, isolated, run_logged};
 
-const COMPOSE_WAIT_SECONDS: &str = "300";
+#[derive(Debug)]
+pub enum BuildOutput<'a> {
+    Image {
+        tag: &'a str,
+        labels: &'a [(&'a str, &'a str)],
+    },
+    Directory(&'a Path),
+}
 
 #[derive(Debug)]
 pub struct ImageBuild<'a> {
     pub dockerfile: &'a Path,
     pub context: &'a Path,
-    pub tag: &'a str,
-    pub labels: &'a [(&'a str, &'a str)],
+    pub output: BuildOutput<'a>,
+    pub target: Option<&'a str>,
     pub arguments: &'a [(String, String)],
     pub secrets: &'a [(String, String)],
     pub fresh: bool,
 }
 
-fn secret_variable(index: usize) -> String {
+pub fn secret_variable(index: usize) -> String {
     format!("FD_BUILD_SECRET_{index}")
 }
 
@@ -41,22 +44,32 @@ fn with_build_values(command: &mut Command, build: &ImageBuild<'_>) {
     }
 }
 
-#[derive(Debug)]
-pub struct ComposeUp<'a> {
-    pub project: &'a str,
-    pub variables: &'a [(String, String)],
-    pub file: &'a Path,
-    pub directory: &'a Path,
-    pub application_id: Id,
-    pub trusted: bool,
-}
-
-fn docker() -> Command {
+pub(super) fn docker() -> Command {
     let mut command = isolated("docker");
     command
         .env("DOCKER_BUILDKIT", "1")
         .env("BUILDKIT_PROGRESS", "plain");
     command
+}
+
+fn with_labels(command: &mut Command, labels: &[(&str, &str)]) {
+    for (key, value) in labels {
+        command.arg("--label").arg(format!("{key}={value}"));
+    }
+}
+
+fn with_output(command: &mut Command, output: &BuildOutput<'_>) {
+    match output {
+        BuildOutput::Image { tag, labels } => {
+            command.args(["-t", tag]);
+            with_labels(command, labels);
+        }
+        BuildOutput::Directory(path) => {
+            command
+                .arg("--output")
+                .arg(format!("type=local,dest={}", path.to_string_lossy()));
+        }
+    }
 }
 
 pub async fn build_image(
@@ -68,110 +81,39 @@ pub async fn build_image(
     command
         .args(["build", "--progress=plain", "--pull", "-f"])
         .arg(build.dockerfile);
-    command.args(["-t", build.tag]);
-    for (key, value) in build.labels {
-        command.arg("--label").arg(format!("{key}={value}"));
+    with_output(&mut command, &build.output);
+    if let Some(target) = build.target {
+        command.args(["--target", target]);
     }
     if build.fresh {
         command.arg("--no-cache");
     }
     with_build_values(&mut command, &build);
     command.arg(build.context);
-    log.step(&format!("Building image {}", build.tag)).await;
+    if let BuildOutput::Image { tag, .. } = build.output {
+        log.step(&format!("Building image {tag}")).await;
+    }
     run_logged(command, log, cancel, "IMAGE_BUILD_FAILED").await
 }
 
-fn compose_run<'a>(
-    compose: &ComposeUp<'a>,
-    files: &[&Path],
-    action: &[&str],
-    with_daemon: bool,
-) -> ComposeRun<'a> {
-    let mut arguments = vec!["-p".to_owned(), compose.project.to_owned()];
-    for file in files {
-        arguments.extend(["-f".to_owned(), file.to_string_lossy().into_owned()]);
-    }
-    let project_directory = compose.file.parent().unwrap_or(compose.directory);
-    arguments.extend([
-        "--project-directory".to_owned(),
-        project_directory.to_string_lossy().into_owned(),
-    ]);
-    arguments.extend(action.iter().map(|part| (*part).to_owned()));
-    ComposeRun {
-        directory: compose.directory,
-        arguments,
-        variables: compose.variables,
-        with_daemon,
-    }
-}
-
-async fn checked_config(
-    docker: &DockerEngine,
-    compose: &ComposeUp<'_>,
-    log: &DeployLog,
-) -> AppResult<String> {
-    let inspect = compose_run(
-        compose,
-        &[compose.file],
-        &["config", "--format", "json"],
-        false,
-    );
-    let rendered = docker.compose_config(&inspect).await?;
-    if compose.trusted {
-        log.step("Trusted stack: compose security checks skipped")
-            .await;
-    } else {
-        audit_compose(&rendered, compose.directory)?;
-        log.step("Compose file passed the security checks").await;
-    }
-    Ok(rendered)
-}
-
-pub async fn compose_up(
-    docker: &DockerEngine,
-    compose: ComposeUp<'_>,
-    log: &DeployLog,
-    cancel: &CancellationToken,
-) -> AppResult<()> {
-    let rendered = checked_config(docker, &compose, log).await?;
-    let document = render_override(&rendered, compose.application_id)?;
-    let override_file = compose.directory.join(OVERRIDE_FILE);
-    tokio::fs::write(&override_file, document)
-        .await
-        .map_err(AppError::internal)?;
-    let up = [
-        "up",
-        "-d",
-        "--build",
-        "--remove-orphans",
-        "--wait",
-        "--wait-timeout",
-        COMPOSE_WAIT_SECONDS,
-    ];
-    let run = compose_run(&compose, &[compose.file, &override_file], &up, true);
-    log.step(&format!("Starting compose project {}", compose.project))
-        .await;
-    docker.compose_logged(&run, log, cancel).await
-}
-
-pub async fn compose_down(project: &str, remove_volumes: bool) -> AppResult<()> {
-    let mut command = docker();
-    command.args(["compose", "-p", project, "down", "--remove-orphans"]);
-    if remove_volumes {
-        command.arg("--volumes");
-    }
-    capture(command, "COMPOSE_DOWN_FAILED").await.map(|_| ())
-}
-
-pub async fn compose_service_up(file: &Path, directory: &Path, service: &str) -> AppResult<()> {
+pub async fn label_image(tag: &str, labels: &[(&str, &str)], scratch: &Path) -> AppResult<()> {
+    let dockerfile = scratch.join("labels.Dockerfile");
+    tokio::fs::write(
+        &dockerfile,
+        format!(
+            "FROM {tag}
+"
+        ),
+    )
+    .await
+    .map_err(AppError::internal)?;
     let mut command = docker();
     command
-        .args(["compose", "-f"])
-        .arg(file)
-        .arg("--project-directory")
-        .arg(directory)
-        .args(["up", "-d", "--no-deps", service]);
-    capture(command, "COMPOSE_UP_FAILED").await.map(|_| ())
+        .args(["build", "-q", "-t", tag, "-f"])
+        .arg(dockerfile);
+    with_labels(&mut command, labels);
+    command.arg(scratch);
+    capture(command, "IMAGE_BUILD_FAILED").await.map(|_| ())
 }
 
 #[cfg(test)]
@@ -183,8 +125,8 @@ mod tests {
         let build = ImageBuild {
             dockerfile: Path::new("Dockerfile"),
             context: Path::new("."),
-            tag: "fd/app:1",
-            labels: &[],
+            output: BuildOutput::Directory(Path::new("out")),
+            target: None,
             arguments: &[("MODE".to_owned(), "prod".to_owned())],
             secrets: &[("DOCKER_CONFIG".to_owned(), "t0ken".to_owned())],
             fresh: false,

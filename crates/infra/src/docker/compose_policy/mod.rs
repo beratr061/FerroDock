@@ -16,6 +16,8 @@ const TOP_KEYS: &[&str] = &[
     "name", "services", "networks", "volumes", "secrets", "configs",
 ];
 
+const NAMED_RESOURCES: &[&str] = &["volumes", "networks"];
+
 pub(super) fn forbidden(scope: &str, option: &str) -> AppError {
     AppError::validation("COMPOSE_OPTION_FORBIDDEN")
         .with_param("service", scope)
@@ -30,7 +32,32 @@ pub(super) fn object<'a>(
     value.as_object().ok_or_else(|| forbidden(scope, option))
 }
 
-fn check_resources(root: &Path, kind: &str, resources: Option<&Value>) -> AppResult<()> {
+fn check_owned_name(
+    project: &str,
+    scope: &str,
+    kind: &str,
+    resource: &Map<String, Value>,
+) -> AppResult<()> {
+    if !NAMED_RESOURCES.contains(&kind) {
+        return Ok(());
+    }
+    let owned = resource
+        .get("name")
+        .and_then(Value::as_str)
+        .and_then(|name| name.strip_prefix(project))
+        .is_some_and(|rest| rest.starts_with('_'));
+    if owned {
+        Ok(())
+    } else {
+        Err(forbidden(scope, "name"))
+    }
+}
+
+fn check_resources(
+    (root, project): (&Path, &str),
+    kind: &str,
+    resources: Option<&Value>,
+) -> AppResult<()> {
     let Some(resources) = resources.and_then(Value::as_object) else {
         return Ok(());
     };
@@ -46,6 +73,7 @@ fn check_resources(root: &Path, kind: &str, resources: Option<&Value>) -> AppRes
         {
             return Err(forbidden(&scope, "driver"));
         }
+        check_owned_name(project, &scope, kind, resource)?;
         check_path(
             root,
             &scope,
@@ -56,7 +84,7 @@ fn check_resources(root: &Path, kind: &str, resources: Option<&Value>) -> AppRes
     Ok(())
 }
 
-pub fn audit_compose(rendered: &str, directory: &Path) -> AppResult<()> {
+pub fn audit_compose(rendered: &str, directory: &Path, project: &str) -> AppResult<()> {
     let config: Value = serde_json::from_str(rendered)
         .map_err(|error| AppError::validation("COMPOSE_CONFIG_INVALID").with_source(error))?;
     let config = object(&config, "compose", "document")?;
@@ -68,7 +96,7 @@ pub fn audit_compose(rendered: &str, directory: &Path) -> AppResult<()> {
     }
     let root = std::fs::canonicalize(directory).unwrap_or_else(|_| directory.to_path_buf());
     for kind in ["volumes", "networks", "secrets", "configs"] {
-        check_resources(&root, kind, config.get(kind))?;
+        check_resources((&root, project), kind, config.get(kind))?;
     }
     let services = config
         .get("services")

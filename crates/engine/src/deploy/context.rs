@@ -91,13 +91,6 @@ impl DeployContext {
         self.data_dir.join("builds").join(deployment_id.to_string())
     }
 
-    pub fn compose_dir(&self, names: &Names) -> PathBuf {
-        self.data_dir
-            .join("apps")
-            .join(&names.application_key)
-            .join("compose")
-    }
-
     pub fn known_hosts(&self) -> PathBuf {
         self.data_dir.join("ssh").join("known_hosts")
     }

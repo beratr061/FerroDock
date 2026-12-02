@@ -187,7 +187,10 @@
     "CAPABILITY_NOT_ALLOWED": "{{capability}} yeteneği burada kullanılamaz.",
     "EXTRA_HOST_INVALID": "{{entry}} geçerli bir host kaydı değil. ad:adres biçiminde yazın.",
     "FILE_NOT_FOUND": "Bu dosya yok ya da kaldırılmış.",
-    "FILE_TOO_LARGE": "Bir dosya en fazla {{max}} bayt olabilir."
+    "FILE_TOO_LARGE": "Bir dosya en fazla {{max}} bayt olabilir.",
+    "BUILD_TARGET_INVALID": "Derleme aşaması adı geçerli değil",
+    "COMPOSE_NOT_DEPLOYED": "Son belgeyi görmek için bu stack'i bir kez deploy edin",
+    "GIT_SURVEY_TIMEOUT": "Depo zamanında yanıt vermedi"
   },
   "terminal": {
     "workspace": "Terminaller",

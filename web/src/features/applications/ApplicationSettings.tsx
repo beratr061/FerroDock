@@ -39,7 +39,7 @@ function EditForm({ application }: { application: Application }) {
         />
         <TextField label={t("fields.description")} {...form.register("description", { maxLength: 500 })} />
       </div>
-      <SourceFields form={form} />
+      <SourceFields form={form} applicationId={application.id} />
       <div className="flex justify-end">
         <Button type="submit" busy={update.isPending} disabled={!form.formState.isDirty}>
           {t("save")}
