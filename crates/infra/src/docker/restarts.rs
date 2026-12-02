@@ -30,9 +30,7 @@ fn judge(details: &ContainerInspectResponse, now: OffsetDateTime) -> RestartStat
     RestartState {
         restarts,
         crash_looping: restarts >= LOOP_RESTARTS && (restarting || (running && recent)),
-        last_exit_code: state
-            .and_then(|state| state.exit_code)
-            .filter(|_| restarts > 0 || !running),
+        last_exit_code: state.and_then(|state| state.exit_code).filter(|_| !running),
     }
 }
 

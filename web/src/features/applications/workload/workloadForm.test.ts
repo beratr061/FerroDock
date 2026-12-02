@@ -17,13 +17,22 @@ describe("workload form", () => {
         retries: 3,
         start_period_seconds: 20,
       },
+      options: {
+        run_init: false,
+        gpus: true,
+        shm_size_mb: 128,
+        nofile_limit: 4096,
+        extra_hosts: ["db:10.0.0.5", "b:::1"],
+        cap_add: ["NET_ADMIN"],
+        cap_drop: ["ALL"],
+      },
     };
     expect(toRequest(toForm(settings))).toEqual(settings);
   });
 
   it("drops the health check and empty limits", () => {
     const form = { ...toForm({ stop_grace_seconds: 15 }), mode: "none" as const };
-    expect(toRequest(form)).toEqual({
+    expect(toRequest(form)).toMatchObject({
       memory_limit_mb: null,
       cpu_limit_millis: null,
       stop_grace_seconds: 15,

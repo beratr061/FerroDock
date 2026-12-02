@@ -66,7 +66,10 @@
     "kind": {
       "deploy": "Dağıtım",
       "rollback": "Geri alma"
-    }
+    },
+    "rebuild": "Yeniden build et",
+    "rebuildHint": "Commit değişmemiş olsa bile önbellek kullanmadan yeniden build eder",
+    "crashLoop": "{{name}} sürekli çöküyor: Docker onu {{count}} kez yeniden başlattı. Loglara bakın."
   },
   "domains": {
     "title": "Domainler",
@@ -121,26 +124,6 @@
     "strippedLabel": "yol kırpılır",
     "wwwLabel": "www yönlendirmesi",
     "externalLabel": "dış sertifika"
-  },
-  "variables": {
-    "title": "Ortam değişkenleri",
-    "description": "Şifreli saklanır, konteynere ve Docker Compose'a aktarılır. Değişiklikler bir sonraki dağıtımda geçerli olur.",
-    "mode": "Düzenleyici",
-    "modeList": "Liste",
-    "modeFile": ".env dosyası",
-    "key": "Ad",
-    "value": "Değer",
-    "secret": "Gizli: kaydettikten sonra değeri gizle",
-    "remove": "Kaldır",
-    "hidden": "gizli, değişmedi",
-    "reveal": "Göster",
-    "replace": "Değiştir",
-    "add": "Değişken ekle",
-    "save": "Değişkenleri kaydet",
-    "applyFile": "Listeye uygula",
-    "empty": "Henüz değişken yok.",
-    "hiddenKept": "{{count}} gizli değer burada gösterilmez; aynı adı yazmadıkça değişmeden kalır.",
-    "invalidLines": "AD=değer biçiminde olmayan satırlar atlandı: {{lines}}"
   },
   "terminal": {
     "open": "Terminal",
@@ -246,7 +229,9 @@
       "ignored_tag": "tag push'u, yok sayıldı",
       "ignored_deleted": "branch silindi, yok sayıldı",
       "ignored_event": "push olayı değil, yok sayıldı",
-      "rejected": "reddedildi, imza veya secret eşleşmedi"
+      "rejected": "reddedildi, imza veya secret eşleşmedi",
+      "ignored_duplicate": "commit zaten deploy ediliyor, yok sayıldı",
+      "ignored_paths": "izlenen dosya değişmedi, atlandı"
     }
   },
   "gitCredential": {
@@ -259,5 +244,46 @@
     "none": "Kayıtlı token yok; repo kimlik bilgisi olmadan klonlanır.",
     "save": "Token'ı kaydet",
     "remove": "Token'ı kaldır"
+  },
+  "delivery": {
+    "title": "Deploy kuralları",
+    "description": "Hangi push'ların deploy edileceğini ve yayın sırasında nelerin çalışacağını belirleyin.",
+    "watchPaths": "İzlenen yollar",
+    "watchPathsHint": "Her satıra bir glob. Push, yalnızca değişen bir dosya eşleşirse deploy edilir; klasör adı içindeki her şeyi kapsar, ! hariç tutar ve son eşleşen kazanır. Boşsa her push deploy edilir. Bitbucket dosya adlarını göndermediği için push'ları her zaman deploy edilir.",
+    "preDeploy": "Deploy öncesi komut",
+    "preDeployHint": "Eski konteyner durmadan önce yeni imajda, aynı değişken ve volume'lerle bir kez çalışır. Başarısız olursa deploy durur ve eski sürüm çalışmaya devam eder. Veritabanı migration'ları için uygundur.",
+    "postDeploy": "Deploy sonrası komut",
+    "postDeployHint": "Yeni konteyner yayına girince içinde çalışır. Hata loglanır ama deploy'u geri almaz. Geri dönüşlerde iki komut da atlanır.",
+    "drain": "Boşaltma süresi (sn)",
+    "drainHint": "Trafik taşındıktan sonra eski konteynerin açık istekleri ne kadar süre karşılayacağı. Yalnızca blue-green.",
+    "save": "Deploy kurallarını kaydet"
+  },
+  "files": {
+    "title": "Dosyalar",
+    "description": "Yapılandırma gibi, konteyner başlamadan önce içine yazılan metin dosyaları. İçerik şifrelenir ve bir sonraki deploy'da uygulanır.",
+    "add": "Dosya ekle",
+    "path": "Konteyner yolu",
+    "pathInvalid": "/etc/app/config.yml gibi mutlak bir yol girin.",
+    "content": "İçerik",
+    "save": "Dosyayı kaydet",
+    "size": "{{size}} bayt",
+    "edit": "Düzenle",
+    "remove": "Kaldır",
+    "confirmRemove": "Dosyayı kaldır",
+    "empty": "Dosya yok."
+  },
+  "options": {
+    "title": "Gelişmiş konteyner seçenekleri",
+    "runInit": "Init süreci çalıştır (zombi süreçleri temizler)",
+    "gpus": "Tüm GPU'lara erişim ver",
+    "shmSize": "Paylaşılan bellek (MiB)",
+    "nofile": "Açık dosya sınırı",
+    "dockerDefault": "Docker varsayılanı",
+    "extraHosts": "Ek host'lar",
+    "extraHostsHint": "Her satıra bir ad:adres. Sunucunun kendisine ulaşmak için adres olarak host-gateway kullanın.",
+    "capAdd": "Yetenek ver",
+    "capAddHint": "Admin rolü gerekir. NET_ADMIN, IPC_LOCK, SYS_NICE, SYS_PTRACE, SYS_RESOURCE veya SYS_TIME.",
+    "capDrop": "Yetenek kaldır",
+    "capDropHint": "Örneğin ALL, NET_RAW veya SETUID."
   }
 }

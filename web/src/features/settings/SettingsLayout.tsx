@@ -7,6 +7,7 @@ const SECTIONS = [
   { to: "/settings/audit", key: "audit" },
   { to: "/settings/backups", key: "backups" },
   { to: "/settings/security", key: "security" },
+  { to: "/settings/variables", key: "sharedVariables" },
   { to: "/settings/storage", key: "storage" },
   { to: "/settings/updates", key: "updates" },
 ] as const;

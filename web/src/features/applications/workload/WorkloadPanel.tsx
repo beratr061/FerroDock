@@ -8,6 +8,7 @@ import { Button, InlineAlert, TextField } from "@/shared/ui";
 
 import { useSaveWorkload, workloadQuery, type WorkloadSettings } from "./api";
 import { HealthFields } from "./HealthFields";
+import { OptionFields } from "./OptionFields";
 import { inRange, limitsRange, toForm, toRequest, type WorkloadForm } from "./workloadForm";
 
 function WorkloadEditor({ applicationId, settings }: { applicationId: string; settings: WorkloadSettings }) {
@@ -50,6 +51,9 @@ function WorkloadEditor({ applicationId, settings }: { applicationId: string; se
       </div>
       <div className="border-t border-border pt-4">
         <HealthFields form={form} />
+      </div>
+      <div className="border-t border-border pt-4">
+        <OptionFields form={form} />
       </div>
       <div className="flex justify-end">
         <Button type="submit" busy={save.isPending} disabled={!form.formState.isDirty}>

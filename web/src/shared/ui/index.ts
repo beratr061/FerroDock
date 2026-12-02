@@ -8,5 +8,6 @@ export { Logo } from "./Logo";
 export { type Segment, SegmentedControl } from "./SegmentedControl";
 export { SelectField, type SelectOption } from "./SelectField";
 export { StatusBadge, type StatusTone } from "./StatusBadge";
+export { TextAreaField } from "./TextAreaField";
 export { TextField } from "./TextField";
 export { ThemeSwitcher } from "./ThemeSwitcher";

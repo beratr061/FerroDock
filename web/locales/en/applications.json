@@ -66,7 +66,10 @@
     "kind": {
       "deploy": "Deployment",
       "rollback": "Rollback"
-    }
+    },
+    "rebuild": "Rebuild",
+    "rebuildHint": "Build again without the cache, even when the commit has not changed",
+    "crashLoop": "{{name}} keeps crashing: Docker has restarted it {{count}} times. Check the logs."
   },
   "domains": {
     "title": "Domains",
@@ -121,26 +124,6 @@
     "strippedLabel": "path stripped",
     "wwwLabel": "www redirect",
     "externalLabel": "external certificate"
-  },
-  "variables": {
-    "title": "Environment variables",
-    "description": "Encrypted at rest and passed to the container and to Docker Compose. Changes apply on the next deployment.",
-    "mode": "Editor",
-    "modeList": "List",
-    "modeFile": ".env file",
-    "key": "Name",
-    "value": "Value",
-    "secret": "Secret: hide the value after saving",
-    "remove": "Remove",
-    "hidden": "secret, unchanged",
-    "reveal": "Reveal",
-    "replace": "Replace",
-    "add": "Add variable",
-    "save": "Save variables",
-    "applyFile": "Apply to list",
-    "empty": "No variables yet.",
-    "hiddenKept": "{{count}} secret values are not shown here and stay unchanged unless you list the same name.",
-    "invalidLines": "Skipped lines that are not NAME=value: {{lines}}"
   },
   "terminal": {
     "open": "Terminal",
@@ -246,7 +229,9 @@
       "ignored_tag": "tag push, ignored",
       "ignored_deleted": "branch deleted, ignored",
       "ignored_event": "not a push event, ignored",
-      "rejected": "rejected, the signature or secret did not match"
+      "rejected": "rejected, the signature or secret did not match",
+      "ignored_duplicate": "commit is already being deployed, ignored",
+      "ignored_paths": "no watched file changed, skipped"
     }
   },
   "gitCredential": {
@@ -259,5 +244,46 @@
     "none": "No token stored; the repository is cloned without credentials.",
     "save": "Save token",
     "remove": "Remove token"
+  },
+  "delivery": {
+    "title": "Deploy rules",
+    "description": "Decide which pushes deploy and what runs around a release.",
+    "watchPaths": "Watch paths",
+    "watchPathsHint": "One glob per line. A push deploys only when a changed file matches; a folder name covers everything in it, ! excludes and the last match wins. Empty means every push. Bitbucket does not send file names, so its pushes always deploy.",
+    "preDeploy": "Pre-deploy command",
+    "preDeployHint": "Runs once in the new image with the same variables and volumes, before the old container stops. If it fails, the deployment stops and the old version keeps running. Good for database migrations.",
+    "postDeploy": "Post-deploy command",
+    "postDeployHint": "Runs in the new container once it is live. A failure is logged but does not undo the deployment. Rollbacks skip both commands.",
+    "drain": "Drain time (s)",
+    "drainHint": "How long the old container keeps serving open requests after traffic moves. Blue-green only.",
+    "save": "Save deploy rules"
+  },
+  "files": {
+    "title": "Files",
+    "description": "Text files written into the container before it starts, such as configuration. Contents are encrypted and apply on the next deployment.",
+    "add": "Add file",
+    "path": "Container path",
+    "pathInvalid": "Enter an absolute path such as /etc/app/config.yml.",
+    "content": "Content",
+    "save": "Save file",
+    "size": "{{size}} bytes",
+    "edit": "Edit",
+    "remove": "Remove",
+    "confirmRemove": "Remove file",
+    "empty": "No files."
+  },
+  "options": {
+    "title": "Advanced container options",
+    "runInit": "Run an init process (reaps zombies)",
+    "gpus": "Give access to all GPUs",
+    "shmSize": "Shared memory (MiB)",
+    "nofile": "Open file limit",
+    "dockerDefault": "Docker default",
+    "extraHosts": "Extra hosts",
+    "extraHostsHint": "One name:address per line. Use host-gateway as the address to reach the server itself.",
+    "capAdd": "Grant capabilities",
+    "capAddHint": "Needs the admin role. NET_ADMIN, IPC_LOCK, SYS_NICE, SYS_PTRACE, SYS_RESOURCE or SYS_TIME.",
+    "capDrop": "Drop capabilities",
+    "capDropHint": "For example ALL, NET_RAW or SETUID."
   }
 }

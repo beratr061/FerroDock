@@ -155,7 +155,9 @@
     "confirm": "Doğrula ve aç",
     "recoveryWarning": "Bu kurtarma kodlarını güvenli bir yere kaydedin. Her biri bir kez çalışır ve bir daha gösterilmez.",
     "saved": "Kaydettim",
-    "codesLeft_one": "{{count}} kurtarma kodu kaldı.",
-    "codesLeft_other": "{{count}} kurtarma kodu kaldı."
+    "codesLeft": "Kalan kurtarma kodu: {{count}}"
+  },
+  "sharedVariables": {
+    "title": "Paylaşılan değişkenler"
   }
 }

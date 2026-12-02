@@ -1,9 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { api, unwrap, type Schemas } from "@/shared/api/client";
-
-export type Variable = Schemas["VariableDto"];
-export type VariableInput = Schemas["VariableInputDto"];
+import { api, unwrap } from "@/shared/api/client";
+import type { VariableInput } from "@/shared/variables";
 
 export function variablesQuery(applicationId: string) {
   return queryOptions({

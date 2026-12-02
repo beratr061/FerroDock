@@ -1,0 +1,36 @@
+{
+  "title": "Ortam değişkenleri",
+  "description": "Şifreli saklanır, konteynere ve Docker Compose'a aktarılır. Değişiklikler bir sonraki dağıtımda geçerli olur.",
+  "mode": "Düzenleyici",
+  "modeList": "Liste",
+  "modeFile": ".env dosyası",
+  "key": "Ad",
+  "value": "Değer",
+  "secret": "Gizli: kaydettikten sonra değeri gizle",
+  "remove": "Kaldır",
+  "hidden": "gizli, değişmedi",
+  "reveal": "Göster",
+  "replace": "Değiştir",
+  "add": "Değişken ekle",
+  "save": "Değişkenleri kaydet",
+  "applyFile": "Listeye uygula",
+  "empty": "Henüz değişken yok.",
+  "hiddenKept": "{{count}} gizli değer burada gösterilmez; aynı adı yazmadıkça değişmeden kalır.",
+  "invalidLines": "AD=değer biçiminde olmayan satırlar atlandı: {{lines}}",
+  "references": "Paylaşılan değerler için ${{project.NAME}}, ${{environment.NAME}} veya ${{organization.NAME}}, buradaki başka bir değişken için ${{NAME}} yazın. Bilinmeyen bir ad deploy'u durdurur. Metni olduğu gibi bırakmak için $${{ yazın.",
+  "scope": {
+    "label": "Kullanım",
+    "runtime": "Çalışma",
+    "build": "Build",
+    "all": "İkisi",
+    "hint": "Build değişkenleri Dockerfile'a ARG olarak gider. Gizli olanlar bunun yerine bağlanır ve imajda kalmaz: RUN --mount=type=secret,id=NAME,env=NAME."
+  },
+  "shared": {
+    "title": "Paylaşılan değişkenler",
+    "level": "Düzey",
+    "wholeProject": "Tüm proje",
+    "organization": "Organizasyondaki her uygulama {{reference}} ile kullanabilir.",
+    "project": "Bu projedeki her uygulama {{reference}} ile kullanabilir.",
+    "environment": "Bu ortamdaki uygulamalar {{reference}} ile kullanabilir."
+  }
+}

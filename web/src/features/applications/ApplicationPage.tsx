@@ -12,9 +12,11 @@ import { ApplicationTabs } from "./ApplicationTabs";
 import { ComposeTrustPanel } from "./ComposeTrustPanel";
 import { WebhookPanel } from "./WebhookPanel";
 import { ContainerTerminal } from "./ContainerTerminal";
+import { DeliveryPanel } from "./delivery/DeliveryPanel";
 import { DeploymentsPanel } from "./deployments/DeploymentsPanel";
 import { DeployKeyPanel } from "./DeployKeyPanel";
 import { DomainsPanel } from "./domains/DomainsPanel";
+import { FilesPanel } from "./files/FilesPanel";
 import { LogsPanel } from "./logs/LogsPanel";
 import { RuntimePanel } from "./runtime/RuntimePanel";
 import { VolumeBackups } from "./runtime/VolumeBackups";
@@ -31,14 +33,19 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
     case "logs":
       return <LogsPanel applicationId={application.id} />;
     case "environment":
-      return <VariablesPanel applicationId={application.id} />;
+      return <VariablesPanel application={application} />;
     case "domains":
       return <DomainsPanel applicationId={application.id} compose={isCompose(application)} />;
     case "storage":
       return (
         <>
           <RuntimePanel application={application} />
-          {isCompose(application) ? null : <WorkloadPanel applicationId={application.id} />}
+          {isCompose(application) ? null : (
+            <>
+              <FilesPanel applicationId={application.id} />
+              <WorkloadPanel applicationId={application.id} />
+            </>
+          )}
           <VolumeBackups application={application} />
         </>
       );
@@ -46,6 +53,7 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
       return (
         <>
           <ApplicationSettings application={application} />
+          <DeliveryPanel application={application} />
           {application.source.kind === "git" ? <WebhookPanel application={application} /> : null}
           {isCompose(application) ? <ComposeTrustPanel application={application} /> : null}
           <DeployKeyPanel application={application} />

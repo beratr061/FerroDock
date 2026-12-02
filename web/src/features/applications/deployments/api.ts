@@ -36,8 +36,13 @@ function useInvalidateDeployments(applicationId: string) {
 export function useDeploy(applicationId: string) {
   const invalidate = useInvalidateDeployments(applicationId);
   return useMutation({
-    mutationFn: () =>
-      unwrap(api.POST("/api/v1/applications/{id}/deployments", { params: { path: { id: applicationId } } })),
+    mutationFn: (rebuild: boolean) =>
+      unwrap(
+        api.POST("/api/v1/applications/{id}/deployments", {
+          params: { path: { id: applicationId } },
+          body: { rebuild },
+        }),
+      ),
     onSuccess: invalidate,
   });
 }

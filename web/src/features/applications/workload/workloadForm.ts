@@ -1,8 +1,9 @@
 import type { HealthKind, WorkloadSettings } from "./api";
+import { optionsToForm, optionsToRequest, type OptionsForm } from "./optionsForm";
 
 export type HealthMode = "none" | HealthKind;
 
-export interface WorkloadForm {
+export interface WorkloadForm extends OptionsForm {
   memory: string;
   cpus: string;
   stopGrace: string;
@@ -39,6 +40,7 @@ const text = (value: number | null | undefined, fallback = ""): string => (value
 export function toForm(settings: WorkloadSettings): WorkloadForm {
   const health = settings.health ?? null;
   return {
+    ...optionsToForm(settings.options),
     memory: text(settings.memory_limit_mb),
     cpus: settings.cpu_limit_millis == null ? "" : String(settings.cpu_limit_millis / MILLIS_PER_CPU),
     stopGrace: String(settings.stop_grace_seconds),
@@ -77,5 +79,6 @@ export function toRequest(form: WorkloadForm): WorkloadSettings {
     cpu_limit_millis: cpus == null ? null : Math.round(cpus * MILLIS_PER_CPU),
     stop_grace_seconds: Number(form.stopGrace),
     health: toHealth(form),
+    options: optionsToRequest(form),
   };
 }

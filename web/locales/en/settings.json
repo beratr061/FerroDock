@@ -155,7 +155,9 @@
     "confirm": "Confirm and turn on",
     "recoveryWarning": "Save these recovery codes somewhere safe. Each works once, and they are not shown again.",
     "saved": "I saved them",
-    "codesLeft_one": "{{count}} recovery code left.",
-    "codesLeft_other": "{{count}} recovery codes left."
+    "codesLeft": "Recovery codes left: {{count}}"
+  },
+  "sharedVariables": {
+    "title": "Shared variables"
   }
 }

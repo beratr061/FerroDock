@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { RocketLaunchIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
-import { Button, InlineAlert } from "@/shared/ui";
+import { InlineAlert } from "@/shared/ui";
 
 import type { Application } from "../api";
+import { CrashNotice } from "./CrashNotice";
+import { DeployButtons } from "./DeployButtons";
 import { DeploymentLog } from "./DeploymentLog";
 import { DeploymentRow } from "./DeploymentRow";
 import { deploymentsQuery, useDeploy, type Deployment } from "./api";
@@ -56,7 +57,8 @@ export function DeploymentsPanel({ application }: { application: Application }) 
   const selected = chosen ?? list[0]?.id ?? null;
   const targets = rollbackTargets(list, application);
 
-  const onDeploy = (): void => deploy.mutate(undefined, { onSuccess: (created) => setChosen(created.id) });
+  const onDeploy = (rebuild: boolean): void =>
+    deploy.mutate(rebuild, { onSuccess: (created) => setChosen(created.id) });
 
   return (
     <section className="flex flex-col gap-3">
@@ -65,10 +67,9 @@ export function DeploymentsPanel({ application }: { application: Application }) 
           <h2 className="text-lg text-text">{t("deployments.title")}</h2>
           <p className="text-muted">{t("deployments.description")}</p>
         </div>
-        <Button icon={<RocketLaunchIcon size={16} aria-hidden />} busy={deploy.isPending} onClick={onDeploy}>
-          {t("deployments.deploy")}
-        </Button>
+        <DeployButtons application={application} pending={deploy.isPending} onDeploy={onDeploy} />
       </header>
+      <CrashNotice applicationId={application.id} />
       {deploy.isError ? <InlineAlert tone="danger">{errorMessage(deploy.error, t)}</InlineAlert> : null}
       {deployments.isError ? <InlineAlert tone="danger">{errorMessage(deployments.error, t)}</InlineAlert> : null}
       {deployments.isPending ? <div aria-hidden className="skeleton h-16" /> : null}

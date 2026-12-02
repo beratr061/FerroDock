@@ -10,6 +10,7 @@ import { InlineAlert } from "@/shared/ui";
 import { projectQuery, type Project } from "./api";
 import { EnvironmentList } from "./EnvironmentList";
 import { ProjectSettings } from "./ProjectSettings";
+import { ProjectVariables } from "./ProjectVariables";
 
 export function ProjectDetailPage({ renderWorkloads }: { renderWorkloads?: (project: Project) => ReactNode }) {
   const { t } = useTranslation("projects");
@@ -36,6 +37,7 @@ export function ProjectDetailPage({ renderWorkloads }: { renderWorkloads?: (proj
           </header>
           {renderWorkloads?.(project.data)}
           <EnvironmentList project={project.data} />
+          <ProjectVariables project={project.data} />
           <ProjectSettings project={project.data} />
         </>
       ) : null}
