@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use ferrodock_core::AppResult;
 use ferrodock_db::deployments::{DeploySettings, DeploymentKind};
-use ferrodock_infra::docker::WorkloadSpec;
+use ferrodock_infra::docker::{AttendedCommand, AttendedEnd, WorkloadSpec};
 
 use super::artifact::Job;
 
@@ -42,19 +42,25 @@ impl Job<'_> {
             return;
         }
         self.log.step("Running the post-deploy command").await;
-        let limits = (POST_DEPLOY_TIMEOUT, self.cancel);
+        let command = AttendedCommand {
+            container,
+            script: command,
+            run_id: self.deployment.id,
+            timeout: POST_DEPLOY_TIMEOUT,
+        };
         let outcome = self
             .ctx
             .docker
-            .run_in_workload(container, command, self.log, limits)
+            .run_attended(command, self.log, self.cancel)
             .await;
-        if let Err(error) = outcome {
-            let note = format!(
-                "Post-deploy command failed ({}); the new version stays live",
-                error.code()
-            );
-            self.log.step(&note).await;
-        }
+        let problem = match outcome {
+            Ok(AttendedEnd::Exited(0)) => return,
+            Ok(AttendedEnd::Exited(code)) => format!("exit code {code}"),
+            Ok(AttendedEnd::TimedOut) => "time limit reached".to_owned(),
+            Err(error) => error.code().to_owned(),
+        };
+        let note = format!("Post-deploy command failed ({problem}); the new version stays live");
+        self.log.step(&note).await;
     }
 
     pub async fn drain(&self, rules: &DeploySettings) {

@@ -1,4 +1,6 @@
+mod attended;
 mod build;
+mod cleanup;
 mod compose_override;
 mod compose_policy;
 mod compose_runner;
@@ -31,6 +33,7 @@ use bollard::Docker;
 use ferrodock_core::{AppError, AppResult, ErrorKind};
 use serde::Serialize;
 
+pub use attended::{AttendedCommand, AttendedEnd};
 pub use build::{BuildOutput, ImageBuild, build_image, label_image, secret_variable};
 pub use compose_override::OVERRIDE_FILE;
 pub use compose_policy::audit_compose;

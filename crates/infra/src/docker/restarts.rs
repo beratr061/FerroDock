@@ -1,8 +1,11 @@
 use bollard::models::{ContainerInspectResponse, ContainerStateStatusEnum};
+use ferrodock_core::Id;
 use time::format_description::well_known::Rfc3339;
 use time::{Duration, OffsetDateTime};
 
 use super::DockerEngine;
+use super::databases::DATABASE_LABEL;
+use super::workloads::APPLICATION_LABEL;
 
 const LOOP_RESTARTS: i64 = 3;
 const STABLE_AFTER: Duration = Duration::minutes(5);
@@ -34,7 +37,24 @@ fn judge(details: &ContainerInspectResponse, now: OffsetDateTime) -> RestartStat
     }
 }
 
+fn owner(details: &ContainerInspectResponse) -> Option<Id> {
+    let labels = details.config.as_ref()?.labels.as_ref()?;
+    labels
+        .get(APPLICATION_LABEL)
+        .or_else(|| labels.get(DATABASE_LABEL))?
+        .parse()
+        .ok()
+}
+
 impl DockerEngine {
+    pub async fn crash_loop(&self, id: &str) -> Option<(Id, RestartState)> {
+        let details = self.client.inspect_container(id, None).await.ok()?;
+        let state = judge(&details, OffsetDateTime::now_utc());
+        owner(&details)
+            .filter(|_| state.crash_looping)
+            .zip(Some(state))
+    }
+
     pub async fn restart_state(&self, id: &str) -> RestartState {
         self.client
             .inspect_container(id, None)

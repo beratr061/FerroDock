@@ -88,7 +88,7 @@ pub async fn deployment_log(
 ) -> ApiResult<Json<DeploymentLogDto>> {
     let offset = query.offset.unwrap_or_default();
     let (deployment, chunk) = state.deployments.log(&principal, id.into(), offset).await?;
-    Ok(Json(DeploymentLogDto::new(&deployment, chunk)))
+    Ok(Json(DeploymentLogDto::new(deployment.status, chunk)))
 }
 
 #[utoipa::path(

@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO cleanup_settings\n             (enabled, schedule, timezone, scopes, disk_percent, clean_when_full, next_run_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7)\n             ON CONFLICT (singleton) DO UPDATE SET enabled = $1, schedule = $2, timezone = $3,\n             scopes = $4, disk_percent = $5, clean_when_full = $6, next_run_at = $7",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bool",
+        "Text",
+        "Text",
+        "TextArray",
+        "Int4",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2b2b029545ebe7e8eb879c1f7e9da46b010f6b218d9793948d081774a2130514"
+}

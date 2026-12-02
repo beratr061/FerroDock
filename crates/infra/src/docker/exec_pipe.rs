@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use bollard::container::LogOutput;
 use bollard::exec::{StartExecOptions, StartExecResults};
+use bollard::models::ExecConfig;
 use ferrodock_core::{AppError, AppResult};
 use futures_util::{Stream, StreamExt};
 use tokio::io::AsyncWriteExt;
@@ -58,6 +59,16 @@ fn stdout_only(output: RawOutput, stderr: Arc<Mutex<Vec<u8>>>) -> PipeOutput {
     }))
 }
 
+impl PipeDone {
+    pub(super) fn exec_id(&self) -> &str {
+        &self.exec_id
+    }
+}
+
+fn shell(script: &str) -> Vec<String> {
+    vec!["sh".to_owned(), "-c".to_owned(), script.to_owned()]
+}
+
 impl DockerEngine {
     pub async fn open_pipe(
         &self,
@@ -65,10 +76,27 @@ impl DockerEngine {
         script: &str,
         with_input: bool,
     ) -> AppResult<ExecPipe> {
-        let command = vec!["sh".to_owned(), "-c".to_owned(), script.to_owned()];
+        self.open_exec(container, exec_config(shell(script), with_input))
+            .await
+    }
+
+    pub(super) async fn open_marked_pipe(
+        &self,
+        container: &str,
+        script: &str,
+        marker: &str,
+    ) -> AppResult<ExecPipe> {
+        let config = ExecConfig {
+            env: Some(vec![marker.to_owned()]),
+            ..exec_config(shell(script), false)
+        };
+        self.open_exec(container, config).await
+    }
+
+    async fn open_exec(&self, container: &str, config: ExecConfig) -> AppResult<ExecPipe> {
         let created = self
             .client
-            .create_exec(container, exec_config(command, with_input))
+            .create_exec(container, config)
             .await
             .map_err(docker_error)?;
         let options = StartExecOptions {

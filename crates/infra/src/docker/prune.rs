@@ -39,22 +39,31 @@ impl DockerEngine {
             ))
             .await
             .map(|response| response.space_reclaimed.unwrap_or(0));
-        let stale = HashMap::from([("until", vec![BUILD_CACHE_MAX_AGE])]);
-        let cache = self
-            .client
-            .prune_build(Some(
-                PruneBuildOptionsBuilder::new().filters(&stale).build(),
-            ))
-            .await
-            .map(|response| response.space_reclaimed.unwrap_or(0));
+        let images = images.map_err(docker_error);
+        let cache = self.prune_build_cache(Some(BUILD_CACHE_MAX_AGE)).await;
         [images, cache]
             .into_iter()
             .map(|result| {
                 result.unwrap_or_else(|error| {
-                    tracing::debug!(%error, "docker prune skipped");
+                    tracing::debug!(code = error.code(), "docker prune skipped");
                     0
                 })
             })
             .sum()
+    }
+
+    pub async fn prune_build_cache(&self, keep_newer_than: Option<&str>) -> AppResult<i64> {
+        let filters = keep_newer_than
+            .map(|age| HashMap::from([("until", vec![age])]))
+            .unwrap_or_default();
+        let options = PruneBuildOptionsBuilder::new()
+            .all(keep_newer_than.is_none())
+            .filters(&filters)
+            .build();
+        self.client
+            .prune_build(Some(options))
+            .await
+            .map(|response| response.space_reclaimed.unwrap_or(0))
+            .map_err(docker_error)
     }
 }

@@ -17,7 +17,7 @@ use ferrodock_engine::scheduled_backups::BackupJobContext;
 use ferrodock_engine::updater::UpdateLauncher;
 
 use crate::delivery::{deployment_services, domain_service, proxy_routes};
-use crate::{backups, databases as database_wiring, notifications};
+use crate::{backups, cleanup, databases as database_wiring, notifications, scheduled_tasks};
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::terminal::TerminalService;
 use ferrodock_engine::deploy::DeployContext;
@@ -153,6 +153,8 @@ fn app_state(
             databases,
             (audit.clone(), deploy.events.clone()),
         ),
+        scheduled_tasks: scheduled_tasks::service(config, store, audit.clone()),
+        cleanup: cleanup::service(config, store, deploy, audit.clone()),
         notifications: notifications::service(config, store, deploy.secrets.clone())?,
         deployments,
         webhooks,

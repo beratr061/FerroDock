@@ -89,11 +89,11 @@ impl From<Deployment> for DeploymentDto {
 }
 
 impl DeploymentLogDto {
-    pub fn new(deployment: &Deployment, chunk: LogChunk) -> Self {
+    pub fn new(status: DeploymentStatus, chunk: LogChunk) -> Self {
         Self {
             text: chunk.text,
             next_offset: chunk.next_offset,
-            status: deployment.status.into(),
+            status: status.into(),
         }
     }
 }

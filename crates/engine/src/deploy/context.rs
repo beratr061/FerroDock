@@ -12,8 +12,6 @@ use ferrodock_infra::docker::{
 use ferrodock_infra::proxy::ProxyRoutes;
 use ferrodock_infra::realtime::{Hub, Signal};
 
-pub const KEPT_IMAGES: usize = 5;
-
 #[derive(Clone)]
 pub struct DeployContext {
     pub docker: DockerEngine,

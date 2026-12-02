@@ -49,6 +49,7 @@ pub struct DeploymentRecord {
 
 pub const SUPERSEDED: &str = "DEPLOYMENT_SUPERSEDED";
 pub const DEFAULT_DRAIN_SECONDS: u16 = 5;
+const DEFAULT_KEPT_IMAGES: u8 = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeploySettings {
@@ -56,6 +57,7 @@ pub struct DeploySettings {
     pub pre_deploy_command: Option<String>,
     pub post_deploy_command: Option<String>,
     pub drain_seconds: u16,
+    pub kept_images: u8,
 }
 
 impl Default for DeploySettings {
@@ -65,6 +67,7 @@ impl Default for DeploySettings {
             pre_deploy_command: None,
             post_deploy_command: None,
             drain_seconds: DEFAULT_DRAIN_SECONDS,
+            kept_images: DEFAULT_KEPT_IMAGES,
         }
     }
 }

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use ferrodock_core::notice::Notice;
+use ferrodock_core::notice::{Notice, NoticeKind};
 use ferrodock_core::{AppError, AppResult, ErrorKind};
 use ferrodock_db::notifications::ChannelRecord;
 use tokio::sync::{Semaphore, mpsc};
@@ -36,6 +36,11 @@ impl NotificationService {
                 });
             }
         }
+    }
+
+    pub async fn is_wanted(&self, kind: NoticeKind) -> AppResult<bool> {
+        let channels = self.repo.subscribers(None, kind.as_str()).await?;
+        Ok(!channels.is_empty())
     }
 
     pub async fn recipients(&self, notice: &Notice) -> AppResult<Vec<ChannelRecord>> {

@@ -78,15 +78,16 @@ impl DockerEngine {
             .ok_or_else(|| AppError::validation("IMAGE_NOT_FOUND"))
     }
 
-    pub async fn remove_image(&self, reference: &str) {
+    pub async fn remove_image(&self, reference: &str) -> bool {
         let options = RemoveImageOptionsBuilder::new().noprune(false).build();
-        if let Err(error) = self
+        let removed = self
             .client
             .remove_image(reference, Some(options), None)
-            .await
-        {
+            .await;
+        if let Err(error) = &removed {
             tracing::debug!(%error, reference, "image not removed");
         }
+        removed.is_ok()
     }
 }
 

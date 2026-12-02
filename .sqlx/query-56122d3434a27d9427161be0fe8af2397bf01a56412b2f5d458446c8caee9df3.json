@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT watch_paths, pre_deploy_command, post_deploy_command, drain_seconds\n         FROM application_deploy_settings WHERE application_id = $1",
+  "query": "SELECT watch_paths, pre_deploy_command, post_deploy_command, drain_seconds, kept_images\n         FROM application_deploy_settings WHERE application_id = $1",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "drain_seconds"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "kept_images",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "kept_images"
+          }
+        }
       }
     ],
     "parameters": {
@@ -57,8 +68,9 @@
       false,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "d7052874ec043c6fbd821f84fe12bdfc59d6bb714483cc9538868bd7ae97cfae"
+  "hash": "56122d3434a27d9427161be0fe8af2397bf01a56412b2f5d458446c8caee9df3"
 }

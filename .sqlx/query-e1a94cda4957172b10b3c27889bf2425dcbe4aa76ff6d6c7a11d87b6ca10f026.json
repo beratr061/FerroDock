@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT k.image_ref, k.image_id FROM (\n                 SELECT d.application_id, d.image_ref, d.image_id, row_number() OVER (\n                     PARTITION BY d.application_id ORDER BY j.finished_at DESC NULLS LAST, d.id DESC\n                 ) AS position\n                 FROM deployments d JOIN jobs j ON j.id = d.job_id\n                 WHERE j.status = 'succeeded' AND d.image_id IS NOT NULL\n             ) k\n             LEFT JOIN application_deploy_settings s ON s.application_id = k.application_id\n             WHERE k.position <= COALESCE(s.kept_images, 5)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "image_ref",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "deployments",
+            "name": "image_ref"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "image_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "deployments",
+            "name": "image_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "e1a94cda4957172b10b3c27889bf2425dcbe4aa76ff6d6c7a11d87b6ca10f026"
+}

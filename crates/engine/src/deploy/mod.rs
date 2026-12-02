@@ -12,33 +12,23 @@ mod traffic;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use ferrodock_core::{AppError, AppResult, Id};
+use ferrodock_core::{AppError, AppResult};
 
 use ferrodock_db::jobs::JobRecord;
 use ferrodock_domain::variables::effective_variables;
 use ferrodock_infra::deploy_log::DeployLog;
 use ferrodock_infra::realtime::LogSignal;
 use tokio_util::sync::CancellationToken;
-use uuid::Uuid;
 
 use self::artifact::Job;
-pub use self::context::{DeployContext, KEPT_IMAGES, Names};
-use crate::jobs::JobHandler;
+pub use self::context::{DeployContext, Names};
+use crate::jobs::{JobHandler, payload_id};
 
 pub use ferrodock_db::deployments::DEPLOYMENT_JOB;
 
 #[derive(Debug, Clone)]
 pub struct DeployHandler {
     ctx: Arc<DeployContext>,
-}
-
-fn deployment_id(job: &JobRecord) -> AppResult<Id> {
-    job.payload
-        .get("deployment_id")
-        .and_then(|value| value.as_str())
-        .and_then(|value| Uuid::parse_str(value).ok())
-        .map(Id::from)
-        .ok_or_else(|| AppError::validation("JOB_PAYLOAD_INVALID"))
 }
 
 fn wants_rebuild(job: &JobRecord) -> bool {
@@ -61,7 +51,7 @@ impl DeployHandler {
         let not_found = || AppError::not_found("DEPLOYMENT_NOT_FOUND");
         let deployment = ctx
             .deployments
-            .find(deployment_id(job)?)
+            .find(payload_id(job, "deployment_id")?)
             .await?
             .ok_or_else(not_found)?;
         let organization_id = job.organization_id.ok_or_else(not_found)?;
@@ -131,7 +121,7 @@ impl JobHandler for DeployHandler {
     }
 
     async fn run(&self, job: &JobRecord, cancel: CancellationToken) -> AppResult<()> {
-        let id = deployment_id(job)?;
+        let id = payload_id(job, "deployment_id")?;
         let signal = LogSignal::new(self.ctx.hub.clone(), job.organization_id, id);
         let log = self.ctx.logs.open(id).await?.with_signal(signal);
         let result = self.deploy(job, &log, &cancel).await;
@@ -145,7 +135,9 @@ impl JobHandler for DeployHandler {
     }
 
     async fn finished(&self, job: &JobRecord) {
-        let Ok(id) = deployment_id(job) else { return };
+        let Ok(id) = payload_id(job, "deployment_id") else {
+            return;
+        };
         if let Ok(Some(deployment)) = self.ctx.deployments.find(id).await {
             self.ctx.announce(
                 job.organization_id,

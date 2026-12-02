@@ -69,7 +69,12 @@ fn payload(notice: &Notice, title: &str, link: Option<&str>) -> Value {
 }
 
 pub(super) fn message(notice: &Notice, language: Language, public_url: Option<&str>) -> Message {
-    let title = format!("{}: {}", heading(notice.kind, language), notice.subject);
+    let heading = heading(notice.kind, language);
+    let title = if notice.subject.is_empty() {
+        heading.to_owned()
+    } else {
+        format!("{heading}: {}", notice.subject)
+    };
     let error = notice
         .error_code
         .iter()

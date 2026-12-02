@@ -11,6 +11,7 @@ use crate::domains::is_compose;
 
 const MAX_COMMAND_CHARS: usize = 2000;
 const MAX_DRAIN_SECONDS: u16 = 300;
+const MAX_KEPT_IMAGES: u8 = 50;
 
 fn command(value: Option<String>) -> AppResult<Option<String>> {
     let Some(text) = value.map(|text| text.trim().to_owned()) else {
@@ -30,11 +31,17 @@ fn validated(settings: DeploySettings) -> AppResult<DeploySettings> {
             AppError::validation("DEPLOY_DRAIN_INVALID").with_param("max", MAX_DRAIN_SECONDS)
         );
     }
+    if !(1..=MAX_KEPT_IMAGES).contains(&settings.kept_images) {
+        return Err(
+            AppError::validation("DEPLOY_KEPT_IMAGES_INVALID").with_param("max", MAX_KEPT_IMAGES)
+        );
+    }
     Ok(DeploySettings {
         watch_paths: clean_patterns(&settings.watch_paths)?,
         pre_deploy_command: command(settings.pre_deploy_command)?,
         post_deploy_command: command(settings.post_deploy_command)?,
         drain_seconds: settings.drain_seconds,
+        kept_images: settings.kept_images,
     })
 }
 
@@ -71,6 +78,7 @@ impl DeploymentService {
             "pre_deploy": settings.pre_deploy_command.is_some(),
             "post_deploy": settings.post_deploy_command.is_some(),
             "drain_seconds": settings.drain_seconds,
+            "kept_images": settings.kept_images,
         });
         self.audit
             .change(actor, "deployment.settings_changed", id, details)

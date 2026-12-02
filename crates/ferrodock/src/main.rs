@@ -1,10 +1,13 @@
 mod backups;
+mod cleanup;
 mod container_events;
 mod databases;
 mod delivery;
 mod healthcheck;
 mod jobs;
+mod monitors;
 mod notifications;
+mod scheduled_tasks;
 mod serve;
 mod telemetry;
 mod update;

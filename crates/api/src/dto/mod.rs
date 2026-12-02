@@ -5,6 +5,7 @@ mod auth;
 mod backups;
 mod build;
 mod build_detection;
+mod cleanup;
 mod container_options;
 mod databases;
 mod deploy_settings;
@@ -18,6 +19,7 @@ mod password;
 mod projects;
 mod runtime_config;
 mod scheduled_backups;
+mod scheduled_tasks;
 mod two_factor;
 mod updates;
 mod variables;
@@ -37,6 +39,10 @@ pub use auth::{
 pub use backups::{BackupDto, BackupRequestedDto, MasterKeyDto, MasterKeyRequest};
 pub use build::BuildKindDto;
 pub use build_detection::{BuildSuggestionDto, ComposePreviewDto, DetectBuildRequest};
+pub use cleanup::{
+    CleanupOverviewDto, CleanupRequest, CleanupRunDto, CleanupScopeDto, CleanupSettingsRequest,
+    CleanupTriggerDto, DiskUsageDto,
+};
 pub use container_options::ContainerOptionsDto;
 pub use databases::{
     CreateDatabaseRequest, DatabaseActionDto, DatabaseActionRequest, DatabaseCredentialsDto,
@@ -73,6 +79,7 @@ pub use scheduled_backups::{
     BackupDestinationDto, BackupPolicyDto, BackupPolicyRequest, BackupRunDto,
     CreateBackupDestinationRequest, CreateBackupRequest, DestinationKindDto, S3DestinationRequest,
 };
+pub use scheduled_tasks::{ScheduledTaskDto, ScheduledTaskRequest, TaskRunDto};
 pub use two_factor::{
     PasswordConfirmation, RecoveryCodesDto, SecondFactorRequest, TotpChallengeDto, TotpCodeRequest,
     TotpEnrollmentDto, TwoFactorStatusDto,

@@ -145,6 +145,12 @@ impl NotificationRepo for PgStore {
     async fn claim_throttle(&self, key: &str, every: Duration) -> AppResult<bool> {
         let every = PgInterval::try_from(every).map_err(AppError::internal)?;
         sqlx::query!(
+            "DELETE FROM notification_throttles WHERE sent_at < now() - interval '60 days'"
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(db_error)?;
+        sqlx::query!(
             "INSERT INTO notification_throttles (key) VALUES ($1)
              ON CONFLICT (key) DO UPDATE SET sent_at = now()
              WHERE notification_throttles.sent_at <= now() - $2::interval",

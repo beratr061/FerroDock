@@ -1,6 +1,7 @@
 pub mod backup_store;
 pub mod builders;
 pub mod deploy_log;
+pub mod disk;
 pub mod docker;
 pub mod git;
 pub mod notify;

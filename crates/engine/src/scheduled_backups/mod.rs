@@ -11,7 +11,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::events::EventBus;
-use ferrodock_core::{AppError, AppResult, Id};
+use ferrodock_core::{AppResult, Id};
 use ferrodock_db::backups::{BACKUP_RESTORE_JOB, BACKUP_RUN_JOB, RunOutcome};
 use ferrodock_db::jobs::JobRecord;
 use ferrodock_db::{
@@ -19,10 +19,9 @@ use ferrodock_db::{
 };
 use ferrodock_infra::docker::DockerEngine;
 use tokio_util::sync::CancellationToken;
-use uuid::Uuid;
 
 use self::work::Work;
-use crate::jobs::JobHandler;
+use crate::jobs::{JobHandler, payload_id};
 
 #[derive(Clone)]
 pub struct BackupJobContext {
@@ -53,15 +52,6 @@ enum Operation {
 pub struct ScheduledBackupHandler {
     ctx: Arc<BackupJobContext>,
     operation: Operation,
-}
-
-fn run_id(job: &JobRecord) -> AppResult<Id> {
-    job.payload
-        .get("run_id")
-        .and_then(|value| value.as_str())
-        .and_then(|value| Uuid::parse_str(value).ok())
-        .map(Id::from)
-        .ok_or_else(|| AppError::validation("JOB_PAYLOAD_INVALID"))
 }
 
 impl ScheduledBackupHandler {
@@ -100,7 +90,7 @@ impl JobHandler for ScheduledBackupHandler {
     }
 
     async fn run(&self, job: &JobRecord, _cancel: CancellationToken) -> AppResult<()> {
-        let id = run_id(job)?;
+        let id = payload_id(job, "run_id")?;
         let result = self.execute(job, id).await;
         let outcome = match &result {
             Ok(outcome) => outcome.clone(),

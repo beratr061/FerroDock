@@ -1,17 +1,14 @@
 use std::collections::HashMap;
-use std::time::Duration;
 
 use bollard::models::{ContainerCreateBody, HostConfig, RestartPolicy, RestartPolicyNameEnum};
 use bollard::query_parameters::{CreateContainerOptionsBuilder, ListContainersOptionsBuilder};
 use ferrodock_core::{AppError, AppResult};
-use futures_util::StreamExt;
 use tokio_util::sync::CancellationToken;
 
 use super::workload_options::WorkloadFile;
 use super::workloads::{WorkloadSpec, container_body};
 use super::{DockerEngine, MANAGED_LABEL, docker_error};
 use crate::deploy_log::DeployLog;
-use crate::process::cancelled;
 
 const RELEASE_LABEL: &str = "ferrodock.release";
 
@@ -100,32 +97,5 @@ impl DockerEngine {
         self.prepare_and_start(id, files).await?;
         self.follow_output(id, Some(log), cancel).await?;
         Ok(self.exit_code(id).await)
-    }
-
-    pub async fn run_in_workload(
-        &self,
-        container: &str,
-        script: &str,
-        log: &DeployLog,
-        limits: (Duration, &CancellationToken),
-    ) -> AppResult<()> {
-        const FAILED: &str = "POST_DEPLOY_COMMAND_FAILED";
-        let (timeout, cancel) = limits;
-        let merged = format!("exec 2>&1\n{script}");
-        let work = async {
-            let mut pipe = self.open_pipe(container, &merged, false).await?;
-            while let Some(chunk) = pipe.stdout.next().await {
-                for line in String::from_utf8_lossy(&chunk?).lines() {
-                    log.line(line).await;
-                }
-            }
-            self.close_pipe(&pipe.done, FAILED).await
-        };
-        tokio::select! {
-            () = cancel.cancelled() => Err(cancelled()),
-            result = tokio::time::timeout(timeout, work) => {
-                result.unwrap_or_else(|_| Err(AppError::validation("POST_DEPLOY_COMMAND_TIMEOUT")))
-            }
-        }
     }
 }

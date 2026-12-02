@@ -11,9 +11,8 @@ use ferrodock_domain::databases::{DatabaseStatus, container_spec};
 use ferrodock_infra::deploy_log::{DeployLog, DeployLogs};
 use ferrodock_infra::docker::{DATABASE_LABEL, DatabaseSpec, DockerEngine};
 use tokio_util::sync::CancellationToken;
-use uuid::Uuid;
 
-use crate::jobs::JobHandler;
+use crate::jobs::{JobHandler, payload_id};
 
 const READINESS_TIMEOUT: Duration = Duration::from_secs(300);
 
@@ -34,15 +33,6 @@ impl std::fmt::Debug for DatabaseContext {
 #[derive(Debug, Clone)]
 pub struct DatabaseHandler {
     ctx: DatabaseContext,
-}
-
-fn database_id(job: &JobRecord) -> AppResult<Id> {
-    job.payload
-        .get("database_id")
-        .and_then(|value| value.as_str())
-        .and_then(|value| Uuid::parse_str(value).ok())
-        .map(Id::from)
-        .ok_or_else(|| AppError::validation("JOB_PAYLOAD_INVALID"))
 }
 
 impl DatabaseHandler {
@@ -134,7 +124,7 @@ impl JobHandler for DatabaseHandler {
     }
 
     async fn run(&self, job: &JobRecord, cancel: CancellationToken) -> AppResult<()> {
-        let id = database_id(job)?;
+        let id = payload_id(job, "database_id")?;
         let record = self.record(job, id).await?;
         self.ctx.logs.remove(id).await;
         let log = self.ctx.logs.open(id).await?;

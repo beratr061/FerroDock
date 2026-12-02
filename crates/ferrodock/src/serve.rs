@@ -3,13 +3,18 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use ferrodock_api::AppState;
 use ferrodock_core::config::AppConfig;
+use ferrodock_core::events::EventBus;
 use ferrodock_core::{AppError, AppResult};
+use ferrodock_db::pg::PgStore;
 use ferrodock_domain::auth::AuthService;
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
-use crate::{backups, container_events, databases, jobs, wiring};
+use crate::{
+    backups, cleanup, container_events, databases, jobs, monitors, scheduled_tasks, wiring,
+};
 
 const SESSION_PURGE_INTERVAL: Duration = Duration::from_secs(3600);
 const HTTP_DRAIN_TIMEOUT: Duration = Duration::from_secs(10);
@@ -25,41 +30,68 @@ pub async fn run(config: AppConfig) -> AppResult<()> {
     tokio::spawn(wired.state.notifications.clone().dispatch(wired.notices));
     spawn_session_purger(wired.state.auth.clone());
     let background = CancellationToken::new();
-    let runner = jobs::start(
+    let runners = jobs::start(
         &wired.store,
         jobs::Contexts {
             deploy: wired.deploy.clone(),
             backup: wired.backup.clone(),
             databases: wired.databases.clone(),
             backup_jobs: wired.backup_jobs.clone(),
+            tasks: scheduled_tasks::context(&config, &wired.store, &wired.deploy),
+            cleanup: cleanup::context(&wired.store, &wired.deploy, wired.state.updates.clone()),
             events: wired.events.clone(),
         },
         config.job_concurrency,
         &background,
     );
-    backups::schedule(&config, Arc::new(wired.store.clone()), background.clone());
-    databases::schedule_backups(
-        wired.state.scheduled_backups.clone(),
-        databases::backup_root(&config),
-        background.clone(),
-    );
-    container_events::forward(
-        wired.state.docker.clone(),
-        wired.state.hub.clone(),
-        background.clone(),
+    schedule_upkeep(
+        &config,
+        (&wired.state, &wired.store),
+        wired.events,
+        &background,
     );
     let listener = TcpListener::bind(config.bind_addr)
         .await
         .map_err(AppError::internal)?;
     let served = serve_http(listener, wired.state).await;
     background.cancel();
-    let _ = runner.await;
+    for runner in runners {
+        let _ = runner.await;
+    }
     wired.store.close().await;
     served?;
     Ok(())
 }
 
-async fn serve_http(listener: TcpListener, state: ferrodock_api::AppState) -> AppResult<()> {
+fn schedule_upkeep(
+    config: &AppConfig,
+    (state, store): (&AppState, &PgStore),
+    events: Arc<dyn EventBus>,
+    background: &CancellationToken,
+) {
+    backups::schedule(config, Arc::new(store.clone()), background.clone());
+    databases::schedule_backups(
+        state.scheduled_backups.clone(),
+        databases::backup_root(config),
+        background.clone(),
+    );
+    scheduled_tasks::schedule(state.scheduled_tasks.clone(), background.clone());
+    cleanup::schedule(state.cleanup.clone(), background.clone());
+    monitors::watch_updates(
+        state.updates.clone(),
+        state.notifications.clone(),
+        events.clone(),
+        background.clone(),
+    );
+    let monitor = monitors::CrashMonitor {
+        docker: state.docker.clone(),
+        owners: Arc::new(store.clone()),
+        events,
+    };
+    container_events::forward(monitor, state.hub.clone(), background.clone());
+}
+
+async fn serve_http(listener: TcpListener, state: AppState) -> AppResult<()> {
     log_address(&listener)?;
     let app = ferrodock_api::router(state).into_make_service_with_connect_info::<SocketAddr>();
     let stopping = stop_on_signal();

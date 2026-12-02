@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM jobs WHERE id IN (\n                 SELECT r.job_id FROM cleanup_runs r ORDER BY r.created_at DESC OFFSET $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "20d119484b653e44b4955d83f4344c11fe0033cfc35678325fc5350520879097"
+}

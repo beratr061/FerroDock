@@ -1,24 +1,42 @@
+use std::collections::HashSet;
 use std::time::Duration;
 
-use ferrodock_infra::docker::{ContainerEvent, DockerEngine};
+use ferrodock_infra::docker::{ContainerEvent, DockerEngine, EventStream};
 use ferrodock_infra::realtime::{Hub, Signal};
 use futures_util::StreamExt;
 use tokio_util::sync::CancellationToken;
+
+use crate::monitors::CrashMonitor;
 
 const RETRY_DELAY: Duration = Duration::from_secs(10);
 const PROXY_NAME_PREFIX: &str = "ferrodock-traefik";
 const COALESCE: Duration = Duration::from_millis(300);
 
-pub fn forward(docker: DockerEngine, hub: Hub, shutdown: CancellationToken) {
+pub fn forward(monitor: CrashMonitor, hub: Hub, shutdown: CancellationToken) {
     tokio::spawn(async move {
         while !shutdown.is_cancelled() {
-            relay(&docker, &hub, &shutdown).await;
+            relay(&monitor, &hub, &shutdown).await;
             tokio::select! {
                 () = shutdown.cancelled() => return,
                 () = tokio::time::sleep(RETRY_DELAY) => {}
             }
         }
     });
+}
+
+#[derive(Default)]
+struct Burst {
+    proxy_started: bool,
+    died: HashSet<String>,
+}
+
+impl Burst {
+    fn add(&mut self, event: ContainerEvent) {
+        self.proxy_started |= is_proxy_start(&event);
+        if event.action == "die" {
+            self.died.insert(event.id);
+        }
+    }
 }
 
 fn is_proxy_start(event: &ContainerEvent) -> bool {
@@ -31,30 +49,31 @@ async fn rejoin_proxy(docker: &DockerEngine) {
     }
 }
 
-async fn relay(docker: &DockerEngine, hub: &Hub, shutdown: &CancellationToken) {
-    let mut events = docker.container_events();
-    rejoin_proxy(docker).await;
+async fn next_burst(events: &mut EventStream, shutdown: &CancellationToken) -> Option<Burst> {
+    let first = tokio::select! {
+        () = shutdown.cancelled() => return None,
+        next = events.next() => next?.ok()?,
+    };
+    let mut burst = Burst::default();
+    burst.add(first);
+    let window = tokio::time::sleep(COALESCE);
+    tokio::pin!(window);
     loop {
-        let next = tokio::select! {
-            () = shutdown.cancelled() => return,
-            next = events.next() => next,
-        };
-        let Some(Ok(event)) = next else { return };
-        let mut proxy_started = is_proxy_start(&event);
-        let window = tokio::time::sleep(COALESCE);
-        tokio::pin!(window);
-        loop {
-            tokio::select! {
-                () = &mut window => break,
-                more = events.next() => {
-                    let Some(Ok(event)) = more else { return };
-                    proxy_started |= is_proxy_start(&event);
-                }
-            }
+        tokio::select! {
+            () = &mut window => return Some(burst),
+            more = events.next() => burst.add(more?.ok()?),
         }
-        if proxy_started {
-            rejoin_proxy(docker).await;
+    }
+}
+
+async fn relay(monitor: &CrashMonitor, hub: &Hub, shutdown: &CancellationToken) {
+    let mut events = monitor.docker.container_events();
+    rejoin_proxy(&monitor.docker).await;
+    while let Some(burst) = next_burst(&mut events, shutdown).await {
+        if burst.proxy_started {
+            rejoin_proxy(&monitor.docker).await;
         }
         hub.publish(None, Signal::ContainersChanged);
+        monitor.inspect(burst.died).await;
     }
 }

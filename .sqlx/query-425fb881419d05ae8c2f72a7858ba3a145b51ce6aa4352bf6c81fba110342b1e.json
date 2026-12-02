@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notification_throttles WHERE sent_at < now() - interval '60 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "425fb881419d05ae8c2f72a7858ba3a145b51ce6aa4352bf6c81fba110342b1e"
+}

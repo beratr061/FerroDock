@@ -16,6 +16,7 @@ pub struct DeploySettingsDto {
     pub pre_deploy_command: Option<String>,
     pub post_deploy_command: Option<String>,
     pub drain_seconds: u16,
+    pub kept_images: u8,
 }
 
 impl From<DeploySettings> for DeploySettingsDto {
@@ -25,6 +26,7 @@ impl From<DeploySettings> for DeploySettingsDto {
             pre_deploy_command: settings.pre_deploy_command,
             post_deploy_command: settings.post_deploy_command,
             drain_seconds: settings.drain_seconds,
+            kept_images: settings.kept_images,
         }
     }
 }
@@ -36,6 +38,7 @@ impl From<DeploySettingsDto> for DeploySettings {
             pre_deploy_command: settings.pre_deploy_command,
             post_deploy_command: settings.post_deploy_command,
             drain_seconds: settings.drain_seconds,
+            kept_images: settings.kept_images,
         }
     }
 }

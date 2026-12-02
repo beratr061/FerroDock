@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT enabled, schedule, timezone, scopes, disk_percent, clean_when_full, next_run_at\n             FROM cleanup_settings",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "cleanup_settings",
+            "name": "enabled"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "schedule",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cleanup_settings",
+            "name": "schedule"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "timezone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cleanup_settings",
+            "name": "timezone"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "scopes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "cleanup_settings",
+            "name": "scopes"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "disk_percent",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "cleanup_settings",
+            "name": "disk_percent"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "clean_when_full",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "cleanup_settings",
+            "name": "clean_when_full"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "next_run_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "cleanup_settings",
+            "name": "next_run_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f9eb091be6aa5272ca5e6d395d2a32b8c1fae67b29982938febea92e7bf4f39b"
+}

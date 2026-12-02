@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE cleanup_settings SET next_run_at = $2 WHERE next_run_at = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b42913a58fe5fad6107d68009dfbc4774d2667cb42162159ef3f3456f2498e84"
+}

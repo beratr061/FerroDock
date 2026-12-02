@@ -6,6 +6,7 @@ use ferrodock_domain::applications::ApplicationService;
 use ferrodock_domain::audit::AuditLog;
 use ferrodock_domain::auth::AuthService;
 use ferrodock_domain::backups::BackupService;
+use ferrodock_domain::cleanup::CleanupService;
 use ferrodock_domain::databases::DatabaseService;
 use ferrodock_domain::deployments::DeploymentService;
 use ferrodock_domain::domains::DomainService;
@@ -13,6 +14,7 @@ use ferrodock_domain::notifications::NotificationService;
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::runtime_config::RuntimeConfigService;
 use ferrodock_domain::scheduled_backups::ScheduledBackupService;
+use ferrodock_domain::scheduled_tasks::ScheduledTaskService;
 use ferrodock_domain::terminal::TerminalService;
 use ferrodock_domain::variables::{SharedVariableService, VariableService};
 use ferrodock_domain::webhooks::WebhookService;
@@ -49,6 +51,8 @@ pub struct AppState {
     pub runtime_configs: RuntimeConfigService,
     pub databases: DatabaseService,
     pub scheduled_backups: ScheduledBackupService,
+    pub scheduled_tasks: ScheduledTaskService,
+    pub cleanup: CleanupService,
     pub notifications: NotificationService,
     pub terminal: TerminalService,
     pub backups: BackupService,

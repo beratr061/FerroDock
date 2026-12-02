@@ -8,7 +8,7 @@ use ferrodock_db::jobs::{JobOutcome, JobRecord};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use super::{JobHandler, JobSignal};
+use super::{Activity, JobHandler, JobSignal};
 
 #[derive(Debug, Clone)]
 pub struct RunnerConfig {
@@ -26,6 +26,7 @@ pub struct JobRunner {
     repo: Arc<dyn JobQueue>,
     handlers: Arc<HashMap<&'static str, Arc<dyn JobHandler>>>,
     signal: JobSignal,
+    activity: Activity,
     config: Arc<RunnerConfig>,
     tasks: TaskTracker,
     interrupt: CancellationToken,
@@ -45,6 +46,7 @@ impl JobRunner {
             repo,
             handlers: Arc::new(HashMap::new()),
             signal,
+            activity: Activity::default(),
             config: Arc::new(config),
             tasks: TaskTracker::new(),
             interrupt: CancellationToken::new(),
@@ -54,6 +56,12 @@ impl JobRunner {
     #[must_use]
     pub fn register(mut self, handler: Arc<dyn JobHandler>) -> Self {
         Arc::make_mut(&mut self.handlers).insert(handler.kind(), handler);
+        self
+    }
+
+    #[must_use]
+    pub fn reporting_to(mut self, activity: Activity) -> Self {
+        self.activity = activity;
         self
     }
 
@@ -112,13 +120,12 @@ impl JobRunner {
     fn spawn(&self, job: JobRecord, cancel: CancellationToken) {
         let runner = self.clone();
         self.tasks.spawn(async move {
-            let outcome = runner.execute(&job, cancel).await;
-            if runner.interrupt.is_cancelled()
-                && outcome == JobOutcome::Cancelled
-                && let Err(error) = runner.repo.release(job.id).await
-            {
-                tracing::error!(code = error.code(), job = %job.id, "job release failed");
+            let active = runner.activity.read().await;
+            let mut outcome = runner.execute(&job, cancel).await;
+            if runner.interrupt.is_cancelled() && outcome == JobOutcome::Cancelled {
+                outcome = runner.interrupted(&job).await;
             }
+            drop(active);
             if let Err(error) = runner.repo.complete(job.id, outcome).await {
                 tracing::error!(code = error.code(), job = %job.id, "job completion failed");
             }
@@ -127,6 +134,19 @@ impl JobRunner {
             }
             runner.signal.notify();
         });
+    }
+
+    async fn interrupted(&self, job: &JobRecord) -> JobOutcome {
+        let handler = self.handlers.get(job.kind.as_str());
+        if handler.is_some_and(|handler| !handler.repeats_after_restart()) {
+            return JobOutcome::Failed {
+                code: "JOB_INTERRUPTED".to_owned(),
+            };
+        }
+        if let Err(error) = self.repo.release(job.id).await {
+            tracing::error!(code = error.code(), job = %job.id, "job release failed");
+        }
+        JobOutcome::Cancelled
     }
 
     async fn execute(&self, job: &JobRecord, cancel: CancellationToken) -> JobOutcome {
