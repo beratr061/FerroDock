@@ -1,6 +1,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "../api/client";
+import { pollUnlessGone } from "../api/polling";
 import { PANEL } from "../servers";
 import type { ContainerStats, Sample } from "./samples";
 
@@ -33,7 +34,7 @@ export function liveUsageQuery(owner: UsageOwner, queryClient: QueryClient) {
       const earlier = queryClient.getQueryData<Sample[]>(queryKey) ?? [];
       return [...earlier, { at: Date.now() / 1000, containers }].slice(-KEPT_SAMPLES);
     },
-    refetchInterval: REFRESH_MS,
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, REFRESH_MS),
     structuralSharing: false,
     retry: false,
   });

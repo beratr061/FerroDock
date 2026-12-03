@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
+import { pollUnlessGone } from "@/shared/api/polling";
 
 export type Database = Schemas["DatabaseDto"];
 export type DatabaseEngine = Schemas["DatabaseEngineDto"];
@@ -25,7 +26,7 @@ export function databasesQuery(projectId: string) {
   return queryOptions({
     queryKey: [...DATABASES_KEY, "project", projectId],
     queryFn: () => unwrap(api.GET("/api/v1/projects/{id}/databases", { params: { path: { id: projectId } } })),
-    refetchInterval: (query) => pollWhileDeploying(query.state.data),
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, pollWhileDeploying(state.data)),
   });
 }
 
@@ -33,7 +34,7 @@ export function databaseQuery(id: string) {
   return queryOptions({
     queryKey: [...DATABASES_KEY, id],
     queryFn: () => unwrap(api.GET("/api/v1/databases/{id}", { params: { path: { id } } })),
-    refetchInterval: (query) => pollWhileDeploying(query.state.data),
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, pollWhileDeploying(state.data)),
     retry: false,
   });
 }
@@ -42,7 +43,7 @@ export function deployLogQuery(id: string, deploying: boolean) {
   return queryOptions({
     queryKey: [...DATABASES_KEY, id, "log"],
     queryFn: () => unwrap(api.GET("/api/v1/databases/{id}/log", { params: { path: { id } } })),
-    refetchInterval: deploying ? POLL_WHILE_DEPLOYING_MS : false,
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, deploying ? POLL_WHILE_DEPLOYING_MS : false),
   });
 }
 

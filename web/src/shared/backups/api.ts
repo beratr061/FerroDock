@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "../api/client";
+import { pollUnlessGone } from "../api/polling";
 
 export type BackupRun = Schemas["BackupRunDto"];
 export type BackupPolicy = Schemas["BackupPolicyDto"];
@@ -71,7 +72,7 @@ export function runsQuery(target: BackupTarget) {
   return queryOptions({
     queryKey: ["backup-runs", targetKey(target)],
     queryFn: () => fetchRuns(target),
-    refetchInterval: (query) => (active(query.state.data) ? POLL_MS : false),
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, active(state.data) ? POLL_MS : false),
   });
 }
 

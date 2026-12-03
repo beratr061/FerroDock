@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
+import { pollUnlessGone } from "@/shared/api/polling";
 import { isRealtimeConnected } from "@/shared/realtime";
 import { PANEL, serversQuery, type Server } from "@/shared/servers";
 
@@ -28,7 +29,7 @@ export function containersQuery(server: string, includeStopped: boolean) {
     queryKey: ["docker", "containers", server, includeStopped],
     queryFn: () =>
       unwrap(api.GET("/api/v1/docker/containers", { params: { query: { all: includeStopped, ...onServer(server) } } })),
-    refetchInterval: () => (isRealtimeConnected() ? false : REFRESH_INTERVAL_MS),
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, isRealtimeConnected() ? false : REFRESH_INTERVAL_MS),
     retry: false,
   });
 }

@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
+import { pollUnlessGone } from "@/shared/api/polling";
 
 import { PANEL } from "@/shared/servers";
 import { isActive } from "@/shared/output/status";
@@ -28,8 +29,10 @@ export function tasksQuery(owner: TaskOwner) {
       owner.kind === "application"
         ? unwrap(api.GET("/api/v1/applications/{id}/tasks", byId(owner.id)))
         : unwrap(api.GET("/api/v1/servers/{server}/tasks", onServer(owner.id))),
-    refetchInterval: (query) =>
-      query.state.data?.some((task) => task.last_run && isActive(task.last_run.status)) ? ACTIVE_REFRESH_MS : IDLE_REFRESH_MS,
+    refetchInterval: ({ state }) => {
+      const active = state.data?.some((task) => task.last_run && isActive(task.last_run.status));
+      return pollUnlessGone(state.error, active ? ACTIVE_REFRESH_MS : IDLE_REFRESH_MS);
+    },
   });
 }
 

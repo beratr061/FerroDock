@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
+import { pollUnlessGone } from "@/shared/api/polling";
 
 export type RequestLog = Schemas["RequestLogDto"];
 export type LoggedRequest = RequestLog["entries"][number];
@@ -24,7 +25,7 @@ export function requestsQuery(id: string, { statusClass, text }: RequestFilter) 
   return queryOptions({
     queryKey: [...requestsKey(id), query],
     queryFn: () => unwrap(api.GET("/api/v1/applications/{id}/requests", { params: { path: { id }, query } })),
-    refetchInterval: ({ state }) => (state.data?.enabled ? REFRESH_MS : false),
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, state.data?.enabled ? REFRESH_MS : false),
     placeholderData: keepPreviousData,
     retry: false,
   });

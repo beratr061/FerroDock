@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
+import { pollUnlessGone } from "@/shared/api/polling";
 
 export type Monitoring = Schemas["MonitoringDto"];
 export type MonitoringSettings = Schemas["MonitoringSettingsDto"];
@@ -18,7 +19,7 @@ export function monitoringQuery(server: string, span: Span) {
   return queryOptions({
     queryKey: [...monitoringKey(server), span],
     queryFn: () => unwrap(api.GET("/api/v1/servers/{server}/monitoring", { params: { path: { server }, query: { span } } })),
-    refetchInterval: REFRESH_MS,
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, REFRESH_MS),
     placeholderData: keepPreviousData,
     retry: false,
   });

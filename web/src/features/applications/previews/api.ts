@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
+import { pollUnlessGone } from "@/shared/api/polling";
 
 export type Preview = Schemas["PreviewDto"];
 export type PreviewSettings = Schemas["PreviewSettingsDto"];
@@ -20,7 +21,7 @@ export function previewsQuery(applicationId: string) {
     queryKey: listKey(applicationId),
     queryFn: () =>
       unwrap(api.GET("/api/v1/applications/{id}/previews", { params: { path: { id: applicationId } } })),
-    refetchInterval: REFRESH_MS,
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, REFRESH_MS),
   });
 }
 

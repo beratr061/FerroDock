@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, type Schemas } from "@/shared/api/client";
+import { pollUnlessGone } from "@/shared/api/polling";
 import { isRealtimeConnected } from "@/shared/realtime";
 
 import { isActive } from "@/shared/output/status";
@@ -16,7 +17,7 @@ export function deploymentsQuery(applicationId: string) {
       unwrap(api.GET("/api/v1/applications/{id}/deployments", { params: { path: { id: applicationId } } })),
     refetchInterval: (query) => {
       const active = query.state.data?.some((deployment) => isActive(deployment.status)) ?? false;
-      return active && !isRealtimeConnected() ? ACTIVE_REFRESH_MS : false;
+      return pollUnlessGone(query.state.error, active && !isRealtimeConnected() ? ACTIVE_REFRESH_MS : false);
     },
   });
 }
