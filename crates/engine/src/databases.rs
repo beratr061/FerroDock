@@ -61,7 +61,7 @@ impl DatabaseHandler {
         let docker = &host.docker;
         let spec = container_spec(record, &self.ctx.secrets)?;
         docker.ensure_network().await?;
-        docker.pull_image(&spec.image, log, cancel).await?;
+        docker.pull_or_keep_image(&spec.image, log, cancel).await?;
         let owner = record.id.to_string();
         docker
             .ensure_volume(&spec.volume, (DATABASE_LABEL, &owner))

@@ -59,14 +59,33 @@ impl DockerEngine {
                 next = stream.next() => next,
             };
             let Some(item) = next else { return Ok(()) };
-            let info =
-                item.map_err(|error| AppError::validation("IMAGE_PULL_FAILED").with_source(error))?;
+            let info = match item {
+                Ok(info) => info,
+                Err(error) => {
+                    log.line(&error.to_string()).await;
+                    return Err(AppError::validation("IMAGE_PULL_FAILED").with_source(error));
+                }
+            };
             let status = info.status.unwrap_or_default();
             if status != last_status && info.progress_detail.is_none_or(|p| p.total.is_none()) {
                 log.line(&status).await;
                 last_status = status;
             }
         }
+    }
+
+    pub async fn pull_or_keep_image(
+        &self,
+        reference: &str,
+        log: &DeployLog,
+        cancel: &CancellationToken,
+    ) -> AppResult<()> {
+        let pulled = self.pull_image(reference, log, cancel).await;
+        if pulled.is_ok() || cancel.is_cancelled() || self.image_id(reference).await.is_err() {
+            return pulled;
+        }
+        log.step("Using the copy already on this server").await;
+        Ok(())
     }
 
     pub async fn image_id(&self, reference: &str) -> AppResult<String> {
