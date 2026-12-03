@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CaretRightIcon, GitBranchIcon, PackageIcon, PlusIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, GitBranchIcon, PackageIcon, PlusIcon, SquaresFourIcon, StackIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
@@ -11,8 +11,10 @@ import { applicationsQuery, type Application, type Environment } from "./api";
 import { CreateApplicationForm } from "./CreateApplicationForm";
 import { sourceSummary } from "./sourceForm";
 
+const SOURCE_ICONS = { git: GitBranchIcon, image: PackageIcon, compose: StackIcon };
+
 function ApplicationRow({ application }: { application: Application }) {
-  const Icon = application.source.kind === "image" ? PackageIcon : GitBranchIcon;
+  const Icon = SOURCE_ICONS[application.source.kind];
   return (
     <li className="border-b border-border last:border-b-0">
       <Link
@@ -25,6 +27,13 @@ function ApplicationRow({ application }: { application: Application }) {
           <p className="truncate font-medium text-text">{application.name}</p>
           <p className="truncate font-mono text-[12px] text-subtle">{sourceSummary(application)}</p>
         </div>
+        <ul className="hidden flex-wrap justify-end gap-1.5 sm:flex">
+          {application.tags.map((tag) => (
+            <li key={tag} className="rounded-control border border-border bg-surface-raised px-2 py-0.5 font-mono text-[12px] text-muted">
+              {tag}
+            </li>
+          ))}
+        </ul>
         <CaretRightIcon size={16} aria-hidden className="text-subtle group-hover:text-text" />
       </Link>
     </li>
@@ -83,9 +92,20 @@ export function ApplicationsSection({ projectId, environments }: ApplicationsSec
           onChange={setSelected}
         />
         {creating ? null : (
-          <Button icon={<PlusIcon size={16} weight="bold" aria-hidden />} onClick={() => setCreating(true)}>
-            {t("new")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/projects/$projectId/templates"
+              params={{ projectId }}
+              search={{ environment: environmentId }}
+              className="press inline-flex h-9 items-center gap-2 rounded-control border border-border bg-surface px-3.5 font-medium text-text hover:bg-surface-raised"
+            >
+              <SquaresFourIcon size={16} aria-hidden />
+              {t("fromTemplate")}
+            </Link>
+            <Button icon={<PlusIcon size={16} weight="bold" aria-hidden />} onClick={() => setCreating(true)}>
+              {t("new")}
+            </Button>
+          </div>
         )}
       </header>
       {applications.isError ? <InlineAlert tone="danger">{errorMessage(applications.error, t)}</InlineAlert> : null}

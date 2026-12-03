@@ -7,7 +7,7 @@ use std::sync::Arc;
 use ferrodock_core::AppResult;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{
-    ApplicationService, ApplicationUpdate, BuildKind, BuildOptions, GitSourceInput,
+    ApplicationService, ApplicationUpdate, BuildKind, BuildOptions, ComposeSource, GitSourceInput,
     NewApplicationInput, Runtime, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
@@ -122,6 +122,34 @@ async fn only_the_owner_trusts_a_stack_and_new_sources_lose_it(pool: PgPool) -> 
         )
         .await?;
     assert!(!moved.compose_trusted);
+
+    let stored = |image: &str| ApplicationUpdate {
+        name: None,
+        description: None,
+        source: Some(SourceInput::Compose(ComposeSource {
+            content: format!("services: {{ web: {{ image: {image} }} }}"),
+            isolated: true,
+        })),
+        strategy: None,
+    };
+    applications
+        .update(actor, stack.id, stored("nginx"))
+        .await?;
+    applications
+        .set_compose_trusted(actor, stack.id, true)
+        .await?;
+    let by_developer = Actor {
+        principal: &developer,
+        ip_address: None,
+    };
+    let same = applications
+        .update(by_developer, stack.id, stored("nginx"))
+        .await?;
+    assert!(same.compose_trusted);
+    let edited = applications
+        .update(by_developer, stack.id, stored("evil"))
+        .await?;
+    assert!(!edited.compose_trusted);
 
     let image = applications::application_in(&store, actor, "Web").await?;
     let not_compose = applications.set_compose_trusted(actor, image, true).await;

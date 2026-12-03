@@ -1,5 +1,6 @@
 use ferrodock_core::{AppError, AppResult};
 use ferrodock_db::applications::{ApplicationRecord, GitSourceRecord, SourceRecord};
+use ferrodock_infra::compose_file::ComposeFile;
 use ferrodock_infra::docker::validate_image;
 use ferrodock_infra::git::{validate_branch, validate_relative_path};
 
@@ -121,12 +122,17 @@ pub(super) fn validate_source(input: &SourceInput) -> AppResult<Source> {
                 connection_id: git.connection_id,
             }))
         }
+        SourceInput::Compose(compose) => {
+            ComposeFile::parse(&compose.content)?.layout()?;
+            Ok(Source::Compose(compose.clone()))
+        }
     }
 }
 
 pub(super) fn to_record(source: &Source) -> SourceRecord {
     match source {
         Source::Image(image) => SourceRecord::Image(image.clone()),
+        Source::Compose(compose) => SourceRecord::Compose(compose.clone()),
         Source::Git(git) => SourceRecord::Git(GitSourceRecord {
             url: git.url.clone(),
             branch: git.branch.clone(),
@@ -142,6 +148,7 @@ pub(super) fn to_record(source: &Source) -> SourceRecord {
 fn from_record(source: SourceRecord) -> AppResult<Source> {
     Ok(match source {
         SourceRecord::Image(image) => Source::Image(image),
+        SourceRecord::Compose(compose) => Source::Compose(compose),
         SourceRecord::Git(git) => Source::Git(GitSource {
             build_kind: BuildKind::parse(&git.build_kind)?,
             url: git.url,
@@ -175,6 +182,7 @@ impl TryFrom<ApplicationRecord> for Application {
             description: record.description,
             compose_trusted: record.compose_trusted,
             request_log: record.request_log,
+            tags: record.tags,
             preview_of: record.preview_of,
             created_at: record.created_at,
             updated_at: record.updated_at,

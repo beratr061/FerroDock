@@ -10,7 +10,7 @@ const PORT_AWARE_BUILDERS: [&str; 2] = ["railpack", "nixpacks"];
 
 type Pairs = Vec<(String, String)>;
 
-fn public_url(domain: &DomainRecord) -> String {
+pub(super) fn public_url(domain: &DomainRecord) -> String {
     let scheme = if domain.https { "https" } else { "http" };
     let path = domain.path_prefix.trim_end_matches('/');
     format!("{scheme}://{}{path}", domain.host)
@@ -65,7 +65,7 @@ impl Job<'_> {
         let domain = domains.iter().find(|domain| domain.options.enabled);
         let branch = match &self.application.source {
             SourceRecord::Git(git) => Some(git.branch.as_str()),
-            SourceRecord::Image(_) => None,
+            SourceRecord::Image(_) | SourceRecord::Compose(_) => None,
         };
         let revision = (branch, self.deployment.git_tag.as_deref());
         let mut provided = panel_values(revision, artifact.commit_sha.as_deref(), domain);

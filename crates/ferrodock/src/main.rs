@@ -10,6 +10,7 @@ mod log_sweep;
 mod monitoring;
 mod monitors;
 mod notifications;
+mod organizing;
 mod scheduled_tasks;
 mod serve;
 mod servers;

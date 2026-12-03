@@ -54,6 +54,25 @@ impl VariableRepo for PgStore {
         tx.commit().await.map_err(db_error)
     }
 
+    async fn add_missing(&self, set: VariableSet, variables: Vec<NewVariable>) -> AppResult<()> {
+        for variable in variables {
+            sqlx::query!(
+                "INSERT INTO application_variables (application_id, preview, key, value_enc, secret, scope)
+                 VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING",
+                set.application_id.as_uuid(),
+                set.preview,
+                variable.key,
+                variable.value_enc,
+                variable.secret,
+                variable.scope
+            )
+            .execute(&self.pool)
+            .await
+            .map_err(db_error)?;
+        }
+        Ok(())
+    }
+
     async fn shared(&self, owner: SharedOwner) -> AppResult<Vec<VariableRecord>> {
         shared_variables::list(&self.pool, owner).await
     }

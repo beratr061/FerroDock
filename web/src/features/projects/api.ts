@@ -4,6 +4,7 @@ import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
 
 export type Project = Schemas["ProjectDto"];
 export type Environment = Schemas["EnvironmentDto"];
+export type Tag = Schemas["TagDto"];
 
 const PROJECTS_KEY = ["projects"] as const;
 
@@ -11,6 +12,17 @@ export const projectsQuery = queryOptions({
   queryKey: PROJECTS_KEY,
   queryFn: () => unwrap(api.GET("/api/v1/projects")),
 });
+
+export const tagsQuery = queryOptions({
+  queryKey: ["tags"],
+  queryFn: () => unwrap(api.GET("/api/v1/tags")),
+});
+
+export function useDeployTag() {
+  return useMutation({
+    mutationFn: (name: string) => unwrap(api.POST("/api/v1/tags/{name}/deploy", { params: { path: { name } } })),
+  });
+}
 
 export function projectQuery(id: string) {
   return queryOptions({

@@ -132,7 +132,7 @@ async fn ssh_sources_get_an_encrypted_deploy_key(pool: PgPool) -> AppResult<()> 
         .await?;
     let defaults = match &app.source {
         Source::Git(source) => Some((source.branch.as_str(), source.build_path.as_str())),
-        Source::Image(_) => None,
+        Source::Image(_) | Source::Compose(_) => None,
     };
     assert_eq!(defaults, Some(("main", "Dockerfile")));
     let public = app.deploy_key.clone().unwrap_or_default();

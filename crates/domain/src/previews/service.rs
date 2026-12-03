@@ -65,7 +65,7 @@ impl PreviewService {
             previews.push(Preview {
                 branch: match application.source {
                     SourceRecord::Git(git) => git.branch,
-                    SourceRecord::Image(_) => String::new(),
+                    SourceRecord::Image(_) | SourceRecord::Compose(_) => String::new(),
                 },
                 url: domains.first().map(address_of),
                 last_deployment: deployments.into_iter().next(),

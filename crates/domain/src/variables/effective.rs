@@ -1,10 +1,10 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::{AppResult, Id};
 use ferrodock_db::VariableRepo;
 use ferrodock_db::applications::ApplicationRecord;
-use ferrodock_db::variables::{SharedOwner, VariableSet};
+use ferrodock_db::variables::{NewVariable, SharedOwner, VariableSet};
 
 use super::references::{SharedValues, resolve};
 use super::vault::{VariableScope, VariableVault};
@@ -83,4 +83,27 @@ pub async fn effective_variables(
         effective.all.push(pair);
     }
     Ok(effective)
+}
+
+pub async fn keep_generated(
+    (repo, secrets): (&dyn VariableRepo, &SecretBox),
+    application: &ApplicationRecord,
+    generated: &BTreeMap<String, String>,
+) -> AppResult<()> {
+    let variables = generated
+        .iter()
+        .map(|(key, value)| {
+            Ok(NewVariable {
+                key: key.clone(),
+                value_enc: secrets.encrypt(value.as_bytes())?,
+                secret: true,
+                scope: VariableScope::Runtime.as_str().to_owned(),
+            })
+        })
+        .collect::<AppResult<_>>()?;
+    let set = VariableSet {
+        application_id: application.settings_id(),
+        preview: application.preview_of.is_some(),
+    };
+    repo.add_missing(set, variables).await
 }

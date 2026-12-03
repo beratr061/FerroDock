@@ -6,6 +6,7 @@ mod environment;
 mod image_build;
 mod notice;
 mod release;
+mod stack;
 mod storage;
 mod traffic;
 

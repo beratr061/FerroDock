@@ -1,4 +1,4 @@
-use ferrodock_core::crypto::random_bytes;
+use ferrodock_core::crypto::random_text;
 use ferrodock_core::{AppError, AppResult};
 
 use ferrodock_db::databases::ResourceLimits;
@@ -8,7 +8,6 @@ use crate::resources::{LimitCodes, checked_limits};
 
 const MAX_IDENTIFIER_LEN: usize = 63;
 const PASSWORD_LEN: usize = 32;
-const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const SYSTEM_SCHEMAS: [&str; 4] = ["mysql", "sys", "information_schema", "performance_schema"];
 const DEFAULT_USERNAME: &str = "app";
 const MIN_EXTERNAL_PORT: u16 = 1024;
@@ -96,16 +95,7 @@ pub fn limits(limits: ResourceLimits) -> AppResult<ResourceLimits> {
 }
 
 pub fn random_password() -> String {
-    let limit = u8::try_from(ALPHABET.len() * 4).unwrap_or(u8::MAX);
-    let mut password = String::with_capacity(PASSWORD_LEN);
-    while password.len() < PASSWORD_LEN {
-        for byte in random_bytes::<64>() {
-            if byte < limit && password.len() < PASSWORD_LEN {
-                password.push(char::from(ALPHABET[usize::from(byte) % ALPHABET.len()]));
-            }
-        }
-    }
-    password
+    random_text(PASSWORD_LEN)
 }
 
 #[cfg(test)]

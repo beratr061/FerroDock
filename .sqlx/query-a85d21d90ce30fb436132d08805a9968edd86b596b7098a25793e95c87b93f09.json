@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO application_tags (application_id, name)\n         SELECT $2, name FROM application_tags WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a85d21d90ce30fb436132d08805a9968edd86b596b7098a25793e95c87b93f09"
+}

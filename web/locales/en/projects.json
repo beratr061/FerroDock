@@ -32,5 +32,32 @@
     "description": "Removes the project and all of its environments. This cannot be undone.",
     "action": "Delete project",
     "confirm": "Yes, delete project"
+  },
+  "tags": {
+    "title": "Tags",
+    "description": "Deploy every application that carries a tag.",
+    "applications": "Applications: {{total}}",
+    "deploy": "Deploy all",
+    "confirm": "Yes, deploy all",
+    "started": "Deployments queued: {{started}}, refused: {{refused}}"
+  },
+  "placement": {
+    "title": "Copy and move",
+    "name": "New name",
+    "copyName": "{{name}} copy",
+    "environment": "Environment",
+    "clone": "Copy",
+    "move": "Move",
+    "moved": "Moved.",
+    "cloneTitle": "Copy to an environment",
+    "cloneHint": {
+      "application": "Copies the source, variables, files, limits and deploy settings. Domains, published ports, backups and stored data are not copied, and scheduled tasks start switched off.",
+      "database": "Starts an empty database with the same engine, version and limits and a new password. The data is not copied."
+    },
+    "moveTitle": "Move to another environment",
+    "moveHint": {
+      "application": "The running container is left alone. Shared variables of the new environment apply from the next deployment.",
+      "database": "The database keeps running, and its address and password stay the same."
+    }
   }
 }

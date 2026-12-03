@@ -55,6 +55,20 @@ export function useRemoveDomain(applicationId: string) {
   });
 }
 
+export function useSetMaintenance(applicationId: string, domainId: string) {
+  const invalidate = useInvalidateDomains(applicationId);
+  return useMutation({
+    mutationFn: (on: boolean) =>
+      unwrap(
+        api.PUT("/api/v1/applications/{id}/domains/{domain_id}/maintenance", {
+          params: { path: { id: applicationId, domain_id: domainId } },
+          body: { on },
+        }),
+      ),
+    onSuccess: invalidate,
+  });
+}
+
 export function useCheckDns(applicationId: string) {
   return useMutation({
     mutationFn: (domainId: string) =>

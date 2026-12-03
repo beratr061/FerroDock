@@ -23,12 +23,15 @@
     "target": "Derleme aşaması",
     "targetHint": "Son aşamayı derlemek için boş bırakın.",
     "connection": "Git bağlantısı",
-    "repository": "Depo"
+    "repository": "Depo",
+    "composeContent": "Compose dosyası",
+    "composeContentHint": "Panelde saklanır ve her deploy'da yeniden okunur. SERVICE_PASSWORD_X ve SERVICE_URL_X değişkenleri sizin için doldurulur."
   },
   "source": {
     "label": "Kaynak",
     "git": "Git deposu",
-    "image": "Docker imajı"
+    "image": "Docker imajı",
+    "compose": "Compose dosyası"
   },
   "build": {
     "dockerfile": "Dockerfile",
@@ -148,7 +151,10 @@
     "authPasswordKeep": "Mevcut parolayı korumak için boş bırakın.",
     "strippedLabel": "yol kırpılır",
     "wwwLabel": "www yönlendirmesi",
-    "externalLabel": "dış sertifika"
+    "externalLabel": "dış sertifika",
+    "maintenance": "Bakımda",
+    "maintenanceStart": "Bakım sayfası göster",
+    "maintenanceEnd": "Bakımı bitir"
   },
   "terminal": {
     "open": "Terminal",
@@ -439,5 +445,31 @@
     "save": "Önizleme ayarlarını kaydet",
     "connectionRequired": "Önizlemeler için Git bağlantısı gerekir. Git sunucunuzu bağlayın, sonra Ayarlar sekmesinden depoyu seçin.",
     "connect": "Git sunucusu bağla"
+  },
+  "fromTemplate": "Şablondan kur",
+  "tags": {
+    "title": "Etiketler",
+    "description": "Farklı projelerdeki uygulamaları gruplayın. Aynı etiketi taşıyan her şey projeler sayfasından tek seferde deploy edilebilir.",
+    "label": "Etiketler, virgülle ayırın"
+  },
+  "templates": {
+    "title": "Servis şablonları",
+    "description": "Hazır compose dosyaları. Parolalar ilk deploy'da üretilir ve uygulamanın değişkenleri olarak saklanır.",
+    "search": "Ara",
+    "category": "Kategori",
+    "allCategories": "Tüm kategoriler",
+    "none": "Eşleşen şablon yok.",
+    "all": "Tüm şablonlar",
+    "environment": "Ortam",
+    "documentation": "Dokümantasyon",
+    "hostAccess": "Bu şablon sunucunun kendisine erişim istiyor, bu yüzden ilk deploy reddedilecek. Organizasyon sahibi uygulamayı ayarlarından güvenilir olarak işaretleyip yeniden deploy edebilir.",
+    "addresses": "Domainler",
+    "addressesHint": "HTTP üzerinden ücretsiz bir sslip.io adresi almak için adı boş bırakın. Sunucunun bilinen bir genel adresi yoksa domain eklenmez.",
+    "automatic": "Otomatik",
+    "settings": "Ayarlar",
+    "settingsHint": "Boş alanlar gösterilen varsayılanı kullanır. Sonradan ortam değişkeni olarak değiştirebilirsiniz.",
+    "compose": "Compose dosyası",
+    "install": "Kur ve deploy et",
+    "attribution": "Şablonlar Coolify projesinden gelir (Apache Lisansı 2.0). Ürün adları sahiplerine aittir."
   }
 }

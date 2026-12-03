@@ -28,6 +28,7 @@ russh = { version = "0.65.4", default-features = false, features = ["ring", "fla
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "http2"] }
 rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "logging", "tls12"] }
 tar = { version = "0.4.46", default-features = false }
+serde-saphyr = { version = "2.2.0", default-features = false, features = ["deserialize"] }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1.1.6", default-features = false, features = ["std", "fs"] }

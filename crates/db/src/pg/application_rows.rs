@@ -4,7 +4,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::applications::{
-    ApplicationRecord, BuildOptions, DeployKeyRecord, GitSourceRecord, SourceRecord,
+    ApplicationRecord, BuildOptions, ComposeSource, DeployKeyRecord, GitSourceRecord, SourceRecord,
 };
 
 pub(super) struct ApplicationRow {
@@ -23,6 +23,8 @@ pub(super) struct ApplicationRow {
     pub(super) build_options: Json<BuildOptions>,
     pub(super) git_connection_id: Option<Uuid>,
     pub(super) image: Option<String>,
+    pub(super) compose_content: Option<String>,
+    pub(super) tags: Vec<String>,
     pub(super) deploy_key_public: Option<String>,
     pub(super) deploy_key_private_enc: Option<String>,
     pub(super) strategy: String,
@@ -46,6 +48,7 @@ pub(super) struct SourceColumns<'a> {
     pub(super) build_options: Json<BuildOptions>,
     pub(super) connection_id: Option<Uuid>,
     pub(super) image: Option<&'a str>,
+    pub(super) compose_content: Option<&'a str>,
 }
 
 pub(super) fn source_columns(source: &SourceRecord) -> SourceColumns<'_> {
@@ -59,11 +62,20 @@ pub(super) fn source_columns(source: &SourceRecord) -> SourceColumns<'_> {
             build_context: Some(&git.build_context),
             build_options: Json(git.options.clone()),
             connection_id: git.connection_id.map(|id| id.as_uuid()),
-            image: None,
+            ..SourceColumns::default()
         },
         SourceRecord::Image(image) => SourceColumns {
             kind: "image",
             image: Some(image),
+            ..SourceColumns::default()
+        },
+        SourceRecord::Compose(compose) => SourceColumns {
+            kind: "compose",
+            compose_content: Some(&compose.content),
+            build_options: Json(BuildOptions {
+                isolated: compose.isolated,
+                ..BuildOptions::default()
+            }),
             ..SourceColumns::default()
         },
     }
@@ -92,6 +104,12 @@ impl TryFrom<ApplicationRow> for ApplicationRecord {
         let source = match row.source_kind.as_str() {
             "git" => git_source(&mut row),
             "image" => row.image.take().map(SourceRecord::Image),
+            "compose" => row.compose_content.take().map(|content| {
+                SourceRecord::Compose(ComposeSource {
+                    content,
+                    isolated: row.build_options.isolated,
+                })
+            }),
             _ => None,
         }
         .ok_or_else(invalid_row)?;
@@ -115,6 +133,7 @@ impl TryFrom<ApplicationRow> for ApplicationRecord {
             active_container: row.active_container,
             compose_trusted: row.compose_trusted,
             request_log: row.request_log,
+            tags: row.tags,
             server_id: row.server_id.map(Id::from),
             preview_of: row.preview_of.map(Id::from),
             created_at: row.created_at,

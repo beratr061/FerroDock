@@ -23,12 +23,15 @@
     "target": "Build stage",
     "targetHint": "Leave empty to build the last stage.",
     "connection": "Git connection",
-    "repository": "Repository"
+    "repository": "Repository",
+    "composeContent": "Compose file",
+    "composeContentHint": "Stored in the panel and read again on every deployment. SERVICE_PASSWORD_X and SERVICE_URL_X variables are filled in for you."
   },
   "source": {
     "label": "Source",
     "git": "Git repository",
-    "image": "Docker image"
+    "image": "Docker image",
+    "compose": "Compose file"
   },
   "build": {
     "dockerfile": "Dockerfile",
@@ -148,7 +151,10 @@
     "authPasswordKeep": "Leave empty to keep the current password.",
     "strippedLabel": "path stripped",
     "wwwLabel": "www redirect",
-    "externalLabel": "external certificate"
+    "externalLabel": "external certificate",
+    "maintenance": "Maintenance",
+    "maintenanceStart": "Show maintenance page",
+    "maintenanceEnd": "End maintenance"
   },
   "terminal": {
     "open": "Terminal",
@@ -439,5 +445,31 @@
     "save": "Save preview settings",
     "connectionRequired": "Previews need a Git connection. Connect your Git host, then choose the repository in the Settings tab.",
     "connect": "Connect a Git host"
+  },
+  "fromTemplate": "From a template",
+  "tags": {
+    "title": "Tags",
+    "description": "Group applications across projects. Everything with the same tag can be deployed at once from the projects page.",
+    "label": "Tags, separated by commas"
+  },
+  "templates": {
+    "title": "Service templates",
+    "description": "Ready-made compose files. Passwords are generated on the first deployment and kept as variables of the application.",
+    "search": "Search",
+    "category": "Category",
+    "allCategories": "All categories",
+    "none": "No template matches.",
+    "all": "All templates",
+    "environment": "Environment",
+    "documentation": "Documentation",
+    "hostAccess": "This template asks for access to the server itself, so its first deployment will be refused. The organization owner can mark the application as trusted in its settings and deploy again.",
+    "addresses": "Domains",
+    "addressesHint": "Leave a name empty to get a free sslip.io address over HTTP. If the server has no known public address, no domain is added.",
+    "automatic": "Automatic",
+    "settings": "Settings",
+    "settingsHint": "Empty fields use the default shown. You can change them later as environment variables.",
+    "compose": "Compose file",
+    "install": "Install and deploy",
+    "attribution": "Templates come from the Coolify project (Apache License 2.0). Product names belong to their owners."
   }
 }

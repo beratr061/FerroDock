@@ -156,6 +156,7 @@
     "TERMINAL_TARGET_MISSING": "Kabuk açmak için bir konteyner seçin.",
     "DATABASE_MEMORY_INVALID": "{{min}} ile {{max}} MiB arasında bellek kullanın.",
     "DATABASE_CPU_INVALID": "{{min}} ile {{max}} binde bir CPU çekirdeği arasında bir değer kullanın.",
+    "COMPOSE_NAME_RESERVED": "{{service}} servisi panele ayrılmış {{name}} adını kullanıyor. ferrodock veya fd- ile başlamayan bir ad seçin.",
     "COMPOSE_OPTION_FORBIDDEN": "{{service}} servisi {{option}} kullanıyor; bu, konteynerin dışındaki sunucuya erişebilir. Kaldırın ya da sahibinden bu stack'i güvenilir olarak işaretlemesini isteyin.",
     "COMPOSE_TRUST_NOT_APPLICABLE": "Yalnızca compose uygulamaları güvenilir olarak işaretlenebilir.",
     "WEBHOOK_NOT_APPLICABLE": "Push ile deploy yalnızca Git reposundan derlenen uygulamalarda kullanılabilir.",
@@ -308,7 +309,16 @@
     "NO_ORGANIZATION": "Hesabınız hiçbir organizasyonun üyesi değil. Davet isteyin.",
     "ORGANIZATION_NOT_FOUND": "Bu organizasyonun üyesi değilsiniz.",
     "ORGANIZATION_EXISTS": "Bu adda bir organizasyon var.",
-    "ORGANIZATION_NOT_EMPTY": "Önce bu organizasyonun projelerini, sunucularını ve yedek hedeflerini silin. İlk organizasyon her zaman kalır."
+    "ORGANIZATION_NOT_EMPTY": "Önce bu organizasyonun projelerini, sunucularını ve yedek hedeflerini silin. İlk organizasyon her zaman kalır.",
+    "COMPOSE_NOT_STORED": "Bu uygulamanın panelde saklanan bir compose dosyası yok.",
+    "COMPOSE_TOO_LARGE": "Compose dosyası en fazla 512 KB olabilir.",
+    "TAG_INVALID": "Etiketler en fazla {{max}} karakter olabilir; harf, rakam, nokta, tire ve alt çizgi içerebilir, harf ya da rakamla başlar.",
+    "TAG_LIMIT": "Bir uygulamanın en fazla {{max}} etiketi olabilir.",
+    "TAG_NOT_FOUND": "Erişebildiğiniz hiçbir uygulamada bu etiket yok.",
+    "TEMPLATE_CATALOG_INVALID": "Şablon kataloğu okunamadı.",
+    "TEMPLATE_CATALOG_UNREACHABLE": "Şablon kataloğu indirilemedi. Sunucunun internet bağlantısını kontrol edip yeniden deneyin.",
+    "TEMPLATE_NOT_FOUND": "Bu şablon katalogda yok.",
+    "TEMPLATE_SETTING_REQUIRED": "Şablon {{key}} için bir değer istiyor."
   },
   "terminal": {
     "workspace": "Terminaller",

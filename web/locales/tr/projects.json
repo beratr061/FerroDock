@@ -32,5 +32,32 @@
     "description": "Projeyi ve tüm ortamlarını kaldırır. Bu işlem geri alınamaz.",
     "action": "Projeyi sil",
     "confirm": "Evet, projeyi sil"
+  },
+  "tags": {
+    "title": "Etiketler",
+    "description": "Bir etiketi taşıyan tüm uygulamaları deploy edin.",
+    "applications": "Uygulama: {{total}}",
+    "deploy": "Hepsini deploy et",
+    "confirm": "Evet, hepsini deploy et",
+    "started": "Kuyruğa alınan deploy: {{started}}, reddedilen: {{refused}}"
+  },
+  "placement": {
+    "title": "Kopyala ve taşı",
+    "name": "Yeni ad",
+    "copyName": "{{name}} kopya",
+    "environment": "Ortam",
+    "clone": "Kopyala",
+    "move": "Taşı",
+    "moved": "Taşındı.",
+    "cloneTitle": "Bir ortama kopyala",
+    "cloneHint": {
+      "application": "Kaynağı, değişkenleri, dosyaları, limitleri ve deploy ayarlarını kopyalar. Domainler, yayınlanan portlar, yedekler ve saklanan veri kopyalanmaz; zamanlanmış görevler kapalı başlar.",
+      "database": "Aynı motor, sürüm ve limitlerle, yeni parolalı boş bir veritabanı başlatır. Veri kopyalanmaz."
+    },
+    "moveTitle": "Başka bir ortama taşı",
+    "moveHint": {
+      "application": "Çalışan konteynere dokunulmaz. Yeni ortamın paylaşılan değişkenleri bir sonraki deploy'da geçerli olur.",
+      "database": "Veritabanı çalışmaya devam eder; adresi ve parolası değişmez."
+    }
   }
 }

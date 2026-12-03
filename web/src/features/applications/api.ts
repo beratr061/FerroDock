@@ -92,6 +92,23 @@ export function useSetComposeTrust(id: string) {
   });
 }
 
+export function composeContentQuery(id: string) {
+  return queryOptions({
+    queryKey: [...APPLICATIONS_KEY, id, "compose"],
+    queryFn: () => unwrap(api.GET("/api/v1/applications/{id}/compose-content", { params: { path: { id } } })),
+    retry: false,
+  });
+}
+
+export function useSetTags(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tags: string[]) => unwrap(api.PUT("/api/v1/applications/{id}/tags", { params: { path: { id } }, body: { tags } })),
+    onSuccess: () =>
+      Promise.all([APPLICATIONS_KEY, ["tags"]].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
+}
+
 export function useDeleteApplication(id: string) {
   const queryClient = useQueryClient();
   return useMutation({

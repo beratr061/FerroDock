@@ -24,9 +24,16 @@ pub struct GitSourceRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComposeSource {
+    pub content: String,
+    pub isolated: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SourceRecord {
     Git(GitSourceRecord),
     Image(String),
+    Compose(ComposeSource),
 }
 
 #[derive(Debug, Clone)]
@@ -49,6 +56,7 @@ pub struct ApplicationRecord {
     pub active_container: Option<String>,
     pub compose_trusted: bool,
     pub request_log: bool,
+    pub tags: Vec<String>,
     pub server_id: Option<Id>,
     pub preview_of: Option<Id>,
     pub created_at: OffsetDateTime,

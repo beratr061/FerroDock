@@ -36,6 +36,7 @@ pub struct AppConfig {
     pub database_container: Option<String>,
     pub host_config_dir: String,
     pub update_manifest_url: String,
+    pub templates_url: String,
 }
 
 #[derive(Serialize)]
@@ -55,6 +56,7 @@ struct Defaults {
     backup_retention: u32,
     host_config_dir: &'static str,
     update_manifest_url: &'static str,
+    templates_url: &'static str,
 }
 
 const DEFAULTS: Defaults = Defaults {
@@ -73,6 +75,7 @@ const DEFAULTS: Defaults = Defaults {
     backup_retention: 7,
     host_config_dir: "/etc/ferrodock",
     update_manifest_url: "https://github.com/beratr061/FerroDock/releases/latest/download/manifest.json",
+    templates_url: "https://cdn.coollabs.io/coolify/service-templates-latest.json",
 };
 
 impl AppConfig {

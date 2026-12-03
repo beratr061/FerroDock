@@ -20,6 +20,20 @@ pub fn random_bytes<const N: usize>() -> [u8; N] {
     buffer
 }
 
+pub fn random_text(length: usize) -> String {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const UNBIASED: u8 = 248;
+    let mut text = String::with_capacity(length);
+    while text.len() < length {
+        for byte in random_bytes::<64>() {
+            if byte < UNBIASED && text.len() < length {
+                text.push(char::from(ALPHABET[usize::from(byte) % ALPHABET.len()]));
+            }
+        }
+    }
+    text
+}
+
 pub fn hex(bytes: &[u8]) -> String {
     const DIGITS: &[u8; 16] = b"0123456789abcdef";
     bytes

@@ -1,4 +1,5 @@
 mod allowed;
+mod names;
 mod paths;
 mod service;
 #[cfg(test)]

@@ -24,6 +24,7 @@ mod login_attempts;
 mod monitoring;
 mod notifications;
 mod organizations;
+mod organizing;
 mod owners;
 mod previews;
 mod projects;

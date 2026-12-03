@@ -63,7 +63,7 @@ fn mismatch(
 fn branch_of(application: &ApplicationRecord) -> Option<&str> {
     match &application.source {
         SourceRecord::Git(git) => Some(&git.branch),
-        SourceRecord::Image(_) => None,
+        SourceRecord::Image(_) | SourceRecord::Compose(_) => None,
     }
 }
 

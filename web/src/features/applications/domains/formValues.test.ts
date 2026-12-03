@@ -12,7 +12,8 @@ describe("domain form", () => {
       https: true,
       service: null,
       basic_auth_user: "ops",
-      created_at: "2026-01-01T00:00:00Z",
+      maintenance: false,
+    created_at: "2026-01-01T00:00:00Z",
       options: { strip_prefix: true, redirect_www: true, enabled: false, certificate: "external" as const },
     };
     const request = toRequest(toForm(domain), false);

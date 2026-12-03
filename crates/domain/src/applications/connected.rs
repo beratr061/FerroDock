@@ -11,7 +11,7 @@ use crate::git_connections::HookState;
 fn connection_of(record: &ApplicationRecord) -> Option<(Id, &str)> {
     match &record.source {
         SourceRecord::Git(git) => git.connection_id.map(|id| (id, git.url.as_str())),
-        SourceRecord::Image(_) => None,
+        SourceRecord::Image(_) | SourceRecord::Compose(_) => None,
     }
 }
 

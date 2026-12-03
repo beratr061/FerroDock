@@ -8,7 +8,7 @@ use super::model::Source;
 pub(super) fn needs_deploy_key(source: &Source) -> AppResult<bool> {
     match source {
         Source::Git(git) => Ok(parse_repository_url(&git.url)? == GitTransport::Ssh),
-        Source::Image(_) => Ok(false),
+        Source::Image(_) | Source::Compose(_) => Ok(false),
     }
 }
 

@@ -10,10 +10,19 @@ pub(super) async fn insert_application(
     application: &NewApplication,
 ) -> AppResult<()> {
     let source = source_columns(&application.fields.source);
+    insert_row(connection, application, &source).await?;
+    write_options(connection, application.id, &application.fields, &source).await
+}
+
+async fn insert_row(
+    connection: &mut PgConnection,
+    application: &NewApplication,
+    source: &SourceColumns<'_>,
+) -> AppResult<()> {
     sqlx::query!(
         "INSERT INTO applications (id, environment_id, server_id, slug, name, source_kind,
-         git_url, git_branch, build_kind, build_path, build_context, image)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+         git_url, git_branch, build_kind, build_path, build_context, image, compose_content)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
         application.id.as_uuid(),
         application.environment_id.as_uuid(),
         application.server_id.map(|id| id.as_uuid()),
@@ -25,12 +34,13 @@ pub(super) async fn insert_application(
         source.build_kind,
         source.build_path,
         source.build_context,
-        source.image
+        source.image,
+        source.compose_content
     )
-    .execute(&mut *connection)
+    .execute(connection)
     .await
-    .map_err(db_error)?;
-    write_options(connection, application.id, &application.fields, &source).await
+    .map(|_| ())
+    .map_err(db_error)
 }
 
 pub(super) async fn update_application(
@@ -41,7 +51,8 @@ pub(super) async fn update_application(
     let source = source_columns(&fields.source);
     sqlx::query!(
         "UPDATE applications SET name = $2, source_kind = $3, git_url = $4, git_branch = $5,
-         build_kind = $6, build_path = $7, build_context = $8, image = $9, updated_at = now()
+         build_kind = $6, build_path = $7, build_context = $8, image = $9,
+         compose_content = $10, updated_at = now()
          WHERE id = $1",
         id.as_uuid(),
         fields.name,
@@ -51,7 +62,8 @@ pub(super) async fn update_application(
         source.build_kind,
         source.build_path,
         source.build_context,
-        source.image
+        source.image,
+        source.compose_content
     )
     .execute(&mut *connection)
     .await

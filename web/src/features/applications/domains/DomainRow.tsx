@@ -7,6 +7,7 @@ import { Button, StatusBadge, type StatusTone } from "@/shared/ui";
 
 import { useCheckDns, useRemoveDomain, type DnsVerdict, type Domain } from "./api";
 import { EditDomainForm } from "./DomainEditors";
+import { MaintenanceToggle } from "./MaintenanceToggle";
 
 const VERDICT_TONES: Record<DnsVerdict, StatusTone> = {
   points_here: "success",
@@ -69,6 +70,7 @@ export function DomainRow({ applicationId, compose, domain }: DomainRowProps) {
               <ArrowSquareOutIcon size={14} aria-hidden className="text-subtle" />
             </a>
             {domain.options.enabled === false ? <StatusBadge tone="neutral" label={t("domains.disabled")} /> : null}
+            {domain.maintenance ? <StatusBadge tone="warning" label={t("domains.maintenance")} /> : null}
           </div>
           <p className="font-mono text-[12px] text-subtle">{details}</p>
         </div>
@@ -76,6 +78,7 @@ export function DomainRow({ applicationId, compose, domain }: DomainRowProps) {
           <Button variant="ghost" busy={dns.isPending} onClick={() => dns.mutate(domain.id)}>
             {t("domains.checkDns")}
           </Button>
+          <MaintenanceToggle applicationId={applicationId} domain={domain} />
           <Button variant="ghost" onClick={() => setEditing(true)}>
             {t("domains.edit")}
           </Button>

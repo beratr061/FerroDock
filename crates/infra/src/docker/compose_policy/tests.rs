@@ -141,6 +141,29 @@ fn reaching_other_containers_is_refused() {
 }
 
 #[test]
+fn names_the_proxy_uses_for_the_panel_are_refused() {
+    let root = repository();
+    let mut renamed = benign(&root);
+    renamed["services"]["ferrodock"] = json!({ "image": "nginx" });
+    let alias = json!({ "default": { "aliases": ["web", "FD-0123456789ab"] } });
+    let cases = [
+        renamed,
+        with_service(&root, "hostname", json!("Ferrodock-maintenance")),
+        with_service(&root, "networks", alias),
+    ];
+    for config in cases {
+        let refused = audit_compose(&config.to_string(), &root, PROJECT).err();
+        assert_eq!(
+            refused.map(|error| error.code()),
+            Some("COMPOSE_NAME_RESERVED")
+        );
+    }
+    let own = json!({ "default": { "aliases": ["cache"] } });
+    let config = with_service(&root, "networks", own);
+    assert!(audit_compose(&config.to_string(), &root, PROJECT).is_ok());
+}
+
+#[test]
 fn files_outside_the_repository_are_refused() {
     let root = repository();
     let socket = json!([{ "type": "bind", "source": "/var/run/docker.sock", "target": "/s" }]);

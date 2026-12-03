@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 
@@ -6,17 +7,17 @@ import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { Button, Checkbox, InlineAlert, TextField } from "@/shared/ui";
 
-import { useDeleteApplication, useUpdateApplication, type Application } from "./api";
+import { composeContentQuery, useDeleteApplication, useUpdateApplication, type Application } from "./api";
 import { sourceValues, toSourceRequest, type SourceFormValues } from "./sourceForm";
 import { SourceFields } from "./SourceFields";
 
 type FormValues = SourceFormValues & { name: string; description: string };
 
-function EditForm({ application }: { application: Application }) {
+function EditForm({ application, composeContent }: { application: Application; composeContent?: string | undefined }) {
   const { t } = useTranslation("applications");
   const update = useUpdateApplication(application.id);
   const form = useForm<FormValues>({
-    values: { ...sourceValues(application), name: application.name, description: application.description },
+    values: { ...sourceValues(application, composeContent), name: application.name, description: application.description },
   });
   const onSubmit = form.handleSubmit((values) => {
     const body = {
@@ -46,6 +47,23 @@ function EditForm({ application }: { application: Application }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+function StoredComposeForm({ application }: { application: Application }) {
+  const { t } = useTranslation("applications");
+  const stored = useQuery(composeContentQuery(application.id));
+  if (stored.isError) {
+    return (
+      <div className="p-4">
+        <InlineAlert tone="danger">{errorMessage(stored.error, t)}</InlineAlert>
+      </div>
+    );
+  }
+  return stored.data ? (
+    <EditForm application={application} composeContent={stored.data.content} />
+  ) : (
+    <div aria-hidden className="skeleton m-4 h-40" />
   );
 }
 
@@ -97,7 +115,7 @@ export function ApplicationSettings({ application }: { application: Application 
     <section className="flex flex-col gap-3">
       <h2 className="text-lg text-text">{t("settings")}</h2>
       <div className="rounded-panel border border-border bg-surface">
-        <EditForm application={application} />
+        {application.source.kind === "compose" ? <StoredComposeForm application={application} /> : <EditForm application={application} />}
         <DeleteApplication application={application} />
       </div>
     </section>

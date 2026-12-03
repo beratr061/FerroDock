@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO scheduled_tasks (id, application_id, name, command, service, schedule,\n            timezone, timeout_seconds, enabled, next_run_at)\n         SELECT gen_random_uuid(), $2, name, command, service, schedule,\n            timezone, timeout_seconds, false, next_run_at\n         FROM scheduled_tasks WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "93e37f8869eff30e5b700e387c434160efd1f2c2b5e1ad5c37ce872fa78eb7b2"
+}

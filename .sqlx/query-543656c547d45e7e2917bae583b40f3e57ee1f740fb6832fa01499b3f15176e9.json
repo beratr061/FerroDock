@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE domains SET host = $3, path_prefix = $4, container_port = $5, https = $6,\n                    service = $7, basic_auth_user = $8, basic_auth_hash = $9, strip_prefix = $10,\n                    redirect_www = $11, enabled = $12, certificate = $13\n             WHERE id = $1 AND application_id = $2\n             RETURNING id, application_id, host, path_prefix, container_port, https, service,\n                       basic_auth_user, basic_auth_hash,\n                       jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,\n                                          'enabled', enabled, 'certificate', certificate)\n                       AS \"options!: Json<DomainOptions>\",\n                       created_at",
+  "query": "UPDATE domains SET host = $3, path_prefix = $4, container_port = $5, https = $6,\n                    service = $7, basic_auth_user = $8, basic_auth_hash = $9, strip_prefix = $10,\n                    redirect_www = $11, enabled = $12, certificate = $13\n             WHERE id = $1 AND application_id = $2\n             RETURNING id, application_id, host, path_prefix, container_port, https, service,\n                       basic_auth_user, basic_auth_hash,\n                       jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,\n                                          'enabled', enabled, 'certificate', certificate)\n                       AS \"options!: Json<DomainOptions>\",\n                       maintenance, created_at",
   "describe": {
     "columns": [
       {
@@ -110,6 +110,17 @@
       },
       {
         "ordinal": 10,
+        "name": "maintenance",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "maintenance"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -148,8 +159,9 @@
       true,
       true,
       null,
+      false,
       false
     ]
   },
-  "hash": "bb2f66193b8c79f36fe306670ecc468a6688162691bc0418bd41217b8c21840c"
+  "hash": "543656c547d45e7e2917bae583b40f3e57ee1f740fb6832fa01499b3f15176e9"
 }

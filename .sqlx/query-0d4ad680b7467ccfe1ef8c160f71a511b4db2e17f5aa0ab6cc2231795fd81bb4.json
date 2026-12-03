@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO application_files (application_id, path, content_enc, size_bytes)\n         SELECT $2, path, content_enc, size_bytes FROM application_files WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0d4ad680b7467ccfe1ef8c160f71a511b4db2e17f5aa0ab6cc2231795fd81bb4"
+}

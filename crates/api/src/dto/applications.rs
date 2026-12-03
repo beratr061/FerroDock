@@ -1,6 +1,6 @@
 use ferrodock_domain::applications::{
-    Application, ApplicationUpdate, GitSourceInput, NewApplicationInput, Source, SourceInput,
-    Strategy,
+    Application, ApplicationUpdate, ComposeSource, GitSourceInput, NewApplicationInput, Source,
+    SourceInput, Strategy,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -32,6 +32,10 @@ pub enum SourceRequest {
     Image {
         image: String,
     },
+    Compose {
+        content: String,
+        isolated: bool,
+    },
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -48,6 +52,9 @@ pub enum SourceDto {
     },
     Image {
         image: String,
+    },
+    Compose {
+        isolated: bool,
     },
 }
 
@@ -66,6 +73,7 @@ pub struct ApplicationDto {
     pub strategy: StrategyDto,
     pub compose_trusted: bool,
     pub request_log: bool,
+    pub tags: Vec<String>,
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
     pub created_at: OffsetDateTime,
@@ -118,6 +126,9 @@ impl From<SourceRequest> for SourceInput {
     fn from(source: SourceRequest) -> Self {
         match source {
             SourceRequest::Image { image } => Self::Image(image),
+            SourceRequest::Compose { content, isolated } => {
+                Self::Compose(ComposeSource { content, isolated })
+            }
             SourceRequest::Git {
                 url,
                 branch,
@@ -143,6 +154,9 @@ impl From<Source> for SourceDto {
     fn from(source: Source) -> Self {
         match source {
             Source::Image(image) => Self::Image { image },
+            Source::Compose(compose) => Self::Compose {
+                isolated: compose.isolated,
+            },
             Source::Git(git) => Self::Git {
                 url: git.url,
                 branch: git.branch,
@@ -172,6 +186,7 @@ impl From<Application> for ApplicationDto {
             strategy: application.strategy.into(),
             compose_trusted: application.compose_trusted,
             request_log: application.request_log,
+            tags: application.tags,
             created_at: application.created_at,
             updated_at: application.updated_at,
         }

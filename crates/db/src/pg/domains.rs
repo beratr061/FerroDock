@@ -18,6 +18,7 @@ struct DomainRow {
     basic_auth_user: Option<String>,
     basic_auth_hash: Option<String>,
     options: Json<DomainOptions>,
+    maintenance: bool,
     created_at: OffsetDateTime,
 }
 
@@ -36,6 +37,7 @@ impl TryFrom<DomainRow> for DomainRecord {
             basic_auth_user: row.basic_auth_user,
             basic_auth_hash: row.basic_auth_hash,
             options: row.options.0,
+            maintenance: row.maintenance,
             created_at: row.created_at,
         })
     }
@@ -55,7 +57,7 @@ impl DomainRepo for PgStore {
                        jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,
                                           'enabled', enabled, 'certificate', certificate)
                        AS \"options!: Json<DomainOptions>\",
-                       created_at",
+                       maintenance, created_at",
             domain.id.as_uuid(),
             domain.application_id.as_uuid(),
             domain.host,
@@ -88,7 +90,7 @@ impl DomainRepo for PgStore {
                        jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,
                                           'enabled', enabled, 'certificate', certificate)
                        AS \"options!: Json<DomainOptions>\",
-                       created_at",
+                       maintenance, created_at",
             domain.id.as_uuid(),
             domain.application_id.as_uuid(),
             domain.host,
@@ -117,7 +119,7 @@ impl DomainRepo for PgStore {
                     jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,
                                        'enabled', enabled, 'certificate', certificate)
                     AS \"options!: Json<DomainOptions>\",
-                    created_at
+                    maintenance, created_at
              FROM domains WHERE application_id = $1 ORDER BY host, path_prefix",
             application_id.as_uuid()
         )
@@ -125,6 +127,32 @@ impl DomainRepo for PgStore {
         .await
         .map_err(db_error)?;
         rows.into_iter().map(DomainRecord::try_from).collect()
+    }
+
+    async fn set_maintenance(&self, application_id: Id, id: Id, on: bool) -> AppResult<()> {
+        sqlx::query!(
+            "UPDATE domains SET maintenance = $3 WHERE application_id = $1 AND id = $2",
+            application_id.as_uuid(),
+            id.as_uuid(),
+            on
+        )
+        .execute(&self.pool)
+        .await
+        .map(|_| ())
+        .map_err(db_error)
+    }
+
+    async fn in_maintenance(&self, server_id: Option<Id>) -> AppResult<bool> {
+        sqlx::query_scalar!(
+            "SELECT EXISTS (
+                SELECT 1 FROM domains d JOIN applications a ON a.id = d.application_id
+                WHERE d.maintenance AND a.server_id IS NOT DISTINCT FROM $1
+             ) AS \"found!\"",
+            server_id.map(|id| id.as_uuid())
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(db_error)
     }
 
     async fn delete(&self, application_id: Id, id: Id) -> AppResult<bool> {

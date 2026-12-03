@@ -156,6 +156,7 @@
     "TERMINAL_TARGET_MISSING": "Choose a container to open a shell in.",
     "DATABASE_MEMORY_INVALID": "Use between {{min}} and {{max}} MiB of memory.",
     "DATABASE_CPU_INVALID": "Use between {{min}} and {{max}} thousandths of a CPU core.",
+    "COMPOSE_NAME_RESERVED": "{{service}} uses the name {{name}}, which is reserved for the panel. Choose a name that does not start with ferrodock or fd-.",
     "COMPOSE_OPTION_FORBIDDEN": "Service {{service}} uses {{option}}, which can reach the server outside its container. Remove it, or ask the owner to mark this stack as trusted.",
     "COMPOSE_TRUST_NOT_APPLICABLE": "Only compose applications can be marked as trusted.",
     "WEBHOOK_NOT_APPLICABLE": "Push to deploy is only available for applications built from a Git repository.",
@@ -308,7 +309,16 @@
     "NO_ORGANIZATION": "Your account is not a member of any organization. Ask for an invitation.",
     "ORGANIZATION_NOT_FOUND": "You are not a member of this organization.",
     "ORGANIZATION_EXISTS": "An organization with this name exists.",
-    "ORGANIZATION_NOT_EMPTY": "Delete the projects, servers and backup destinations of this organization first. The first organization always stays."
+    "ORGANIZATION_NOT_EMPTY": "Delete the projects, servers and backup destinations of this organization first. The first organization always stays.",
+    "COMPOSE_NOT_STORED": "This application has no compose file stored in the panel.",
+    "COMPOSE_TOO_LARGE": "The compose file can be at most 512 KB.",
+    "TAG_INVALID": "Tags can have up to {{max}} letters, digits, dots, dashes and underscores, and start with a letter or digit.",
+    "TAG_LIMIT": "An application can have at most {{max}} tags.",
+    "TAG_NOT_FOUND": "No application you can reach has this tag.",
+    "TEMPLATE_CATALOG_INVALID": "The template catalogue could not be read.",
+    "TEMPLATE_CATALOG_UNREACHABLE": "The template catalogue could not be downloaded. Check the server's internet connection and try again.",
+    "TEMPLATE_NOT_FOUND": "This template is not in the catalogue.",
+    "TEMPLATE_SETTING_REQUIRED": "The template needs a value for {{key}}."
   },
   "terminal": {
     "workspace": "Terminals",

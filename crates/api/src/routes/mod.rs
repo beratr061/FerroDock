@@ -3,7 +3,6 @@ mod api_keys;
 mod applications;
 mod auth;
 mod backups;
-mod compose_trust;
 mod databases;
 mod delivery;
 mod deployments;
@@ -17,6 +16,7 @@ mod identity;
 mod logs;
 mod monitoring;
 mod operations;
+mod organizing;
 mod projects;
 mod realtime;
 mod runtime_config;
@@ -50,7 +50,6 @@ pub(crate) use backups::{
     __path_create_backup, __path_delete_backup, __path_download_backup, __path_export_master_key,
     __path_list_backups,
 };
-pub(crate) use compose_trust::__path_set_compose_trust;
 pub(crate) use databases::DatabaseApi;
 pub(crate) use delivery::DeliveryApi;
 pub(crate) use deployments::{
@@ -69,6 +68,7 @@ pub(crate) use health::__path_check;
 pub(crate) use logs::__path_container_logs;
 pub(crate) use monitoring::monitoring_document;
 pub(crate) use operations::operations_document;
+pub(crate) use organizing::OrganizingApi;
 pub(crate) use projects::{
     __path_create_project, __path_delete_project, __path_get_project, __path_list_projects,
     __path_update_project,
@@ -152,10 +152,6 @@ fn application_routes() -> Router<AppState> {
         )
         .route("/applications/{id}/logs", get(logs::container_logs))
         .route(
-            "/applications/{id}/compose-trust",
-            axum::routing::put(compose_trust::set_compose_trust),
-        )
-        .route(
             "/applications/{id}/deploy-key",
             post(applications::rotate_deploy_key),
         )
@@ -236,6 +232,7 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .merge(git_credentials::git_credential_routes())
         .merge(scheduled_backups::scheduled_backup_routes())
         .merge(operations::operations_routes())
+        .merge(organizing::organizing_routes())
         .merge(servers::server_routes())
         .merge(monitoring::monitoring_routes())
 }

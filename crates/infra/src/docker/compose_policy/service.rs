@@ -4,6 +4,7 @@ use ferrodock_core::AppResult;
 use serde_json::{Map, Value};
 
 use super::allowed::{BUILD_KEYS, RESERVED_LABELS, RESERVED_PORTS, SERVICE_KEYS};
+use super::names::check_network_names;
 use super::paths::check_path;
 use super::{forbidden, object};
 
@@ -182,6 +183,7 @@ pub(super) fn check_service(root: &Path, scope: &str, service: &Value) -> AppRes
     {
         return Err(forbidden(scope, key));
     }
+    check_network_names(scope, service)?;
     check_modes(scope, service)?;
     check_hooks(scope, service)?;
     check_files(root, scope, service)?;

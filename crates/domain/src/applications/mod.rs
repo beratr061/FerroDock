@@ -13,8 +13,8 @@ pub use credentials::{GitCredentialInput, GitCredentialStatus};
 pub use detection::{BuildSuggestion, DetectionInput};
 pub use git_access::GitSecrets;
 pub use model::{
-    Application, ApplicationUpdate, BuildKind, BuildOptions, GitSource, GitSourceInput,
-    NewApplicationInput, Source, SourceInput, Strategy,
+    Application, ApplicationUpdate, BuildKind, BuildOptions, ComposeSource, GitSource,
+    GitSourceInput, NewApplicationInput, Source, SourceInput, Strategy,
 };
 pub use runtime::Runtime;
 pub use service::ApplicationService;

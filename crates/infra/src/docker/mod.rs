@@ -19,6 +19,7 @@ mod image;
 mod images;
 mod isolation;
 mod logs;
+mod maintenance;
 mod naming;
 mod port_probe;
 mod prune;
@@ -48,7 +49,8 @@ pub use compose_override::OVERRIDE_FILE;
 pub use compose_policy::audit_compose;
 pub use compose_runner::{COMPOSE_IMAGE, ComposeRun};
 pub use compose_stack::{
-    ComposeTarget, ComposeUp, compose_down, compose_preview, compose_service_up, compose_up,
+    ComposeTarget, ComposeUp, STACK_FILE, compose_down, compose_preview, compose_service_up,
+    compose_up,
 };
 pub use containers::{ContainerAction, ContainerInfo};
 pub use database::DatabaseTarget;
@@ -62,6 +64,7 @@ pub use host_access::HostHelper;
 pub use image::validate_image;
 pub use images::WORKLOAD_NETWORK;
 pub use logs::{LogLine, LogQuery, LogStream};
+pub use maintenance::{MAINTENANCE_HOST, MAINTENANCE_PORT};
 pub use naming::{
     application_key, application_volume, compose_directory, compose_project, compose_service_alias,
     network_alias, short_key,

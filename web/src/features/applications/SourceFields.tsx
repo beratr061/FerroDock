@@ -2,6 +2,7 @@ import { useTranslation } from "@/shared/i18n";
 import { SegmentedControl, SelectField, TextField } from "@/shared/ui";
 
 import { GitFields } from "./build/GitFields";
+import { ComposeFields } from "./ComposeFields";
 import type { SourceForm, SourceKind } from "./sourceForm";
 
 export function SourceFields({ form, applicationId }: { form: SourceForm; applicationId?: string }) {
@@ -18,6 +19,7 @@ export function SourceFields({ form, applicationId }: { form: SourceForm; applic
         segments={[
           { value: "git", label: t("source.git") },
           { value: "image", label: t("source.image") },
+          { value: "compose", label: t("source.compose") },
         ]}
         onChange={(value) => setValue("kind", value, { shouldDirty: true })}
       />
@@ -29,10 +31,10 @@ export function SourceFields({ form, applicationId }: { form: SourceForm; applic
           error={formState.errors.image ? required : undefined}
           {...register("image", { required: true })}
         />
-      ) : (
-        <GitFields form={form} applicationId={applicationId} />
-      )}
-      {kind === "git" && watch("buildKind") === "compose" ? null : (
+      ) : null}
+      {kind === "compose" ? <ComposeFields form={form} /> : null}
+      {kind === "git" ? <GitFields form={form} applicationId={applicationId} /> : null}
+      {kind === "compose" || (kind === "git" && watch("buildKind") === "compose") ? null : (
         <SelectField
           label={t("fields.strategy")}
           className="md:max-w-xs"

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, application_id, host, path_prefix, container_port, https, service,\n                    basic_auth_user, basic_auth_hash,\n                    jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,\n                                       'enabled', enabled, 'certificate', certificate)\n                    AS \"options!: Json<DomainOptions>\",\n                    created_at\n             FROM domains WHERE application_id = $1 ORDER BY host, path_prefix",
+  "query": "SELECT id, application_id, host, path_prefix, container_port, https, service,\n                    basic_auth_user, basic_auth_hash,\n                    jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,\n                                       'enabled', enabled, 'certificate', certificate)\n                    AS \"options!: Json<DomainOptions>\",\n                    maintenance, created_at\n             FROM domains WHERE application_id = $1 ORDER BY host, path_prefix",
   "describe": {
     "columns": [
       {
@@ -110,6 +110,17 @@
       },
       {
         "ordinal": 10,
+        "name": "maintenance",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "maintenance"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -136,8 +147,9 @@
       true,
       true,
       null,
+      false,
       false
     ]
   },
-  "hash": "0ecee5a7348b497a65d29f1b3e15a095755534eeb3e4a8fe7433da11b58b452d"
+  "hash": "49559846aa4a4aac19f2b1451088bd382026e70395c9dd0ed203fd8f4c008260"
 }

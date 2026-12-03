@@ -17,6 +17,7 @@ pub struct DomainDto {
     pub service: Option<String>,
     pub basic_auth_user: Option<String>,
     pub options: DomainOptionsDto,
+    pub maintenance: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
     pub created_at: OffsetDateTime,
@@ -39,6 +40,11 @@ pub struct CreateDomainRequest {
     pub basic_auth: Option<BasicAuthRequest>,
     #[serde(default)]
     pub options: DomainOptionsDto,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct MaintenanceRequest {
+    pub on: bool,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -100,6 +106,7 @@ impl From<Domain> for DomainDto {
             service: domain.service,
             basic_auth_user: domain.basic_auth_user,
             options: domain.options.into(),
+            maintenance: domain.maintenance,
             created_at: domain.created_at,
         }
     }

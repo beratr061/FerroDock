@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO application_mounts (application_id, target, kind, source, read_only)\n         SELECT $2, target, kind, source, read_only FROM application_mounts WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6f173c58c230eee293987b517622bac01cf74b9f7d810d195eaa99d1a144733c"
+}

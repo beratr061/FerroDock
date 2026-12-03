@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO domains (id, application_id, host, path_prefix, container_port, https, service,\n                                  basic_auth_user, basic_auth_hash, strip_prefix, redirect_www, enabled,\n                                  certificate)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)\n             RETURNING id, application_id, host, path_prefix, container_port, https, service,\n                       basic_auth_user, basic_auth_hash,\n                       jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,\n                                          'enabled', enabled, 'certificate', certificate)\n                       AS \"options!: Json<DomainOptions>\",\n                       created_at",
+  "query": "INSERT INTO domains (id, application_id, host, path_prefix, container_port, https, service,\n                                  basic_auth_user, basic_auth_hash, strip_prefix, redirect_www, enabled,\n                                  certificate)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)\n             RETURNING id, application_id, host, path_prefix, container_port, https, service,\n                       basic_auth_user, basic_auth_hash,\n                       jsonb_build_object('strip_prefix', strip_prefix, 'redirect_www', redirect_www,\n                                          'enabled', enabled, 'certificate', certificate)\n                       AS \"options!: Json<DomainOptions>\",\n                       maintenance, created_at",
   "describe": {
     "columns": [
       {
@@ -110,6 +110,17 @@
       },
       {
         "ordinal": 10,
+        "name": "maintenance",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "domains",
+            "name": "maintenance"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -148,8 +159,9 @@
       true,
       true,
       null,
+      false,
       false
     ]
   },
-  "hash": "dc086e5f276824f4b58987c58c2fdc304fb209c01589fd2c5aefdf58480db150"
+  "hash": "7a057106fe4c70c14770c9c2aeacec0d18fad6c669c9f4bccfc5ebeab64b96e2"
 }

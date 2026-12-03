@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,\n             a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,\n             a.build_options AS \"build_options: Json<BuildOptions>\",\n             a.git_connection_id, a.image,\n             a.deploy_key_public, a.deploy_key_private_enc, a.strategy,\n             a.active_container, a.compose_trusted, a.request_log, a.server_id,\n             a.preview_of, a.created_at, a.updated_at\n             FROM applications a JOIN environments e ON e.id = a.environment_id\n             WHERE a.id = $1",
+  "query": "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,\n             a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,\n             a.build_options AS \"build_options: Json<BuildOptions>\",\n             a.git_connection_id, a.image, a.compose_content,\n             ARRAY(SELECT t.name FROM application_tags t WHERE t.application_id = a.id ORDER BY t.name)\n                AS \"tags!\",\n             a.deploy_key_public, a.deploy_key_private_enc, a.strategy,\n             a.active_container, a.compose_trusted, a.request_log, a.server_id,\n             a.preview_of, a.created_at, a.updated_at\n             FROM applications a JOIN environments e ON e.id = a.environment_id\n             WHERE a.id = $1",
   "describe": {
     "columns": [
       {
@@ -170,6 +170,23 @@
       },
       {
         "ordinal": 15,
+        "name": "compose_content",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "applications",
+            "name": "compose_content"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "tags!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
         "name": "deploy_key_public",
         "type_info": "Text",
         "origin": {
@@ -180,7 +197,7 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 18,
         "name": "deploy_key_private_enc",
         "type_info": "Text",
         "origin": {
@@ -191,7 +208,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 19,
         "name": "strategy",
         "type_info": "Text",
         "origin": {
@@ -202,7 +219,7 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 20,
         "name": "active_container",
         "type_info": "Text",
         "origin": {
@@ -213,7 +230,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 21,
         "name": "compose_trusted",
         "type_info": "Bool",
         "origin": {
@@ -224,7 +241,7 @@
         }
       },
       {
-        "ordinal": 20,
+        "ordinal": 22,
         "name": "request_log",
         "type_info": "Bool",
         "origin": {
@@ -235,7 +252,7 @@
         }
       },
       {
-        "ordinal": 21,
+        "ordinal": 23,
         "name": "server_id",
         "type_info": "Uuid",
         "origin": {
@@ -246,7 +263,7 @@
         }
       },
       {
-        "ordinal": 22,
+        "ordinal": 24,
         "name": "preview_of",
         "type_info": "Uuid",
         "origin": {
@@ -257,7 +274,7 @@
         }
       },
       {
-        "ordinal": 23,
+        "ordinal": 25,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -268,7 +285,7 @@
         }
       },
       {
-        "ordinal": 24,
+        "ordinal": 26,
         "name": "updated_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -301,6 +318,8 @@
       true,
       true,
       true,
+      null,
+      true,
       true,
       false,
       true,
@@ -312,5 +331,5 @@
       false
     ]
   },
-  "hash": "747928275e029a2b8332ae5fc743bed49bc3037b1a88efda405ad5ca5815341a"
+  "hash": "6a658116bbea69263ae6878a545ea00551d6d52840a37033628b78a29ed4cbac"
 }

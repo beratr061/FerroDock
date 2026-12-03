@@ -1,5 +1,5 @@
 use ferrodock_core::Id;
-pub use ferrodock_db::applications::BuildOptions;
+pub use ferrodock_db::applications::{BuildOptions, ComposeSource};
 use time::OffsetDateTime;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +33,7 @@ pub struct GitSource {
 pub enum Source {
     Git(GitSource),
     Image(String),
+    Compose(ComposeSource),
 }
 
 #[derive(Debug, Clone)]
@@ -49,6 +50,7 @@ pub struct Application {
     pub strategy: Strategy,
     pub compose_trusted: bool,
     pub request_log: bool,
+    pub tags: Vec<String>,
     pub preview_of: Option<Id>,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
@@ -69,6 +71,7 @@ pub struct GitSourceInput {
 pub enum SourceInput {
     Git(GitSourceInput),
     Image(String),
+    Compose(ComposeSource),
 }
 
 #[derive(Debug)]

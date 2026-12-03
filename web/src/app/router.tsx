@@ -83,6 +83,16 @@ const projectDetailRoute = createRoute({
   component: lazyRouteComponent(() => import("./pages/ProjectWorkspace"), "ProjectWorkspace"),
 });
 
+const templatesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/projects/$projectId/templates",
+  validateSearch: (search: Record<string, unknown>): { environment?: string; template?: string } => ({
+    ...(typeof search.environment === "string" ? { environment: search.environment } : {}),
+    ...(typeof search.template === "string" ? { template: search.template } : {}),
+  }),
+  component: lazyRouteComponent(() => import("@/features/templates"), "TemplatesPage"),
+});
+
 const applicationRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/applications/$applicationId",
@@ -205,6 +215,7 @@ const routeTree = rootRoute.addChildren([
     indexRoute,
     projectsRoute,
     projectDetailRoute,
+    templatesRoute,
     applicationRoute,
     databaseRoute,
     serversRoute,

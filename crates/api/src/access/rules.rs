@@ -36,7 +36,10 @@ const SHARED_PATHS: &[&str] = &[
     "/shared-variables",
     "/shared-variables/{key}/reveal",
     "/database-engines",
+    "/tags",
+    "/tags/{name}/deploy",
     "/templates",
+    "/templates/{id}",
     "/terminal",
     "/ws",
 ];
@@ -63,6 +66,7 @@ const SESSION_ONLY_ROOTS: &[&str] = &[
 ];
 
 const REVEALING_PATHS: &[&str] = &[
+    "/applications/{id}/compose-content",
     "/applications/{id}/files/read",
     "/applications/{id}/variables/{key}/reveal",
     "/databases/{id}/credentials",
@@ -190,6 +194,12 @@ mod tests {
                 Method::POST,
                 "/applications/{id}/deployments",
                 KeyScope::Deploy,
+            ),
+            (Method::POST, "/tags/{name}/deploy", KeyScope::Deploy),
+            (
+                Method::GET,
+                "/applications/{id}/compose-content",
+                KeyScope::ReadSensitive,
             ),
             (Method::PUT, "/applications/{id}/variables", KeyScope::Write),
             (Method::GET, "/terminal", KeyScope::Write),

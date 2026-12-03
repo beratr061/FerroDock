@@ -2,7 +2,7 @@ import type { UseFormReturn } from "react-hook-form";
 
 import type { Application, BuildKind, SourceRequest, Strategy } from "./api";
 
-export type SourceKind = "git" | "image";
+export type SourceKind = "git" | "image" | "compose";
 
 export interface SourceFormValues {
   kind: SourceKind;
@@ -17,6 +17,7 @@ export interface SourceFormValues {
   spa: boolean;
   isolated: boolean;
   image: string;
+  composeContent: string;
   strategy: Strategy;
 }
 
@@ -37,6 +38,7 @@ export const EMPTY_SOURCE: SourceFormValues = {
   spa: false,
   isolated: false,
   image: "",
+  composeContent: "",
   strategy: "recreate",
 };
 
@@ -48,6 +50,9 @@ function optional(value: string): string | null {
 export function toSourceRequest(values: SourceFormValues): SourceRequest {
   if (values.kind === "image") {
     return { kind: "image", image: values.image.trim() };
+  }
+  if (values.kind === "compose") {
+    return { kind: "compose", content: values.composeContent, isolated: values.isolated };
   }
   return {
     kind: "git",
@@ -66,10 +71,13 @@ export function toSourceRequest(values: SourceFormValues): SourceRequest {
   };
 }
 
-export function sourceValues(application: Application): SourceFormValues {
+export function sourceValues(application: Application, composeContent = ""): SourceFormValues {
   const source = application.source;
   if (source.kind === "image") {
     return { ...EMPTY_SOURCE, kind: "image", image: source.image, strategy: application.strategy };
+  }
+  if (source.kind === "compose") {
+    return { ...EMPTY_SOURCE, kind: "compose", composeContent, isolated: source.isolated, strategy: application.strategy };
   }
   return {
     ...EMPTY_SOURCE,
@@ -89,11 +97,19 @@ export function sourceValues(application: Application): SourceFormValues {
 
 export function sourceSummary(application: Application): string {
   const source = application.source;
-  return source.kind === "image" ? source.image : `${source.url} · ${source.branch}`;
+  switch (source.kind) {
+    case "image":
+      return source.image;
+    case "compose":
+      return "compose.yaml";
+    case "git":
+      return `${source.url} · ${source.branch}`;
+  }
 }
 
 export function isCompose(application: Application): boolean {
-  return application.source.kind === "git" && application.source.build_kind === "compose";
+  const source = application.source;
+  return source.kind === "compose" || (source.kind === "git" && source.build_kind === "compose");
 }
 
 export function defaultPort(application: Application): string {

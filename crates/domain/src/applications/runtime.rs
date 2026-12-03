@@ -4,7 +4,7 @@ use std::sync::Arc;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::{ApplicationRecord, SourceRecord};
 use ferrodock_infra::docker::{
-    APPLICATION_LABEL, OVERRIDE_FILE, RestartState, WorkloadContainer, application_key,
+    APPLICATION_LABEL, OVERRIDE_FILE, RestartState, STACK_FILE, WorkloadContainer, application_key,
     compose_directory, compose_down, compose_preview, compose_project, remove_stack_files,
 };
 use ferrodock_infra::git::contained_path;
@@ -76,18 +76,35 @@ impl ApplicationService {
 }
 
 impl ApplicationService {
+    pub async fn discard(&self, principal: &Principal, id: Id) -> AppResult<()> {
+        let record = self.owned(principal, id).await?;
+        let host = self.runtime.fleet.host(record.server_id).await?;
+        host.proxy.publish(&application_key(id), &[], false).await?;
+        self.repo.delete(id).await.map(|_| ())
+    }
+
+    pub async fn compose_content(&self, principal: &Principal, id: Id) -> AppResult<String> {
+        principal.require(Role::Developer)?;
+        match self.owned(principal, id).await?.source {
+            SourceRecord::Compose(compose) => Ok(compose.content),
+            _ => Err(AppError::not_found("COMPOSE_NOT_STORED")),
+        }
+    }
+
     pub async fn compose_preview(&self, principal: &Principal, id: Id) -> AppResult<String> {
         principal.require(Role::Developer)?;
         let record = self.owned(principal, id).await?;
         let not_deployed = || AppError::validation("COMPOSE_NOT_DEPLOYED");
-        let SourceRecord::Git(git) = &record.source else {
-            return Err(not_deployed());
+        let file = match &record.source {
+            SourceRecord::Git(git) => git.build_path.as_str(),
+            SourceRecord::Compose(_) => STACK_FILE,
+            SourceRecord::Image(_) => return Err(not_deployed()),
         };
         let directory = compose_directory(&self.runtime.data_dir, id);
         if !is_compose(&record) || !directory.join(OVERRIDE_FILE).exists() {
             return Err(not_deployed());
         }
-        let file = contained_path(&directory, &git.build_path)?;
+        let file = contained_path(&directory, file)?;
         compose_preview(&self.runtime.fleet.panel().docker, id, &file, &directory).await
     }
 }

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE applications SET name = $2, source_kind = $3, git_url = $4, git_branch = $5,\n         build_kind = $6, build_path = $7, build_context = $8, image = $9,\n         compose_content = $10, updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "de5e198cd89c2f9eca8c7c3e23ad3ad7deb28ac334d337984a4cd2c37efb93c8"
+}

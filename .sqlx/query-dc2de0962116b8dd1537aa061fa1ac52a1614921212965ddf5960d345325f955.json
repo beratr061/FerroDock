@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO application_workload (application_id, memory_limit_mb, cpu_limit_millis,\n            stop_grace_seconds, health_kind, health_target, health_port, health_interval_seconds,\n            health_timeout_seconds, health_retries, health_start_period_seconds, run_init, gpus,\n            shm_size_mb, nofile_limit, extra_hosts, cap_add, cap_drop)\n         SELECT $2, memory_limit_mb, cpu_limit_millis,\n            stop_grace_seconds, health_kind, health_target, health_port, health_interval_seconds,\n            health_timeout_seconds, health_retries, health_start_period_seconds, run_init, gpus,\n            shm_size_mb, nofile_limit, extra_hosts, cap_add, cap_drop\n         FROM application_workload WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dc2de0962116b8dd1537aa061fa1ac52a1614921212965ddf5960d345325f955"
+}

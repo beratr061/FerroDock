@@ -1,13 +1,20 @@
 use ferrodock_core::AppResult;
 use ferrodock_db::applications::{ApplicationRecord, SourceRecord};
 use ferrodock_db::domains::DomainRecord;
-use ferrodock_infra::docker::{application_key, compose_service_alias, network_alias, short_key};
+use ferrodock_infra::docker::{
+    MAINTENANCE_HOST, MAINTENANCE_PORT, application_key, compose_service_alias, network_alias,
+    short_key,
+};
 use ferrodock_infra::proxy::{ProxyRoutes, Route};
 
 use super::input::alias_host;
 
 pub fn is_compose(application: &ApplicationRecord) -> bool {
-    matches!(&application.source, SourceRecord::Git(git) if git.build_kind == "compose")
+    match &application.source {
+        SourceRecord::Git(git) => git.build_kind == "compose",
+        SourceRecord::Compose(_) => true,
+        SourceRecord::Image(_) => false,
+    }
 }
 
 fn target(application: &ApplicationRecord, domain: &DomainRecord) -> Option<String> {
@@ -37,16 +44,21 @@ pub fn routes_for(application: &ApplicationRecord, domains: Vec<DomainRecord>) -
                 .options
                 .redirect_www
                 .then(|| alias_host(&domain.host));
+            let (target, port) = if domain.maintenance {
+                (MAINTENANCE_HOST.to_owned(), MAINTENANCE_PORT)
+            } else {
+                (target(application, &domain)?, domain.container_port)
+            };
             Some(Route {
                 basic_auth,
                 redirect_from,
                 lets_encrypt: domain.options.certificate == "letsencrypt",
                 strip_prefix: domain.options.strip_prefix,
                 key: short_key(domain.id, 8),
-                target: target(application, &domain)?,
+                target,
                 host: domain.host,
                 path_prefix: domain.path_prefix,
-                port: domain.container_port,
+                port,
                 https: domain.https,
             })
         })

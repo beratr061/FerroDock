@@ -10,6 +10,7 @@ import { Button, EmptyState, InlineAlert } from "@/shared/ui";
 import { projectsQuery, type Project } from "./api";
 import { CreateProjectForm } from "./CreateProjectForm";
 import { ProjectRow } from "./ProjectRow";
+import { TagsSection } from "./TagsSection";
 
 function ListSkeleton() {
   return (
@@ -60,6 +61,7 @@ export function ProjectsPage() {
           ))}
         </ul>
       ) : null}
+      <TagsSection />
     </div>
   );
 }

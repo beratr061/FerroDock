@@ -4,6 +4,7 @@ import { Link, useParams, useRouterState } from "@tanstack/react-router";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
+import { PlacementPanel } from "@/shared/placement";
 import { ServerLabel } from "@/shared/servers";
 import { TasksPanel } from "@/shared/tasks";
 import { InlineAlert } from "@/shared/ui";
@@ -26,6 +27,7 @@ import { RequestsPanel } from "./requests/RequestsPanel";
 import { RuntimePanel } from "./runtime/RuntimePanel";
 import { VolumeBackups } from "./runtime/VolumeBackups";
 import { defaultPort, isCompose, isConnected, sourceSummary, usesHttpsGit } from "./sourceForm";
+import { TagsPanel } from "./TagsPanel";
 import { WorkloadPanel } from "./workload/WorkloadPanel";
 import { GitCredentialPanel } from "./credentials/GitCredentialPanel";
 import { applicationTab, tabsOf, type ApplicationTab } from "./tabs";
@@ -50,11 +52,15 @@ function StorageTab({ application }: { application: Application }) {
 
 function SettingsTab({ application }: { application: Application }) {
   const connected = isConnected(application);
+  const stored = application.source.kind === "compose";
   return (
     <>
       <ApplicationSettings application={application} />
-      <DeliveryPanel application={application} />
-      {connected ? <RepositoryHookPanel applicationId={application.id} /> : <WebhookPanel application={application} />}
+      <TagsPanel application={application} />
+      <PlacementPanel kind="application" resource={application} />
+      {stored ? null : <DeliveryPanel application={application} />}
+      {connected ? <RepositoryHookPanel applicationId={application.id} /> : null}
+      {connected || stored ? null : <WebhookPanel application={application} />}
       {isCompose(application) ? (
         <>
           <ComposeTrustPanel application={application} />

@@ -36,6 +36,7 @@ pub struct VariableSet {
 pub trait VariableRepo: Send + Sync + 'static {
     async fn list(&self, set: VariableSet) -> AppResult<Vec<VariableRecord>>;
     async fn replace(&self, set: VariableSet, variables: Vec<NewVariable>) -> AppResult<()>;
+    async fn add_missing(&self, set: VariableSet, variables: Vec<NewVariable>) -> AppResult<()>;
     async fn shared(&self, owner: SharedOwner) -> AppResult<Vec<VariableRecord>>;
     async fn replace_shared(
         &self,

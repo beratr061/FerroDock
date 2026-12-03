@@ -90,12 +90,11 @@ impl DeploymentService {
         if commands && is_compose(&application) {
             return Err(AppError::validation("DEPLOY_COMMAND_COMPOSE_UNSUPPORTED"));
         }
-        if !settings.watch_paths.is_empty() && matches!(application.source, SourceRecord::Image(_))
-        {
+        if !settings.watch_paths.is_empty() && !matches!(application.source, SourceRecord::Git(_)) {
             return Err(AppError::validation("WATCH_PATHS_NOT_APPLICABLE"));
         }
         if matches!(settings.trigger, DeployTrigger::Tag(_))
-            && matches!(application.source, SourceRecord::Image(_))
+            && !matches!(application.source, SourceRecord::Git(_))
         {
             return Err(AppError::validation("DEPLOY_TAG_NOT_APPLICABLE"));
         }

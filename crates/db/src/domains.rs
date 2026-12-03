@@ -34,6 +34,7 @@ pub struct DomainRecord {
     pub basic_auth_user: Option<String>,
     pub basic_auth_hash: Option<String>,
     pub options: DomainOptions,
+    pub maintenance: bool,
     pub created_at: OffsetDateTime,
 }
 
@@ -56,5 +57,7 @@ pub trait DomainRepo: Send + Sync + 'static {
     async fn create(&self, domain: NewDomain) -> AppResult<DomainRecord>;
     async fn update(&self, domain: NewDomain) -> AppResult<Option<DomainRecord>>;
     async fn list(&self, application_id: Id) -> AppResult<Vec<DomainRecord>>;
+    async fn set_maintenance(&self, application_id: Id, id: Id, on: bool) -> AppResult<()>;
+    async fn in_maintenance(&self, server_id: Option<Id>) -> AppResult<bool>;
     async fn delete(&self, application_id: Id, id: Id) -> AppResult<bool>;
 }

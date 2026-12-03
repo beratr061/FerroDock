@@ -17,6 +17,7 @@ mod git_connections;
 mod git_credentials;
 mod monitoring;
 mod notifications;
+mod organizing;
 mod password;
 mod previews;
 mod projects;
@@ -27,6 +28,7 @@ mod scheduled_tasks;
 mod server_audit;
 mod servers;
 mod team;
+mod templates;
 mod two_factor;
 mod updates;
 mod variables;
@@ -69,7 +71,7 @@ pub use docker::{
 pub use domain_options::{CertificateDto, DomainOptionsDto};
 pub use domains::{
     BasicAuthRequest, CreateDomainRequest, DnsCheckDto, DnsVerdictDto, DomainDto, DomainListDto,
-    UpdateDomainRequest,
+    MaintenanceRequest, UpdateDomainRequest,
 };
 pub use git_connections::{
     ConnectGitHostRequest, FinishGithubAppRequest, GitConnectionDto, GitRepositoryDto,
@@ -83,6 +85,9 @@ pub use monitoring::{
 pub use notifications::{
     ChannelSettingsDto, EmailSecurityDto, EmailSettingsDto, NotificationChannelDto,
     NotificationChannelRequest, NotificationLanguageDto,
+};
+pub use organizing::{
+    CloneRequest, ComposeContentDto, MoveRequest, TagDeploymentDto, TagDto, TagsRequest,
 };
 pub use password::Password;
 pub use previews::{PreviewDto, PreviewSettingsDto, VariableSetQuery};
@@ -108,6 +113,7 @@ pub use team::{
     AcceptInvitationRequest, CreatedInvitationDto, InvitationDto, InvitationLookupRequest,
     InvitationPreviewDto, InviteRequest, MemberDto, MemberRequest, OrganizationRequest,
 };
+pub use templates::{InstallTemplateRequest, TemplateDetailDto, TemplateDto};
 pub use two_factor::{
     PasswordConfirmation, RecoveryCodesDto, SecondFactorRequest, TotpChallengeDto, TotpCodeRequest,
     TotpEnrollmentDto, TwoFactorStatusDto,

@@ -179,6 +179,7 @@ impl DomainService {
             return Err(AppError::not_found("DOMAIN_NOT_FOUND"));
         }
         self.sync(&application).await?;
+        self.release_maintenance_page(application.server_id).await?;
         let metadata = json!({ "application_id": application_id });
         self.audit
             .change(actor, "domain.deleted", id, metadata)
@@ -211,7 +212,7 @@ impl DomainService {
         Ok(())
     }
 
-    async fn find(&self, application_id: Id, id: Id) -> AppResult<DomainRecord> {
+    pub(super) async fn find(&self, application_id: Id, id: Id) -> AppResult<DomainRecord> {
         self.domains
             .list(application_id)
             .await?

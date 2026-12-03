@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO application_git_credentials (application_id, username, token_enc)\n         SELECT $2, username, token_enc FROM application_git_credentials WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "933c3458ce76185917469ae69027e75b95857d45c50dd3634c3547fb270f3a12"
+}

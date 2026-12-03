@@ -13,7 +13,7 @@ use ferrodock_domain::previews::{PreviewParts, PreviewRemover, PreviewReporter, 
 use ferrodock_domain::webhooks::{ConnectedWebhooks, WebhookService};
 use ferrodock_engine::deploy::DeployContext;
 
-const USER_AGENT: &str = concat!("FerroDock/", env!("CARGO_PKG_VERSION"));
+pub const USER_AGENT: &str = concat!("FerroDock/", env!("CARGO_PKG_VERSION"));
 
 pub struct GitServices {
     pub connections: GitConnectionService,

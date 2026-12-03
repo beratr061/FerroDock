@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO application_deploy_settings (application_id, watch_paths, pre_deploy_command,\n            post_deploy_command, drain_seconds, kept_images, trigger_on, tag_pattern)\n         SELECT $2, watch_paths, pre_deploy_command, post_deploy_command, drain_seconds,\n            kept_images, trigger_on, tag_pattern\n         FROM application_deploy_settings WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3aa8e017e72d2b11e96ba36f729e78eb3d88e8b094d3060107caa58f725e1886"
+}

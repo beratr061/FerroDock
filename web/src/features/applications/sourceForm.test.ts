@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Application } from "./api";
-import { defaultPort, EMPTY_SOURCE, sourceValues, toSourceRequest } from "./sourceForm";
+import { defaultPort, EMPTY_SOURCE, isCompose, sourceValues, toSourceRequest } from "./sourceForm";
 
 const application: Application = {
   id: "a",
@@ -13,6 +13,7 @@ const application: Application = {
   strategy: "recreate",
   compose_trusted: false,
   request_log: false,
+  tags: [],
   created_at: "",
   updated_at: "",
   source: {
@@ -35,6 +36,13 @@ describe("source form", () => {
   it("leaves empty fields to the server defaults", () => {
     const request = toSourceRequest({ ...EMPTY_SOURCE, url: "https://example.com/a.git", buildKind: "railpack" });
     expect(request).toMatchObject({ connection_id: null, build_path: null, build_context: null, options: { target: null } });
+  });
+
+  it("sends a stored compose file back as it was loaded", () => {
+    const stored: Application = { ...application, source: { kind: "compose", isolated: true } };
+    const request = toSourceRequest(sourceValues(stored, "services: {}"));
+    expect(request).toEqual({ kind: "compose", content: "services: {}", isolated: true });
+    expect(isCompose(stored)).toBe(true);
   });
 
   it("suggests the port builders assign", () => {

@@ -5,6 +5,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { BackupsPanel } from "@/shared/backups";
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
+import { PlacementPanel } from "@/shared/placement";
 import { ServerLabel } from "@/shared/servers";
 import { Button, InlineAlert, StatusBadge } from "@/shared/ui";
 import { LiveUsage } from "@/shared/usage";
@@ -100,6 +101,7 @@ export function DatabasePage() {
           <BackupsPanel target={{ kind: "database", id: data.id }} title={t("backups.title")} description={t("backups.description")} />
           <ExternalPortPanel key={data.external_port ?? "none"} database={data} />
           <LimitsPanel key={`${data.memory_limit_mb ?? "-"}:${data.cpu_limit_millis ?? "-"}`} database={data} />
+          <PlacementPanel kind="database" resource={data} />
           <DeleteDatabase database={data} />
         </>
       ) : null}

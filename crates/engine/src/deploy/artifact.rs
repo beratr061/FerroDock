@@ -4,13 +4,12 @@ use ferrodock_db::deployments::{DeploymentArtifact, DeploymentKind, DeploymentRe
 use ferrodock_domain::applications::GitSecrets;
 use ferrodock_domain::variables::EffectiveVariables;
 use ferrodock_infra::deploy_log::DeployLog;
-use ferrodock_infra::docker::{
-    ComposeTarget, ComposeUp, compose_directory, compose_up, remove_stack_files,
-};
+use ferrodock_infra::docker::{compose_directory, remove_stack_files};
 use ferrodock_infra::git::{CheckoutSpec, checkout, contained_path};
 use tokio_util::sync::CancellationToken;
 
 use super::context::{DeployContext, Names};
+use super::stack::Stack;
 
 pub enum Prepared {
     Image(DeploymentArtifact),
@@ -35,6 +34,7 @@ impl Job<'_> {
         }
         match &self.application.source {
             SourceRecord::Image(reference) => self.pull(reference).await.map(Prepared::Image),
+            SourceRecord::Compose(source) => self.stored_stack(source).await.map(Prepared::Compose),
             SourceRecord::Git(git) if git.build_kind == "compose" => {
                 self.compose(git).await.map(Prepared::Compose)
             }
@@ -107,24 +107,17 @@ impl Job<'_> {
         let panel = &self.ctx.fleet.panel().docker;
         remove_stack_files(panel, None, &directory).await?;
         let commit = self.fetch(git, &directory).await?;
-        let project = self.names.compose_project();
-        let compose = ComposeUp {
-            project: &project,
-            variables: &self.variables.all,
-            file: &contained_path(&directory, &git.build_path)?,
+        let file = contained_path(&directory, &git.build_path)?;
+        let stack = Stack {
+            file: &file,
             directory: &directory,
-            application_id: self.application.id,
-            trusted: self.application.compose_trusted,
+            variables: &self.variables.all,
             isolated: git.options.isolated,
+            one_shot: &[],
         };
-        let target = ComposeTarget {
-            panel,
-            docker: &self.ctx.docker,
-            ssh: self.ctx.ssh.as_ref(),
-        };
-        compose_up(target, compose, self.log, self.cancel).await?;
+        let image_ref = self.start_stack(stack).await?;
         Ok(DeploymentArtifact {
-            image_ref: format!("compose:{project}"),
+            image_ref,
             image_id: commit.clone(),
             commit_sha: Some(commit),
         })

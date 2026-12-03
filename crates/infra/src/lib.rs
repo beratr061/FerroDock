@@ -1,5 +1,6 @@
 pub mod backup_store;
 pub mod builders;
+pub mod compose_file;
 pub mod deploy_log;
 pub mod disk;
 pub mod docker;
@@ -13,3 +14,4 @@ pub mod process;
 pub mod proxy;
 pub mod realtime;
 pub mod ssh;
+pub mod template_catalog;

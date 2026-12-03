@@ -9,12 +9,15 @@ FerroDock deploys applications, Docker Compose stacks and managed databases on y
 - **Applications** from a Docker image or a Git repository (HTTPS or SSH), built from a Dockerfile, with Railpack or Nixpacks, served as a static site, or run as a Docker Compose stack. The panel can read a repository and suggest how to build it. Deployments run by hand or on every Git push (GitHub, GitLab, Gitea and Forgejo webhooks), use blue-green (zero downtime) or recreate, stream their log live, can be cancelled and rolled back, and old images are pruned (the last five successful ones are kept unless you change it).
 - **Remote servers** over SSH, without an agent or a registry. Add a server, let the panel install Docker and Traefik on it, and choose it when you create an application or a database. The panel pins the host key, reconnects by itself, reports a server it cannot reach and can check firewall, SSH, update and open port settings.
 - **Compose stacks are checked before they run.** Options that reach the host are refused, including privileged mode, the Docker socket, host namespaces, devices and files outside the repository, and volumes or networks of other stacks. A stack can also run on its own isolated network. Compose itself runs in a short-lived helper container that cannot see the panel's keys. Only the organization owner can mark a stack as trusted.
-- **Domains** routed through Traefik, with Let's Encrypt certificates, an HTTP to HTTPS redirect, basic auth and a DNS pre-check.
+- **Service templates:** install one of about 350 ready-made services, such as Umami, Ghost or Gitea, from the catalogue of the Coolify project. Passwords are generated and addresses filled in. You can also paste your own compose file.
+- **Domains** routed through Traefik, with Let's Encrypt certificates, an HTTP to HTTPS redirect, basic auth, a DNS pre-check and a maintenance page.
 - **Encrypted environment variables**, published ports and volumes per application.
 - **Managed databases:** PostgreSQL, MySQL, MariaDB, MongoDB, Redis and Valkey, with generated credentials, CPU and memory limits and an optional public port.
 - **Git connections** to GitHub (as a private app), GitLab, Gitea and Forgejo: pick a repository, deploy on push or on matching tags, and skip with `[skip ci]`. Image applications deploy when a registry reports a new version. Needs `FERRODOCK_PUBLIC_URL`.
 - **Preview deployments:** every pull request gets its own container, address and variables, with one comment on the pull request, and is deleted when it closes. Pull requests from forks are never deployed.
 - **Backups:** scheduled database and volume backups to local disk or S3-compatible storage, streamed and encrypted, with restore. The panel also backs itself up daily.
+- **Copy, move and tag:** copy an application or an empty database to another environment, move it, or deploy everything with the same tag at once.
+- **Teams:** invite people with a link, give them a role, limit them to some projects and keep separate organizations.
 - **Scheduled tasks:** commands inside an application container, or on a server if its owner allows it, on a cron schedule with a time zone and a time limit, with a log for every run.
 - **Notifications** to Slack, Discord, Telegram, email, ntfy, Gotify or a signed webhook. Each channel chooses its events, such as failed deployments, overdue backups, crashing containers or a full disk or an unreachable server.
 - **Docker cleanup** by hand, on a schedule or when the disk fills up. It keeps rollback images and named volumes, and waits for running deployments.
@@ -22,11 +25,11 @@ FerroDock deploys applications, Docker Compose stacks and managed databases on y
 - **Request log** per application, read from the proxy: outcomes, response times and the latest requests, without query strings. Off by default. After updating from an older version, run `install.sh` again, and Setup again on remote servers.
 - **Web terminal** into containers and, if allowed, servers: WebGL rendering, reconnect after a network drop, a mobile key bar.
 - **Live view:** container status, logs and stats over a single WebSocket.
-- **Security:** first-owner setup token, Argon2id passwords, lockout, scoped API keys, roles (owner, admin, developer, viewer), audit log, rate limiting and strict security headers.
+- **Security:** first-owner setup token, Argon2id passwords, lockout, two-factor sign-in, a password check before destructive actions, API keys with permissions, roles (owner, admin, developer, viewer), audit log, rate limiting and strict security headers.
 - **Self-update:** signed release manifest, a backup before every update, a health-gated switch and automatic rollback.
 - **Interface:** English and Turkish, light and dark themes, works down to phone width, and a Ctrl/Cmd+K command palette.
 
-Not yet: inviting team members, building on a separate server and moving workloads between servers. The roadmap is in `docs/adr/0001-architecture.md`.
+Not yet: building on a separate server, moving workloads between servers, a file browser for containers and a command line client. The roadmap is in `docs/adr/0001-architecture.md`.
 
 ## Install on a server
 
@@ -39,6 +42,18 @@ The installer prints a one-time setup token; the first owner account can only be
 Optional environment variables: `FERRODOCK_DOMAIN` (serve the panel over HTTPS on this domain), `FERRODOCK_ACME_EMAIL`, `FERRODOCK_PANEL_PORT` (default 3000) and `FERRODOCK_VERSION`. Configuration lives in `/etc/ferrodock`; back up `/etc/ferrodock/panel/master.key`, without it encrypted secrets cannot be read.
 
 `deploy/uninstall.sh` stops the stack; `deploy/uninstall.sh --purge` also deletes all data.
+
+## Use the API
+
+Everything in the panel goes through its HTTP API, described in `openapi.json` and served at `/api/v1/openapi.json`. Create a key under Settings → API keys and give it only the permissions it needs:
+
+```sh
+curl -X POST -H "Authorization: Bearer $FERRODOCK_KEY" https://panel.example.com/api/v1/applications/<id>/deployments -H "Content-Type: application/json" -d "{}"
+```
+
+```sh
+curl -X POST -H "Authorization: Bearer $FERRODOCK_KEY" https://panel.example.com/api/v1/tags/<tag>/deploy
+```
 
 ## Backups
 

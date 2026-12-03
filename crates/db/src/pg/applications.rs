@@ -46,7 +46,9 @@ impl ApplicationRepo for PgStore {
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\",
-             a.git_connection_id, a.image,
+             a.git_connection_id, a.image, a.compose_content,
+             ARRAY(SELECT t.name FROM application_tags t WHERE t.application_id = a.id ORDER BY t.name)
+                AS \"tags!\",
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
              a.active_container, a.compose_trusted, a.request_log, a.server_id,
              a.preview_of, a.created_at, a.updated_at
@@ -74,7 +76,9 @@ impl ApplicationRepo for PgStore {
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\",
-             a.git_connection_id, a.image,
+             a.git_connection_id, a.image, a.compose_content,
+             ARRAY(SELECT t.name FROM application_tags t WHERE t.application_id = a.id ORDER BY t.name)
+                AS \"tags!\",
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
              a.active_container, a.compose_trusted, a.request_log, a.server_id,
              a.preview_of, a.created_at, a.updated_at
@@ -98,7 +102,9 @@ impl ApplicationRepo for PgStore {
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\",
-             a.git_connection_id, a.image,
+             a.git_connection_id, a.image, a.compose_content,
+             ARRAY(SELECT t.name FROM application_tags t WHERE t.application_id = a.id ORDER BY t.name)
+                AS \"tags!\",
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
              a.active_container, a.compose_trusted, a.request_log, a.server_id,
              a.preview_of, a.created_at, a.updated_at
@@ -180,13 +186,15 @@ impl ApplicationRepo for PgStore {
 }
 
 impl PgStore {
-    async fn load(&self, id: Id) -> AppResult<ApplicationRecord> {
+    pub(super) async fn load(&self, id: Id) -> AppResult<ApplicationRecord> {
         let row = sqlx::query_as!(
             ApplicationRow,
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\",
-             a.git_connection_id, a.image,
+             a.git_connection_id, a.image, a.compose_content,
+             ARRAY(SELECT t.name FROM application_tags t WHERE t.application_id = a.id ORDER BY t.name)
+                AS \"tags!\",
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
              a.active_container, a.compose_trusted, a.request_log, a.server_id,
              a.preview_of, a.created_at, a.updated_at

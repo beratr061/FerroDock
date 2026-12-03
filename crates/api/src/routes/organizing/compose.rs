@@ -2,10 +2,10 @@ use axum::Json;
 use axum::extract::{Path, State};
 use uuid::Uuid;
 
-use super::actor;
-use crate::dto::{ApplicationDto, ComposeTrustRequest};
+use crate::dto::{ApplicationDto, ComposeContentDto, ComposeTrustRequest};
 use crate::error::{ApiResult, ErrorEnvelope};
 use crate::extract::{Auth, ClientMeta};
+use crate::routes::actor;
 use crate::state::AppState;
 
 #[utoipa::path(
@@ -34,4 +34,24 @@ pub async fn set_compose_trust(
         .set_compose_trusted(actor(&principal, &client), id.into(), request.trusted)
         .await?;
     Ok(Json(application.into()))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/applications/{id}/compose-content",
+    tag = "applications",
+    description = "Returns the compose file stored in the panel for an application whose source is a compose file; requires the developer role",
+    params(("id" = Uuid, Path, description = "Application id")),
+    responses((status = 200, body = ComposeContentDto), (status = 403, body = ErrorEnvelope), (status = 404, body = ErrorEnvelope))
+)]
+pub async fn get_compose_content(
+    State(state): State<AppState>,
+    Auth(principal): Auth,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<ComposeContentDto>> {
+    let content = state
+        .applications
+        .compose_content(&principal, id.into())
+        .await?;
+    Ok(Json(ComposeContentDto { content }))
 }

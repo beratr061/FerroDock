@@ -17,7 +17,7 @@ use ferrodock_domain::domains::{
 use ferrodock_domain::git_connections::{GitConnections, GitHosts};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
 use ferrodock_domain::servers::Fleet;
-use ferrodock_infra::docker::{DockerEngine, application_key};
+use ferrodock_infra::docker::{DockerEngine, MAINTENANCE_HOST, application_key};
 use ferrodock_infra::proxy::ProxyRoutes;
 use sqlx::PgPool;
 use time::Duration;
@@ -162,7 +162,20 @@ async fn domains_publish_routes_and_stay_unique(pool: PgPool) -> AppResult<()> {
     assert!(routes.contains("Host(`www.admin.example.com`)"));
     assert!(routes.contains("stripPrefix"));
     assert!(routes.contains("\"ops:$2"));
+    DomainRepo::set_maintenance(store.as_ref(), web, protected.id, true).await?;
+    domains
+        .update(
+            actor,
+            (web, protected.id),
+            domain("admin.example.com"),
+            true,
+        )
+        .await?;
+    let routes = tokio::fs::read_to_string(&file).await.unwrap_or_default();
+    assert!(routes.contains(&format!("http://{MAINTENANCE_HOST}:")));
+    assert!(routes.contains("\"ops:$2"));
     domains.remove(actor, web, protected.id).await?;
+    assert!(!store.in_maintenance(None).await?);
 
     let elsewhere = domains.add(actor, api, domain("shop.example.com")).await;
     assert_eq!(elsewhere.err().map(|e| e.code()), Some("DOMAIN_TAKEN"));

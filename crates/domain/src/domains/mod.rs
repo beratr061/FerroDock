@@ -1,5 +1,6 @@
 mod basic_auth;
 mod input;
+mod maintenance;
 mod preview;
 mod requests;
 mod routes;

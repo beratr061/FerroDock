@@ -139,7 +139,7 @@ function Heading({ application }: { application: Application }) {
       <p className="max-w-2xl text-muted">
         {source.kind === "git"
           ? t("webhook.description", { branch: source.branch })
-          : t("imageWebhook.description", { image: source.image })}
+          : t("imageWebhook.description", { image: source.kind === "image" ? source.image : "" })}
       </p>
     </header>
   );
