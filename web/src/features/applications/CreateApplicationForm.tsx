@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
+import { ServerSelect } from "@/shared/servers";
 import { Button, InlineAlert, TextField } from "@/shared/ui";
 
 import { useCreateApplication } from "./api";
@@ -20,6 +22,7 @@ export function CreateApplicationForm({ environmentId, onCancel }: CreateApplica
   const { t } = useTranslation("applications");
   const navigate = useNavigate();
   const create = useCreateApplication(environmentId);
+  const [serverId, setServerId] = useState("");
   const form = useForm<FormValues>({ defaultValues: { ...EMPTY_SOURCE, name: "", description: "" } });
 
   const onSubmit = form.handleSubmit((values) => {
@@ -28,6 +31,7 @@ export function CreateApplicationForm({ environmentId, onCancel }: CreateApplica
       description: values.description,
       source: toSourceRequest(values),
       strategy: values.strategy,
+      server_id: serverId || null,
     };
     create.mutate(body, {
       onSuccess: (application) =>
@@ -49,6 +53,7 @@ export function CreateApplicationForm({ environmentId, onCancel }: CreateApplica
         <TextField label={t("fields.description")} {...form.register("description", { maxLength: 500 })} />
       </div>
       <SourceFields form={form} />
+      <ServerSelect className="md:max-w-xs" value={serverId} onChange={(event) => setServerId(event.target.value)} />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
           {t("actions.cancel", { ns: "common" })}

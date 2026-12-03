@@ -2,10 +2,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
 use ferrodock_core::Id;
-use ferrodock_infra::docker::{DockerEngine, ShellInput, ShellOutput};
+use ferrodock_infra::docker::{ShellInput, ShellOutput};
 use futures_util::StreamExt;
 use tokio::sync::{Notify, broadcast};
 
+use super::control::ShellControl;
 use super::replay::{REPLAY_CAPACITY, ReplayBuffer};
 
 const EVENT_BACKLOG: usize = 512;
@@ -33,7 +34,7 @@ pub struct LiveSession {
     pub id: String,
     pub user_id: Id,
     pub organization_id: Id,
-    pub exec_id: String,
+    pub control: ShellControl,
     pub input: tokio::sync::Mutex<ShellInput>,
     events: broadcast::Sender<TerminalEvent>,
     shared: Mutex<Shared>,
@@ -71,12 +72,12 @@ pub struct Owner {
 }
 
 impl LiveSession {
-    pub fn new(id: String, owner: Owner, exec_id: String, input: ShellInput) -> Arc<Self> {
+    pub fn new(id: String, owner: Owner, control: ShellControl, input: ShellInput) -> Arc<Self> {
         Arc::new(Self {
             id,
             user_id: owner.user_id,
             organization_id: owner.organization_id,
-            exec_id,
+            control,
             input: tokio::sync::Mutex::new(input),
             events: broadcast::channel(EVENT_BACKLOG).0,
             shared: Mutex::new(Shared {
@@ -126,17 +127,17 @@ impl LiveSession {
         let _ = self.events.send(event);
     }
 
-    pub async fn pump(self: Arc<Self>, mut output: ShellOutput, docker: DockerEngine) {
+    pub async fn pump(self: Arc<Self>, mut output: ShellOutput) {
         loop {
             tokio::select! {
-                () = self.closed.notified() => return,
+                () = self.closed.notified() => return self.control.close().await,
                 chunk = output.next() => match chunk {
                     Some(Ok(bytes)) => self.record(TerminalEvent::Output(bytes.into())),
                     _ => break,
                 },
             }
         }
-        let code = docker.shell_exit_code(&self.exec_id).await;
+        let code = self.control.exit_code().await;
         self.record(TerminalEvent::Exit(code));
     }
 }
@@ -153,7 +154,7 @@ mod tests {
         LiveSession::new(
             "s".to_owned(),
             owner,
-            "exec".to_owned(),
+            ShellControl::Detached,
             Box::pin(tokio::io::sink()),
         )
     }

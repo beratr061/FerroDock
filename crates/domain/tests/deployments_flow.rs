@@ -71,6 +71,7 @@ async fn application(store: &Arc<PgStore>, principal: &Principal) -> AppResult<I
         description: None,
         source: SourceInput::Image("nginx:1.29-alpine".to_owned()),
         strategy: None,
+        server_id: None,
     };
     Ok(applications
         .create(actor, project.environments[0].id, input)
@@ -146,8 +147,10 @@ async fn deployments_queue_cancel_and_guard_rollbacks(pool: PgPool) -> AppResult
 
 fn runtime() -> AppResult<Runtime> {
     Ok(Runtime::new(
-        ferrodock_infra::docker::DockerEngine::connect_local()?,
-        ferrodock_infra::proxy::ProxyRoutes::new(None),
+        ferrodock_domain::servers::Fleet::local(
+            ferrodock_infra::docker::DockerEngine::connect_local()?,
+            ferrodock_infra::proxy::ProxyRoutes::new(None),
+        ),
         std::env::temp_dir(),
     ))
 }

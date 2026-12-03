@@ -5,6 +5,7 @@ use ferrodock_db::pg::PgStore;
 use ferrodock_domain::audit::AuditLog;
 use ferrodock_domain::deployments::{DeploymentRepos, DeploymentService};
 use ferrodock_domain::domains::{DomainService, DomainSettings};
+use ferrodock_domain::servers::Fleet;
 use ferrodock_domain::webhooks::WebhookService;
 use ferrodock_engine::deploy::DeployContext;
 use ferrodock_infra::proxy::ProxyRoutes;
@@ -21,7 +22,12 @@ pub fn panel_host(config: &AppConfig) -> Option<String> {
     Some(host.to_ascii_lowercase())
 }
 
-pub fn domain_service(config: &AppConfig, store: &PgStore, audit: AuditLog) -> DomainService {
+pub fn domain_service(
+    config: &AppConfig,
+    store: &PgStore,
+    fleet: Fleet,
+    audit: AuditLog,
+) -> DomainService {
     let settings = DomainSettings {
         public_ip: config.public_ip,
         panel_host: panel_host(config),
@@ -30,7 +36,7 @@ pub fn domain_service(config: &AppConfig, store: &PgStore, audit: AuditLog) -> D
         Arc::new(store.clone()) as Arc<dyn ferrodock_db::DomainRepo>,
         Arc::new(store.clone()) as Arc<dyn ferrodock_db::ApplicationRepo>,
     );
-    DomainService::new(repos, proxy_routes(config), settings, audit)
+    DomainService::new(repos, fleet, settings, audit)
 }
 
 pub fn deployment_services(

@@ -39,6 +39,7 @@ pub struct Application {
     pub id: Id,
     pub environment_id: Id,
     pub project_id: Id,
+    pub server_id: Option<Id>,
     pub name: String,
     pub slug: String,
     pub description: String,
@@ -69,6 +70,7 @@ pub enum SourceInput {
 #[derive(Debug)]
 pub struct NewApplicationInput {
     pub name: String,
+    pub server_id: Option<Id>,
     pub description: Option<String>,
     pub source: SourceInput,
     pub strategy: Option<Strategy>,

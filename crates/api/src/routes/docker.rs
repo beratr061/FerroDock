@@ -2,36 +2,53 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use ferrodock_core::AppResult;
 use ferrodock_domain::audit::AuditRecord;
-use ferrodock_domain::auth::Role;
-use ferrodock_infra::docker::ContainerAction;
+use ferrodock_domain::auth::{Principal, Role};
+use ferrodock_infra::docker::{ContainerAction, DockerEngine};
 use serde_json::json;
+use uuid::Uuid;
 
-use crate::dto::{ContainerActionRequest, ContainerDto, ContainerListQuery, EngineInfoDto};
+use crate::dto::{
+    ContainerActionRequest, ContainerDto, ContainerListQuery, EngineInfoDto, ServerQuery,
+};
 use crate::error::{ApiResult, ErrorEnvelope};
 use crate::extract::{Auth, ClientMeta};
 use crate::state::AppState;
+
+async fn docker_on(
+    state: &AppState,
+    principal: &Principal,
+    server_id: Option<Uuid>,
+) -> AppResult<DockerEngine> {
+    let server_id = server_id.map(Into::into);
+    let host = state.fleet.owned_host(principal.organization_id, server_id);
+    Ok(host.await?.docker)
+}
 
 #[utoipa::path(
     get,
     path = "/api/v1/docker/info",
     tag = "docker",
-    description = "Docker engine version on this server; requires the admin role",
+    description = "Docker engine version on the panel's server or on server_id; requires the admin role",
+    params(ServerQuery),
     responses((status = 200, body = EngineInfoDto), (status = 503, body = ErrorEnvelope))
 )]
 pub async fn docker_info(
     State(state): State<AppState>,
     Auth(principal): Auth,
+    Query(query): Query<ServerQuery>,
 ) -> ApiResult<Json<EngineInfoDto>> {
     principal.require(Role::Admin)?;
-    Ok(Json(state.docker.info().await?.into()))
+    let docker = docker_on(&state, &principal, query.server_id).await?;
+    Ok(Json(docker.info().await?.into()))
 }
 
 #[utoipa::path(
     get,
     path = "/api/v1/docker/containers",
     tag = "docker",
-    description = "Containers on this server, running only unless all=true; requires the admin role",
+    description = "Containers on the panel's server or on server_id, running only unless all=true; requires the admin role",
     params(ContainerListQuery),
     responses((status = 200, body = Vec<ContainerDto>), (status = 403, body = ErrorEnvelope))
 )]
@@ -41,10 +58,8 @@ pub async fn list_containers(
     Query(query): Query<ContainerListQuery>,
 ) -> ApiResult<Json<Vec<ContainerDto>>> {
     principal.require(Role::Admin)?;
-    let containers = state
-        .docker
-        .list_containers(query.all.unwrap_or(false))
-        .await?;
+    let docker = docker_on(&state, &principal, query.server_id).await?;
+    let containers = docker.list_containers(query.all.unwrap_or(false)).await?;
     Ok(Json(
         containers.into_iter().map(ContainerDto::from).collect(),
     ))
@@ -73,12 +88,13 @@ pub async fn container_action(
 ) -> ApiResult<StatusCode> {
     principal.require(Role::Admin)?;
     let action = ContainerAction::from(request.action);
-    state.docker.apply(&reference, action).await?;
+    let docker = docker_on(&state, &principal, request.server_id).await?;
+    docker.apply(&reference, action).await?;
     let record = AuditRecord {
         action: "container.action",
         resource_type: "container",
         resource_id: None,
-        metadata: json!({ "container": reference, "action": action }),
+        metadata: json!({ "container": reference, "action": action, "server_id": request.server_id }),
         ip_address: client.ip_address.as_deref(),
     };
     state.audit.record(&principal, record).await;

@@ -54,6 +54,7 @@ pub struct ApplicationDto {
     pub id: Uuid,
     pub environment_id: Uuid,
     pub project_id: Uuid,
+    pub server_id: Option<Uuid>,
     pub name: String,
     pub slug: String,
     pub description: String,
@@ -75,6 +76,7 @@ pub struct CreateApplicationRequest {
     pub description: Option<String>,
     pub source: SourceRequest,
     pub strategy: Option<StrategyDto>,
+    pub server_id: Option<Uuid>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -153,6 +155,7 @@ impl From<Application> for ApplicationDto {
             id: application.id.as_uuid(),
             environment_id: application.environment_id.as_uuid(),
             project_id: application.project_id.as_uuid(),
+            server_id: application.server_id.map(|id| id.as_uuid()),
             name: application.name,
             slug: application.slug,
             description: application.description,
@@ -173,6 +176,7 @@ impl From<CreateApplicationRequest> for NewApplicationInput {
             description: request.description,
             source: request.source.into(),
             strategy: request.strategy.map(Into::into),
+            server_id: request.server_id.map(Into::into),
         }
     }
 }

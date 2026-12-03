@@ -32,7 +32,13 @@ impl InstallLayout {
 }
 
 async fn switch(docker: &DockerEngine, layout: &InstallLayout) -> AppResult<()> {
-    compose_service_up(&layout.compose_file(), &layout.config_dir, PANEL_SERVICE).await?;
+    compose_service_up(
+        docker,
+        &layout.compose_file(),
+        &layout.config_dir,
+        PANEL_SERVICE,
+    )
+    .await?;
     let container = docker
         .compose_service_container(PANEL_PROJECT, PANEL_SERVICE)
         .await?

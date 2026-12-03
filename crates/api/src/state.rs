@@ -15,11 +15,11 @@ use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::runtime_config::RuntimeConfigService;
 use ferrodock_domain::scheduled_backups::ScheduledBackupService;
 use ferrodock_domain::scheduled_tasks::ScheduledTaskService;
+use ferrodock_domain::servers::{Fleet, ServerService};
 use ferrodock_domain::terminal::TerminalService;
 use ferrodock_domain::variables::{SharedVariableService, VariableService};
 use ferrodock_domain::webhooks::WebhookService;
 use ferrodock_engine::updater::UpdateLauncher;
-use ferrodock_infra::docker::DockerEngine;
 use ferrodock_infra::realtime::Hub;
 
 #[async_trait]
@@ -38,7 +38,8 @@ pub struct ApiSettings {
 #[derive(Clone)]
 pub struct AppState {
     pub auth: AuthService,
-    pub docker: DockerEngine,
+    pub fleet: Fleet,
+    pub servers: ServerService,
     pub hub: Hub,
     pub audit: AuditLog,
     pub projects: ProjectService,

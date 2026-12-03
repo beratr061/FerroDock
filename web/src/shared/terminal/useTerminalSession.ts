@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import { ShellConnection, type Phase } from "./connection";
+import type { ShellTarget } from "./protocol";
 import { fitVisible, mountTerminal, type MountedTerminal } from "./xterm";
 
 export type { Phase } from "./connection";
 
 interface SessionOptions {
-  container: string;
+  target: ShellTarget;
   sessionId: string | null;
   onSession: (id: string | null) => void;
 }
@@ -34,7 +35,7 @@ export function useTerminalSession(options: SessionOptions, host: RefObject<HTML
   useEffect(() => {
     let disposed = false;
     let unwire = (): void => undefined;
-    const { container, sessionId, onSession } = initial.current;
+    const { target, sessionId, onSession } = initial.current;
     void mountTerminal(host.current ?? document.createElement("div"))
       .then((mounted) => {
         const element = host.current;
@@ -44,7 +45,7 @@ export function useTerminalSession(options: SessionOptions, host: RefObject<HTML
         }
         terminal.current = mounted;
         fitVisible(mounted, element);
-        const shell = new ShellConnection(container, sessionId, {
+        const shell = new ShellConnection(target, sessionId, {
           size: () => ({ cols: mounted.term.cols, rows: mounted.term.rows }),
           output: (bytes) => mounted.term.write(bytes),
           resumed: () => mounted.term.reset(),

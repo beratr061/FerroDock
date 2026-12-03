@@ -4292,7 +4292,7 @@
         "tags": [
           "docker"
         ],
-        "description": "Containers on this server, running only unless all=true; requires the admin role",
+        "description": "Containers on the panel's server or on server_id, running only unless all=true; requires the admin role",
         "operationId": "list_containers",
         "parameters": [
           {
@@ -4301,6 +4301,15 @@
             "required": false,
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "server_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -4401,8 +4410,19 @@
         "tags": [
           "docker"
         ],
-        "description": "Docker engine version on this server; requires the admin role",
+        "description": "Docker engine version on the panel's server or on server_id; requires the admin role",
         "operationId": "docker_info",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4889,6 +4909,69 @@
           },
           "503": {
             "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/panel-terminal": {
+      "get": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Tells whether shells and scheduled commands may run on the panel's own server; requires the owner role",
+        "operationId": "get_panel_terminal",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelTerminalDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Allows or forbids shells and scheduled commands on the panel's own server; requires the owner role",
+        "operationId": "set_panel_terminal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelTerminalDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -5392,6 +5475,640 @@
         }
       }
     },
+    "/api/v1/servers": {
+      "get": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Lists the remote servers; the panel's own server is not part of the list. Requires the developer role, and only owners see the check report",
+        "operationId": "list_servers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServerDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Adds a server reached over SSH. Nothing is changed on it until it is set up; requires the owner role",
+        "operationId": "create_server",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/servers/{id}": {
+      "put": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Replaces a server's settings. A new host or port forgets the pinned host key, and a changed connection has to be checked again",
+        "operationId": "update_server",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Forgets a server. One with applications or databases is refused unless abandon is true, which removes their records and leaves whatever runs on the server untouched",
+        "operationId": "delete_server",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "abandon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/servers/{id}/check": {
+      "post": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Connects and reports what the server has and what is missing, without changing it. The first successful connection pins the host key",
+        "operationId": "check_server",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/servers/{id}/setup": {
+      "post": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Installs Docker if it is missing and prepares the network, folders and proxy. It runs in the background: the status stays preparing until it ends",
+        "operationId": "set_up_server",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerSetupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/servers/{id}/trust-host-key": {
+      "post": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Forgets the pinned host key and pins the one the server presents now. Use it only after a reinstall you know about",
+        "operationId": "trust_server_host_key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Server id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/servers/{server}/audit": {
+      "get": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Reads the firewall, SSH, update and open port state of a server without changing anything; requires the owner role",
+        "operationId": "audit_server",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "path",
+            "description": "Server id, or panel for the panel's own server",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerAuditDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/servers/{server}/tasks": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Lists the commands scheduled on a server with their latest run; requires the owner role",
+        "operationId": "list_server_tasks",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "path",
+            "description": "Server id, or panel for the panel's own server",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduledTaskDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "description": "Schedules a command on the server itself, as the SSH user or as root on the panel's own server. The server's terminal has to be allowed; requires the owner role",
+        "operationId": "create_server_task",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "path",
+            "description": "Server id, or panel for the panel's own server",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduledTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledTaskDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/setup": {
       "get": {
         "tags": [
@@ -5659,6 +6376,155 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ssh-keys": {
+      "get": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Lists the SSH keys used to reach servers; private keys are never returned. Requires the owner role",
+        "operationId": "list_ssh_keys",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SshKeyDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Creates an Ed25519 key pair, or imports an Ed25519 or ECDSA private key when private_key is given",
+        "operationId": "create_ssh_key",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SshKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SshKeyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ssh-keys/{id}": {
+      "delete": {
+        "tags": [
+          "servers"
+        ],
+        "description": "Deletes a key that no server uses",
+        "operationId": "delete_ssh_key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Key id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -6487,11 +7353,19 @@
         "tags": [
           "terminal"
         ],
-        "description": "Opens an interactive shell in a running container over WebSocket, or resumes one of your shells with session. Binary frames start with 0x00 for terminal bytes or 0x01 for JSON control messages (session, resize, exit). A shell keeps running for ten minutes after the connection drops and replays its last 64 KiB on resume",
+        "description": "Opens an interactive shell over WebSocket: in a running container, or on the server itself when only server (an id, or panel) is given, which needs the owner role and an allowed terminal. With session it resumes one of your shells. Binary frames start with 0x00 for terminal bytes or 0x01 for JSON control messages (session, resize, exit). A shell keeps running for ten minutes after the connection drops and replays its last 64 KiB on resume",
         "operationId": "terminal",
         "parameters": [
           {
             "name": "container",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "server",
             "in": "query",
             "required": false,
             "schema": {
@@ -6752,6 +7626,13 @@
           },
           "project_id": {
             "type": "string",
+            "format": "uuid"
+          },
+          "server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "slug": {
@@ -7552,6 +8433,13 @@
         "properties": {
           "action": {
             "$ref": "#/components/schemas/ContainerActionDto"
+          },
+          "server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7696,6 +8584,13 @@
           "name": {
             "type": "string"
           },
+          "server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "source": {
             "$ref": "#/components/schemas/SourceRequest"
           },
@@ -7768,6 +8663,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           },
           "username": {
             "type": [
@@ -8025,6 +8927,13 @@
           },
           "running": {
             "type": "boolean"
+          },
+          "server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           },
           "slug": {
             "type": "string"
@@ -8582,6 +9491,15 @@
           }
         }
       },
+      "ExposureDto": {
+        "type": "string",
+        "enum": [
+          "internal",
+          "expected",
+          "unusual",
+          "dangerous"
+        ]
+      },
       "FileContentDto": {
         "type": "object",
         "required": [
@@ -8921,6 +9839,44 @@
           "tr"
         ]
       },
+      "OpenPortDto": {
+        "type": "object",
+        "required": [
+          "protocol",
+          "port",
+          "exposure"
+        ],
+        "properties": {
+          "exposure": {
+            "$ref": "#/components/schemas/ExposureDto"
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "process": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "protocol": {
+            "type": "string"
+          }
+        }
+      },
+      "PanelTerminalDto": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "PasswordConfirmation": {
         "type": "object",
         "required": [
@@ -9106,6 +10062,15 @@
           }
         }
       },
+      "SafetyDto": {
+        "type": "string",
+        "enum": [
+          "good",
+          "warning",
+          "risk",
+          "unknown"
+        ]
+      },
       "SaveFileRequest": {
         "type": "object",
         "required": [
@@ -9125,7 +10090,6 @@
         "type": "object",
         "required": [
           "id",
-          "application_id",
           "name",
           "command",
           "schedule",
@@ -9136,7 +10100,10 @@
         ],
         "properties": {
           "application_id": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "command": {
@@ -9168,6 +10135,13 @@
           },
           "schedule": {
             "type": "string"
+          },
+          "server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           },
           "service": {
             "type": [
@@ -9240,6 +10214,283 @@
             "format": "password"
           }
         }
+      },
+      "ServerAuditDto": {
+        "type": "object",
+        "required": [
+          "complete",
+          "firewall",
+          "root_login",
+          "password_login",
+          "intrusion_guard",
+          "automatic_updates",
+          "updates",
+          "reboot_required",
+          "ports"
+        ],
+        "properties": {
+          "automatic_updates": {
+            "$ref": "#/components/schemas/SafetyDto"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "firewall": {
+            "$ref": "#/components/schemas/SafetyDto"
+          },
+          "intrusion_guard": {
+            "$ref": "#/components/schemas/SafetyDto"
+          },
+          "password_login": {
+            "$ref": "#/components/schemas/SafetyDto"
+          },
+          "pending_updates": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenPortDto"
+            }
+          },
+          "reboot_required": {
+            "type": "boolean"
+          },
+          "root_login": {
+            "$ref": "#/components/schemas/SafetyDto"
+          },
+          "security_updates": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "updates": {
+            "$ref": "#/components/schemas/SafetyDto"
+          }
+        }
+      },
+      "ServerDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "host",
+          "port",
+          "username",
+          "ssh_key_id",
+          "status",
+          "proxy_enabled",
+          "terminal_enabled",
+          "created_at"
+        ],
+        "properties": {
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "host": {
+            "type": "string"
+          },
+          "host_key_fingerprint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "proxy_enabled": {
+            "type": "boolean"
+          },
+          "report": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ServerReportDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ssh_key_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ServerStatusDto"
+          },
+          "terminal_enabled": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
+      "ServerNeedDto": {
+        "type": "string",
+        "enum": [
+          "administrator",
+          "docker",
+          "docker_access",
+          "network",
+          "folders",
+          "proxy",
+          "web_ports"
+        ]
+      },
+      "ServerReportDto": {
+        "type": "object",
+        "required": [
+          "os",
+          "arch",
+          "cpus",
+          "memory_mb",
+          "disk_total_mb",
+          "disk_free_mb",
+          "missing"
+        ],
+        "properties": {
+          "arch": {
+            "type": "string"
+          },
+          "cpus": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "disk_free_mb": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "disk_total_mb": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "docker_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "memory_mb": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServerNeedDto"
+            }
+          },
+          "os": {
+            "type": "string"
+          },
+          "setup_output": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ServerRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "host",
+          "port",
+          "username",
+          "ssh_key_id",
+          "proxy_enabled",
+          "terminal_enabled"
+        ],
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "proxy_enabled": {
+            "type": "boolean"
+          },
+          "ssh_key_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "terminal_enabled": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
+      "ServerSetupRequest": {
+        "type": "object",
+        "properties": {
+          "acme_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ServerStatusDto": {
+        "type": "string",
+        "enum": [
+          "new",
+          "preparing",
+          "ready",
+          "failed"
+        ]
       },
       "SetupRequest": {
         "type": "object",
@@ -9433,6 +10684,67 @@
             }
           }
         ]
+      },
+      "SshKeyDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "public_key",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fingerprint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "public_key": {
+            "type": "string"
+          }
+        }
+      },
+      "SshKeyRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "private_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "StrategyDto": {
         "type": "string",

@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO databases (id, environment_id, name, slug, engine, version, database_name,\n             username, password_enc, root_password_enc, server_id)\n             SELECT $1, e.id, $3, $4, $5, $6, $7, $8, $9, $10, $12\n             FROM environments e JOIN projects p ON p.id = e.project_id\n             WHERE e.id = $2 AND p.organization_id = $11",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8825336aa67fa44ef924c033fe70e1dc6a6810335496f2da09822a1e5a0483d2"
+}

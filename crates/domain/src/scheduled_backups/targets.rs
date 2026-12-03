@@ -64,6 +64,24 @@ pub(super) fn describe(target: &BackupTarget) -> Value {
 }
 
 impl ScheduledBackupService {
+    pub(super) async fn server_of(
+        &self,
+        organization_id: Id,
+        target: &BackupTarget,
+    ) -> AppResult<Option<Id>> {
+        Ok(match target {
+            BackupTarget::Database(id) => {
+                let found = self.parts.databases.find(organization_id, *id).await?;
+                found.and_then(|database| database.server_id)
+            }
+            BackupTarget::Volume { application_id, .. } => {
+                let applications = &self.parts.applications;
+                let found = applications.find(organization_id, *application_id).await?;
+                found.and_then(|application| application.server_id)
+            }
+        })
+    }
+
     pub(super) async fn authorize(
         &self,
         principal: &Principal,

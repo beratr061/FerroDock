@@ -53,8 +53,12 @@ async fn insert_ports(
 ) -> AppResult<()> {
     for port in ports {
         let held_by_database = sqlx::query_scalar!(
-            "SELECT EXISTS (SELECT 1 FROM databases WHERE external_port = $1) AS \"held!\"",
-            i32::from(port.published)
+            "SELECT EXISTS (
+                 SELECT 1 FROM databases d JOIN applications a ON a.id = $2
+                 WHERE d.external_port = $1
+                   AND d.server_id IS NOT DISTINCT FROM a.server_id) AS \"held!\"",
+            i32::from(port.published),
+            id
         )
         .fetch_one(&mut **tx)
         .await
@@ -63,8 +67,8 @@ async fn insert_ports(
             return Err(AppError::conflict("ALREADY_EXISTS"));
         }
         sqlx::query!(
-            "INSERT INTO application_ports (application_id, published_port, target_port, protocol)
-             VALUES ($1, $2, $3, $4)",
+            "INSERT INTO application_ports (application_id, published_port, target_port, protocol, server_id)
+             SELECT a.id, $2, $3, $4, a.server_id FROM applications a WHERE a.id = $1",
             id,
             i32::from(port.published),
             i32::from(port.target),

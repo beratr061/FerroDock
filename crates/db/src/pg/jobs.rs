@@ -95,8 +95,9 @@ impl JobQueue for PgStore {
                     started_at = now()
              WHERE id = (
                  SELECT j.id FROM jobs j
-                 WHERE j.queue = $1 AND j.status = 'queued'
-                   AND (SELECT count(*) FROM jobs r WHERE r.queue = $1 AND r.status = 'running') < $3
+                 WHERE (j.queue = $1 OR starts_with(j.queue, $1 || '/')) AND j.status = 'queued'
+                   AND (SELECT count(*) FROM jobs r
+                        WHERE r.queue = j.queue AND r.status = 'running') < $3
                    AND (j.group_key IS NULL OR NOT EXISTS (
                         SELECT 1 FROM jobs g WHERE g.group_key = j.group_key
                           AND (g.status = 'running'
@@ -167,7 +168,7 @@ impl JobQueue for PgStore {
         sqlx::query!(
             "UPDATE jobs SET status = 'failed', error_code = 'JOB_INTERRUPTED',
                     finished_at = now(), locked_by = NULL
-             WHERE queue = $1 AND status = 'running'",
+             WHERE (queue = $1 OR starts_with(queue, $1 || '/')) AND status = 'running'",
             queue
         )
         .execute(&self.pool)

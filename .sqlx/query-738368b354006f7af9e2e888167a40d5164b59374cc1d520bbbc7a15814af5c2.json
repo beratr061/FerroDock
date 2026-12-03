@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO scheduled_tasks (id, application_id, organization_id, server_id, name,\n             command, service, schedule, timezone, timeout_seconds, enabled, next_run_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)\n             ON CONFLICT (id) DO UPDATE SET name = $5, command = $6, service = $7, schedule = $8,\n             timezone = $9, timeout_seconds = $10, enabled = $11, next_run_at = $12",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "738368b354006f7af9e2e888167a40d5164b59374cc1d520bbbc7a15814af5c2"
+}

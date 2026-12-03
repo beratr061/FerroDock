@@ -340,6 +340,11 @@
     "paused": "Duraklatıldı",
     "noRuns": "Bu görev henüz çalışmadı.",
     "manual": "Elle",
-    "scheduled": "Zamanında"
+    "scheduled": "Zamanında",
+    "host": {
+      "description": "Bir komutu belirli aralıklarla doğrudan sunucuda çalıştırın. Her çalışmanın çıktısı saklanır.",
+      "empty": "Henüz görev yok. Günlük döndürme ya da dosya kopyalama gibi işler için bir tane ekleyin.",
+      "commandHint": "Konteynerde değil, sunucunun kendisinde sh ile çalışır."
+    }
   }
 }

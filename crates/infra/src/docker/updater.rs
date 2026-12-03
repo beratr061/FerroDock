@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use bollard::models::{ContainerCreateBody, HostConfig};
 use bollard::query_parameters::{
     CreateContainerOptionsBuilder, CreateImageOptionsBuilder, RemoveContainerOptionsBuilder,
@@ -7,7 +5,8 @@ use bollard::query_parameters::{
 use ferrodock_core::{AppError, AppResult};
 use futures_util::StreamExt;
 
-use super::{DockerEngine, MANAGED_LABEL, docker_error, validate_image};
+use super::helper::helper_labels;
+use super::{DockerEngine, docker_error, validate_image};
 
 pub const UPDATER_NAME: &str = "ferrodock-updater";
 const DOCKER_SOCKET: &str = "/var/run/docker.sock";
@@ -24,10 +23,7 @@ fn updater_body(spec: &UpdaterSpec) -> ContainerCreateBody {
         image: Some(spec.image.clone()),
         cmd: Some(spec.args.clone()),
         user: Some("0:0".to_owned()),
-        labels: Some(HashMap::from([(
-            MANAGED_LABEL.to_owned(),
-            "true".to_owned(),
-        )])),
+        labels: Some(helper_labels()),
         host_config: Some(HostConfig {
             binds: Some(vec![
                 format!("{DOCKER_SOCKET}:{DOCKER_SOCKET}"),

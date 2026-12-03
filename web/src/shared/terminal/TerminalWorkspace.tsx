@@ -99,7 +99,7 @@ function TabBody({ tab, workspace }: { tab: Tab; workspace: Workspace }) {
         <TerminalPane
           key={pane.id}
           pane={pane}
-          container={tab.container}
+          target={tab.target}
           focused={pane.id === workspace.focusedPane}
           onClose={() => closePane(tab.id, pane.id)}
         />

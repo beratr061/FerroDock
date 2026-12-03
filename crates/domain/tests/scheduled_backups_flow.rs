@@ -19,8 +19,10 @@ use ferrodock_domain::scheduled_backups::{
     BackupTarget, NewDestinationInput, PolicyInput, RetentionLimits, ScheduledBackupParts,
     ScheduledBackupService,
 };
+use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::deploy_log::DeployLogs;
 use ferrodock_infra::docker::DockerEngine;
+use ferrodock_infra::proxy::ProxyRoutes;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 
@@ -54,7 +56,7 @@ async fn database(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<ferrodock
     let service = DatabaseService::new(DatabaseServiceParts {
         repo: store.clone(),
         jobs: store.clone(),
-        docker: DockerEngine::connect_local()?,
+        fleet: Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
         secrets: common::secrets()?,
         logs: DeployLogs::new(std::env::temp_dir().join("fd-db-logs")),
         audit: AuditLog::new(store.clone()),

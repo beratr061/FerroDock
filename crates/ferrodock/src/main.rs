@@ -10,6 +10,7 @@ mod monitors;
 mod notifications;
 mod scheduled_tasks;
 mod serve;
+mod servers;
 mod telemetry;
 mod update;
 mod variables;

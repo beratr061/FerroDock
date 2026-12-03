@@ -1,15 +1,51 @@
 use async_trait::async_trait;
 use ferrodock_core::{AppResult, Id};
 use time::OffsetDateTime;
+use uuid::Uuid;
 
 use crate::jobs::{JobStatus, NewJob};
 
 pub const SCHEDULED_TASK_JOB: &str = "application.task";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaskTarget {
+    Application(Id),
+    Host {
+        organization_id: Id,
+        server_id: Option<Id>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct TargetColumns {
+    pub application: Option<Uuid>,
+    pub organization: Option<Uuid>,
+    pub server: Option<Uuid>,
+}
+
+impl TaskTarget {
+    pub(crate) fn columns(self) -> TargetColumns {
+        match self {
+            Self::Application(id) => TargetColumns {
+                application: Some(id.as_uuid()),
+                ..TargetColumns::default()
+            },
+            Self::Host {
+                organization_id,
+                server_id,
+            } => TargetColumns {
+                organization: Some(organization_id.as_uuid()),
+                server: server_id.map(|id| id.as_uuid()),
+                application: None,
+            },
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct TaskRecord {
     pub id: Id,
-    pub application_id: Id,
+    pub target: TaskTarget,
     pub name: String,
     pub command: String,
     pub service: Option<String>,
@@ -51,7 +87,7 @@ pub struct TaskRunRecord {
 
 #[async_trait]
 pub trait ScheduledTaskRepo: Send + Sync + 'static {
-    async fn tasks(&self, application_id: Id) -> AppResult<Vec<TaskRecord>>;
+    async fn tasks(&self, target: TaskTarget) -> AppResult<Vec<TaskRecord>>;
     async fn task(&self, organization_id: Id, id: Id) -> AppResult<Option<TaskRecord>>;
     async fn save_task(&self, task: TaskRecord) -> AppResult<()>;
     async fn delete_task(&self, id: Id) -> AppResult<()>;
@@ -68,7 +104,7 @@ pub trait ScheduledTaskRepo: Send + Sync + 'static {
 pub trait TaskRunRepo: Send + Sync + 'static {
     async fn create_run(&self, run: NewTaskRun) -> AppResult<()>;
     async fn runs(&self, task_id: Id) -> AppResult<Vec<TaskRunRecord>>;
-    async fn latest_runs(&self, application_id: Id) -> AppResult<Vec<TaskRunRecord>>;
+    async fn latest_runs(&self, target: TaskTarget) -> AppResult<Vec<TaskRunRecord>>;
     async fn run(&self, organization_id: Id, id: Id) -> AppResult<Option<TaskRunRecord>>;
     async fn record_exit(&self, id: Id, exit_code: i64) -> AppResult<()>;
     async fn prune_runs(&self, task_id: Id, keep: i64) -> AppResult<Vec<Id>>;

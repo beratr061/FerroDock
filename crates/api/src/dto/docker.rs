@@ -1,6 +1,7 @@
 use ferrodock_infra::docker::{ContainerAction, ContainerInfo, EngineInfo};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct EngineInfoDto {
@@ -56,6 +57,7 @@ impl From<ContainerInfo> for ContainerDto {
 #[into_params(parameter_in = Query)]
 pub struct ContainerListQuery {
     pub all: Option<bool>,
+    pub server_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
@@ -79,4 +81,5 @@ impl From<ContainerActionDto> for ContainerAction {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ContainerActionRequest {
     pub action: ContainerActionDto,
+    pub server_id: Option<Uuid>,
 }

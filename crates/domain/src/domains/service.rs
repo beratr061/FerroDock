@@ -5,11 +5,12 @@ use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::ApplicationRecord;
 use ferrodock_db::domains::{DomainRecord, NewDomain};
 use ferrodock_db::{ApplicationRepo, DomainRepo};
-use ferrodock_infra::proxy::{DnsReport, ProxyRoutes, check_dns};
+use ferrodock_infra::proxy::{DnsReport, check_dns};
 use serde_json::json;
 
 use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
+use crate::servers::{Fleet, Placement};
 
 use super::basic_auth::{BasicAuthCredential, hash_credential};
 use super::input::{NewDomainInput, alias_host, build};
@@ -21,11 +22,17 @@ pub struct DomainSettings {
     pub panel_host: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Routing {
+    pub proxy_enabled: bool,
+    pub suggested_host: Option<String>,
+}
+
 #[derive(Clone)]
 pub struct DomainService {
     domains: Arc<dyn DomainRepo>,
     applications: Arc<dyn ApplicationRepo>,
-    proxy: ProxyRoutes,
+    fleet: Fleet,
     settings: DomainSettings,
     audit: AuditLog,
 }
@@ -55,7 +62,7 @@ fn kept_credential(record: &DomainRecord) -> Option<BasicAuthCredential> {
 impl DomainService {
     pub fn new(
         repos: (Arc<dyn DomainRepo>, Arc<dyn ApplicationRepo>),
-        proxy: ProxyRoutes,
+        fleet: Fleet,
         settings: DomainSettings,
         audit: AuditLog,
     ) -> Self {
@@ -63,14 +70,10 @@ impl DomainService {
         Self {
             domains,
             applications,
-            proxy,
+            fleet,
             settings,
             audit,
         }
-    }
-
-    pub fn proxy_enabled(&self) -> bool {
-        self.proxy.enabled()
     }
 
     pub async fn list(
@@ -82,16 +85,24 @@ impl DomainService {
         self.domains.list(application_id).await
     }
 
-    pub async fn suggested_host(
-        &self,
-        principal: &Principal,
-        application_id: Id,
-    ) -> AppResult<Option<String>> {
+    pub async fn routing(&self, principal: &Principal, application_id: Id) -> AppResult<Routing> {
         let application = self.owned(principal, application_id).await?;
-        Ok(match self.settings.public_ip {
+        let placement = self.fleet.placement(application.server_id).await?;
+        let suggested_host = match self.public_ip(application.server_id, &placement) {
             Some(IpAddr::V4(ip)) => Some(format!("{}.{ip}.sslip.io", application.slug)),
             _ => None,
+        };
+        Ok(Routing {
+            proxy_enabled: placement.proxy_enabled,
+            suggested_host,
         })
+    }
+
+    fn public_ip(&self, server_id: Option<Id>, placement: &Placement) -> Option<IpAddr> {
+        match server_id {
+            Some(_) => placement.address.as_deref()?.parse().ok(),
+            None => self.settings.public_ip,
+        }
     }
 
     pub async fn add(
@@ -174,9 +185,11 @@ impl DomainService {
         application_id: Id,
         id: Id,
     ) -> AppResult<DnsReport> {
-        self.owned(principal, application_id).await?;
+        let application = self.owned(principal, application_id).await?;
         let domain = self.find(application_id, id).await?;
-        Ok(check_dns(&domain.host, self.settings.public_ip).await)
+        let placement = self.fleet.placement(application.server_id).await?;
+        let expected = self.public_ip(application.server_id, &placement);
+        Ok(check_dns(&domain.host, expected).await)
     }
 
     fn ensure_allowed(&self, domain: &NewDomain) -> AppResult<()> {
@@ -202,7 +215,8 @@ impl DomainService {
 
     async fn sync(&self, application: &ApplicationRecord) -> AppResult<()> {
         let domains = self.domains.list(application.id).await?;
-        publish_routes(&self.proxy, application, domains)
+        let host = self.fleet.host(application.server_id).await?;
+        publish_routes(&host.proxy, application, domains)
             .await
             .map_err(|error| AppError::validation("PROXY_WRITE_FAILED").with_source(error))
     }

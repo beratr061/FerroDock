@@ -7,7 +7,9 @@ export type ServerFrame =
   | { kind: "exit"; code: number | null }
   | { kind: "session"; id: string };
 
-export type TerminalTarget = { container: string } | { session: string };
+export type ShellTarget = { server: string; container?: string };
+
+export type TerminalTarget = ShellTarget | { session: string };
 
 function controlMessage(payload: Uint8Array): ServerFrame | null {
   const message: unknown = JSON.parse(new TextDecoder().decode(payload));

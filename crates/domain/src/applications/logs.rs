@@ -13,14 +13,12 @@ impl ApplicationService {
         tail: u32,
     ) -> AppResult<LogStream> {
         principal.require(Role::Developer)?;
-        let target = self
-            .containers(principal, id)
-            .await?
+        let (host, containers) = self.workloads(principal, id).await?;
+        let target = containers
             .into_iter()
             .find(|candidate| candidate.id == container || candidate.name == container)
             .ok_or_else(|| AppError::not_found("CONTAINER_NOT_FOUND"))?;
-        self.runtime
-            .docker
+        host.docker
             .container_logs(&target.id, LogQuery { tail, follow: true })
     }
 }

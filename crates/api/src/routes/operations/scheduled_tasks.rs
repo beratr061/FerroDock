@@ -2,6 +2,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
+use ferrodock_domain::scheduled_tasks::TaskTarget;
 use utoipa::OpenApi;
 use uuid::Uuid;
 
@@ -26,7 +27,8 @@ pub async fn list_tasks(
     Auth(principal): Auth,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Vec<ScheduledTaskDto>>> {
-    let tasks = state.scheduled_tasks.list(&principal, id.into()).await?;
+    let target = TaskTarget::Application(id.into());
+    let tasks = state.scheduled_tasks.list(&principal, target).await?;
     let described = tasks
         .into_iter()
         .map(|(task, run)| ScheduledTaskDto::new(task, run));
@@ -55,9 +57,10 @@ pub async fn create_task(
     Path(id): Path<Uuid>,
     Json(request): Json<ScheduledTaskRequest>,
 ) -> ApiResult<(StatusCode, Json<ScheduledTaskDto>)> {
+    let target = TaskTarget::Application(id.into());
     let task = state
         .scheduled_tasks
-        .create(actor(&principal, &client), id.into(), request.into())
+        .create(actor(&principal, &client), target, request.into())
         .await?;
     Ok((StatusCode::CREATED, Json(ScheduledTaskDto::new(task, None))))
 }

@@ -9,6 +9,7 @@ use futures_util::StreamExt;
 
 use super::{DockerEngine, MANAGED_LABEL, docker_error};
 
+const HELPER_LABEL: &str = "ferrodock.helper";
 const IDLE_SCRIPT: &str = "sleep 3600";
 
 #[derive(Debug, Clone)]
@@ -17,6 +18,16 @@ pub struct VolumeTask {
     pub volume: String,
     pub target: String,
     pub script: String,
+}
+
+pub(super) fn helper_labels() -> HashMap<String, String> {
+    [MANAGED_LABEL, HELPER_LABEL]
+        .map(|label| (label.to_owned(), "true".to_owned()))
+        .into()
+}
+
+pub(super) fn is_helper(labels: &HashMap<String, String>) -> bool {
+    labels.contains_key(HELPER_LABEL)
 }
 
 fn body(task: &VolumeTask) -> ContainerCreateBody {
@@ -32,10 +43,7 @@ fn body(task: &VolumeTask) -> ContainerCreateBody {
         entrypoint: Some(vec!["sh".to_owned(), "-c".to_owned()]),
         cmd: Some(vec![task.script.clone()]),
         user: Some("0".to_owned()),
-        labels: Some(HashMap::from([(
-            MANAGED_LABEL.to_owned(),
-            "true".to_owned(),
-        )])),
+        labels: Some(helper_labels()),
         host_config: Some(HostConfig {
             mounts: Some(vec![mount]),
             network_mode: Some("none".to_owned()),
@@ -85,13 +93,21 @@ impl DockerEngine {
     }
 
     pub async fn run_volume_task(&self, task: &VolumeTask) -> AppResult<()> {
+        self.run_helper(body(task), "BACKUP_RESTORE_FAILED").await
+    }
+
+    pub(super) async fn run_helper(
+        &self,
+        body: ContainerCreateBody,
+        failure: &'static str,
+    ) -> AppResult<()> {
         let options = CreateContainerOptionsBuilder::new().build();
         let created = self
             .client
-            .create_container(Some(options), body(task))
+            .create_container(Some(options), body)
             .await
             .map_err(docker_error)?;
-        let outcome = self.finish_task(&created.id).await;
+        let outcome = self.finish_task(&created.id, failure).await;
         let remove = RemoveContainerOptionsBuilder::new().force(true).build();
         let _ = self
             .client
@@ -100,7 +116,7 @@ impl DockerEngine {
         outcome
     }
 
-    async fn finish_task(&self, id: &str) -> AppResult<()> {
+    async fn finish_task(&self, id: &str, failure: &'static str) -> AppResult<()> {
         self.start_workload(id).await?;
         let mut waits = self.client.wait_container(id, None::<WaitContainerOptions>);
         let status = match waits.next().await {
@@ -112,7 +128,7 @@ impl DockerEngine {
         if status == 0 {
             Ok(())
         } else {
-            Err(AppError::validation("BACKUP_RESTORE_FAILED").with_param("exit_code", status))
+            Err(AppError::validation(failure).with_param("exit_code", status))
         }
     }
 }

@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH checked AS (\n                 UPDATE servers SET status = $2, error_code = $3,\n                     host_key = COALESCE(host_key, $4), address = COALESCE($5, address),\n                     report = COALESCE($6, report), checked_at = now()\n                 WHERE id = $1 RETURNING ssh_key_id)\n             UPDATE ssh_keys SET last_used_at = now()\n             WHERE id IN (SELECT ssh_key_id FROM checked) AND $5::text IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "91afce811c8e5b3abe5cb1d38f4569d701926f7245ddccb6241c442d324c5cd0"
+}

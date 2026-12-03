@@ -100,6 +100,7 @@ fn input(name: &str, source: SourceInput) -> NewApplicationInput {
         description: None,
         source,
         strategy: None,
+        server_id: None,
     }
 }
 
@@ -201,8 +202,10 @@ async fn applications_validate_and_stay_in_their_organization(pool: PgPool) -> A
 
 fn runtime() -> AppResult<Runtime> {
     Ok(Runtime::new(
-        ferrodock_infra::docker::DockerEngine::connect_local()?,
-        ferrodock_infra::proxy::ProxyRoutes::new(None),
+        ferrodock_domain::servers::Fleet::local(
+            ferrodock_infra::docker::DockerEngine::connect_local()?,
+            ferrodock_infra::proxy::ProxyRoutes::new(None),
+        ),
         std::env::temp_dir(),
     ))
 }

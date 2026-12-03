@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import type { ShellTarget } from "./protocol";
+
 export type SplitDirection = "row" | "column";
 
 export interface Pane {
@@ -10,7 +12,7 @@ export interface Pane {
 export interface Tab {
   id: string;
   title: string;
-  container: string;
+  target: ShellTarget;
   split: SplitDirection;
   panes: Pane[];
 }
@@ -23,7 +25,7 @@ export interface Workspace {
   tabs: Tab[];
 }
 
-const STORAGE_KEY = "fd-terminals";
+const STORAGE_KEY = "fd-shells";
 const MAX_PANES = 2;
 const EMPTY: Workspace = { visible: false, maximized: false, activeTab: null, focusedPane: null, tabs: [] };
 
@@ -69,9 +71,9 @@ export function useWorkspace(): Workspace {
   );
 }
 
-export function openTerminal(container: string, title: string): void {
+export function openTerminal(target: ShellTarget, title: string): void {
   const pane: Pane = { id: newId(), sessionId: null };
-  const tab: Tab = { id: newId(), title, container, split: "row", panes: [pane] };
+  const tab: Tab = { id: newId(), title, target, split: "row", panes: [pane] };
   update({ ...state, visible: true, tabs: [...state.tabs, tab], activeTab: tab.id, focusedPane: pane.id });
 }
 

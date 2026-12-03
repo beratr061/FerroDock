@@ -16,12 +16,17 @@ pub struct CheckoutSpec<'a> {
     pub submodules: bool,
 }
 
-pub(super) async fn reset_destination(destination: &Path) -> AppResult<()> {
-    if tokio::fs::try_exists(destination).await.unwrap_or(false) {
-        tokio::fs::remove_dir_all(destination)
+pub async fn remove_checkout(directory: &Path) -> AppResult<()> {
+    if tokio::fs::try_exists(directory).await.unwrap_or(false) {
+        tokio::fs::remove_dir_all(directory)
             .await
             .map_err(AppError::internal)?;
     }
+    Ok(())
+}
+
+pub(super) async fn reset_destination(destination: &Path) -> AppResult<()> {
+    remove_checkout(destination).await?;
     if let Some(parent) = destination.parent() {
         tokio::fs::create_dir_all(parent)
             .await

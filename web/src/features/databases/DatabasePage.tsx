@@ -5,6 +5,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { BackupsPanel } from "@/shared/backups";
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
+import { ServerLabel } from "@/shared/servers";
 import { Button, InlineAlert, StatusBadge } from "@/shared/ui";
 
 import { ActivityPanel } from "./ActivityPanel";
@@ -57,6 +58,7 @@ function Header({ database }: { database: Database }) {
           <StatusBadge tone={statusTone(database)} label={t(statusKey(database))} />
         </div>
         <p className="truncate font-mono text-[12px] text-subtle">{engineSummary(database)}</p>
+        <ServerLabel serverId={database.server_id} />
       </div>
       <Actions database={database} />
     </header>

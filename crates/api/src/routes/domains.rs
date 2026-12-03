@@ -23,10 +23,10 @@ pub async fn list_domains(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<DomainListDto>> {
     let domains = state.domains.list(&principal, id.into()).await?;
-    let suggested_host = state.domains.suggested_host(&principal, id.into()).await?;
+    let routing = state.domains.routing(&principal, id.into()).await?;
     Ok(Json(DomainListDto {
-        proxy_enabled: state.domains.proxy_enabled(),
-        suggested_host,
+        proxy_enabled: routing.proxy_enabled,
+        suggested_host: routing.suggested_host,
         domains: domains.into_iter().map(Into::into).collect(),
     }))
 }

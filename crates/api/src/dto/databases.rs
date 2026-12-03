@@ -21,6 +21,7 @@ pub struct DatabaseDto {
     pub id: Uuid,
     pub environment_id: Uuid,
     pub project_id: Uuid,
+    pub server_id: Option<Uuid>,
     pub name: String,
     pub slug: String,
     pub engine: String,
@@ -50,6 +51,7 @@ pub struct CreateDatabaseRequest {
     pub version: Option<String>,
     pub database_name: Option<String>,
     pub username: Option<String>,
+    pub server_id: Option<Uuid>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -145,6 +147,7 @@ impl From<Database> for DatabaseDto {
             id: database.id.as_uuid(),
             environment_id: database.environment_id.as_uuid(),
             project_id: database.project_id.as_uuid(),
+            server_id: database.server_id.map(|id| id.as_uuid()),
             name: database.name,
             slug: database.slug,
             engine: database.engine,
@@ -173,6 +176,7 @@ impl From<CreateDatabaseRequest> for NewDatabaseInput {
             version: request.version,
             database_name: request.database_name,
             username: request.username,
+            server_id: request.server_id.map(Into::into),
         }
     }
 }

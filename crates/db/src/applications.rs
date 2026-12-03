@@ -47,6 +47,7 @@ pub struct ApplicationRecord {
     pub strategy: String,
     pub active_container: Option<String>,
     pub compose_trusted: bool,
+    pub server_id: Option<Id>,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
 }
@@ -64,6 +65,7 @@ pub struct ApplicationFields {
 pub struct NewApplication {
     pub id: Id,
     pub environment_id: Id,
+    pub server_id: Option<Id>,
     pub slug: String,
     pub fields: ApplicationFields,
 }

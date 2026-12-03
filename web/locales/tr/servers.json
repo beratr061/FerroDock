@@ -1,9 +1,168 @@
 {
   "title": "Sunucular",
-  "subtitle": "FerroDock'un yönettiği sunuculardaki konteynerler.",
-  "local": {
-    "title": "Bu sunucu",
-    "engine": "Docker {{version}} · {{os}}/{{arch}}"
+  "subtitle": "Uygulama ve veritabanlarını bu sunucuda ya da SSH ile bağladığınız diğer sunucularda çalıştırın.",
+  "add": "Sunucu ekle",
+  "back": "Sunucular",
+  "runsOn": "Sunucu",
+  "terminal": "Terminal aç",
+  "terminalOff": "Bu sunucunun ayarlarında sunucu terminali kapalı.",
+  "tasksOff": "Buradaki görevler sunucunun kullanıcısıyla çalışır; bu yüzden yalnızca sunucu terminaline izin verildiğinde yürür. Ayarlar'dan açabilirsiniz.",
+  "notConnected": "Önce sunucuya bağlanın.",
+  "engine": "Docker {{version}} · {{os}}/{{arch}}",
+  "panel": {
+    "name": "Bu sunucu",
+    "detail": "FerroDock'un çalıştığı sunucu",
+    "allowTerminal": "Bu sunucuda terminale ve zamanlanmış komutlara izin ver",
+    "terminalWarning": "Açıldığında sahipler FerroDock'un çalıştığı sunucuda root kabuğu alır; buna ana anahtar ve tüm konteynerler dahildir. Gerekmiyorsa kapalı bırakın."
+  },
+  "status": {
+    "new": "Kurulmadı",
+    "preparing": "Kuruluyor",
+    "ready": "Hazır",
+    "failed": "Sorun var"
+  },
+  "tabs": {
+    "label": "Sunucu bölümleri",
+    "containers": "Konteynerler",
+    "tasks": "Görevler",
+    "security": "Güvenlik",
+    "settings": "Ayarlar"
+  },
+  "wizard": {
+    "key": "Adım 1/3: FerroDock'un giriş yapacağı SSH anahtarı",
+    "server": "Adım 2/3: sunucunun adresi",
+    "otherKey": "Yeni anahtar kullan"
+  },
+  "form": {
+    "name": "Ad",
+    "host": "Adres",
+    "port": "SSH portu",
+    "portInvalid": "1 ile 65535 arası",
+    "username": "Kullanıcı",
+    "usernameHint": "root ya da parolasız sudo çalıştırabilen bir kullanıcı.",
+    "key": "SSH anahtarı",
+    "proxy": "Bu sunucuda alan adlarını Traefik ile yayınla (80 ve 443 portlarını kullanır)",
+    "terminal": "Sahipler için bu sunucuda terminale ve zamanlanmış komutlara izin ver",
+    "add": "Sunucu ekle",
+    "save": "Değişiklikleri kaydet",
+    "saved": "Kaydedildi."
+  },
+  "keys": {
+    "title": "SSH anahtarları",
+    "description": "FerroDock sunucularınıza bunlarla giriş yapar. Özel anahtarlar şifreli saklanır ve hiç gösterilmez.",
+    "add": "Anahtar ekle",
+    "origin": "Anahtar",
+    "create": "Yeni anahtar oluştur",
+    "import": "Anahtar içe aktar",
+    "name": "Ad",
+    "privateKey": "Özel anahtar",
+    "privateKeyHint": "BEGIN ve END satırları dahil OpenSSH ya da PEM metni.",
+    "passphrase": "Varsa parolası",
+    "save": "Anahtarı kaydet",
+    "empty": "Henüz anahtar yok. Sunucu eklerken oluşturursunuz.",
+    "lastUsed": "Son kullanım {{date}}",
+    "neverUsed": "Henüz kullanılmadı",
+    "copyPublic": "Açık anahtarı kopyala",
+    "remove": "Kaldır"
+  },
+  "connection": {
+    "title": "Bağlantı",
+    "check": "Bağlan",
+    "recheck": "Yeniden denetle",
+    "authorize": "FerroDock'un giriş yapabilmesi için bunu sunucuda yukarıdaki kullanıcıyla çalıştırın, sonra Bağlan'a basın.",
+    "hostKeyChanged": "Sunucu kendini öncekinden farklı bir anahtarla tanıtıyor. Yeniden kurulumdan sonra bu olağandır. Kimse yeniden kurmadıysa biri bağlantının arasına girmiş olabilir.",
+    "trust": "Yeni anahtara güven",
+    "confirmTrust": "Evet, sunucu yeniden kuruldu",
+    "missing": "Bu sunucuda eksik olanlar:"
+  },
+  "needs": {
+    "administrator": "Root erişimi ya da parolasız sudo",
+    "docker": "Docker",
+    "docker_access": "Bu kullanıcının Docker kullanma izni",
+    "network": "FerroDock ağı",
+    "folders": "FerroDock klasörleri",
+    "proxy": "Traefik vekil sunucusu",
+    "web_ports": "80 ve 443 portlarını başka bir program kullanıyor. Onu durdurun ya da Ayarlar'dan alan adlarını kapatın."
+  },
+  "setup": {
+    "explanation": "FerroDock, Docker yoksa resmi betiğiyle kurar; ardından kendi ağını, klasörlerini ve vekil sunucuyu oluşturur. Mevcut konteynerlere dokunmaz.",
+    "email": "Sertifikalar için e-posta",
+    "emailHint": "Bir sertifikanın süresi dolmak üzereyken Let's Encrypt bu adrese yazar.",
+    "start": "Sunucuyu kur",
+    "running": "Sunucu kuruluyor. Birkaç dakika sürebilir; bu sayfadan ayrılabilirsiniz.",
+    "output": "Kurulum çıktısı"
+  },
+  "facts": {
+    "system": "Sistem",
+    "resources": "İşlemci ve bellek",
+    "cores": "{{cpus}} CPU · {{memory}}",
+    "disk": "Disk",
+    "free": "{{total}} içinde {{free}} boş",
+    "docker": "Docker",
+    "address": "IP adresi",
+    "hostKey": "Sunucu anahtarının parmak izi",
+    "none": "Bilinmiyor"
+  },
+  "security": {
+    "description": "Sık görülen zayıf noktalara salt okunur bir bakış. Sunucuda hiçbir şey değiştirilmez.",
+    "again": "Yeniden denetle",
+    "incomplete": "Bazı denetimler root erişimi gerektirdiği için atlandı.",
+    "reboot": "Güncellemelerin tamamlanması için sunucunun yeniden başlatılması gerekiyor.",
+    "ports": "Açık portlar",
+    "portsHint": "Sunucudaki programların dinlediği portlar. Sunucunun dışındaki bir güvenlik duvarı bunları yine de engelliyor olabilir.",
+    "unknown": "Belirlenemedi.",
+    "safety": {
+      "good": "İyi",
+      "warning": "Geliştirilmeli",
+      "risk": "Riskli",
+      "unknown": "Bilinmiyor"
+    },
+    "exposure": {
+      "internal": "Yalnızca iç ağ",
+      "expected": "Beklenen",
+      "unusual": "Herkese açık",
+      "dangerous": "Kapatılmalı"
+    },
+    "checks": {
+      "firewall": {
+        "title": "Güvenlik duvarı",
+        "good": "Bir güvenlik duvarı etkin.",
+        "risk": "Etkin bir güvenlik duvarı bulunamadı. Konteynerlerin yayınladığı portlar zaten ufw'yi atlar."
+      },
+      "root_login": {
+        "title": "SSH ile root girişi",
+        "good": "Root parolayla giriş yapamıyor.",
+        "risk": "Root parolayla giriş yapabiliyor. PermitRootLogin değerini prohibit-password yapın."
+      },
+      "password_login": {
+        "title": "SSH ile parolalı giriş",
+        "good": "Yalnızca anahtar kabul ediliyor.",
+        "risk": "Parola kabul ediliyor ve tahmin edilebilir. PasswordAuthentication değerini no yapın."
+      },
+      "intrusion_guard": {
+        "title": "Tekrarlanan denemeleri engelleme",
+        "good": "fail2ban, CrowdSec ya da sshguard çalışıyor.",
+        "warning": "fail2ban, CrowdSec ve sshguard'dan hiçbiri çalışmıyor."
+      },
+      "automatic_updates": {
+        "title": "Otomatik güvenlik güncellemeleri",
+        "good": "Güvenlik güncellemeleri kendiliğinden kuruluyor.",
+        "warning": "Güncellemelerin elle kurulması gerekiyor."
+      },
+      "updates": {
+        "title": "Bekleyen güncellemeler",
+        "good": "Her şey güncel.",
+        "warning": "Bekleyen güncelleme: {{pending}}.",
+        "risk": "Bekleyen güncelleme: {{pending}}. Güvenlikle ilgili: {{security}}."
+      }
+    }
+  },
+  "remove": {
+    "title": "Sunucuyu kaldır",
+    "description": "FerroDock sunucuyu unutur. Vekil sunucu dahil üzerinde çalışan her şey çalışmaya devam eder.",
+    "start": "Sunucuyu kaldır",
+    "confirm": "Evet, kaldır",
+    "abandon": "Kaldır ve üzerindekileri unut"
   },
   "showStopped": "Durdurulanları göster",
   "standalone": "Bağımsız",

@@ -1,6 +1,7 @@
-mod attended;
+pub(crate) mod attended;
 mod build;
 mod cleanup;
+mod compose_copy;
 mod compose_override;
 mod compose_policy;
 mod compose_runner;
@@ -13,6 +14,7 @@ mod exec;
 mod exec_pipe;
 mod health;
 mod helper;
+mod host_access;
 mod image;
 mod images;
 mod isolation;
@@ -29,16 +31,24 @@ mod workload_options;
 mod workload_storage;
 mod workloads;
 
-use bollard::Docker;
+use std::path::Path;
+
+use bollard::{API_DEFAULT_VERSION, Docker};
 use ferrodock_core::{AppError, AppResult, ErrorKind};
 use serde::Serialize;
+use tokio::process::Command;
+
+use crate::process::isolated;
 
 pub use attended::{AttendedCommand, AttendedEnd};
 pub use build::{BuildOutput, ImageBuild, build_image, label_image, secret_variable};
+pub use compose_copy::remove_stack_files;
 pub use compose_override::OVERRIDE_FILE;
 pub use compose_policy::audit_compose;
 pub use compose_runner::{COMPOSE_IMAGE, ComposeRun};
-pub use compose_stack::{ComposeUp, compose_down, compose_preview, compose_service_up, compose_up};
+pub use compose_stack::{
+    ComposeTarget, ComposeUp, compose_down, compose_preview, compose_service_up, compose_up,
+};
 pub use containers::{ContainerAction, ContainerInfo};
 pub use database::DatabaseTarget;
 pub use databases::{DATABASE_LABEL, DatabaseContainer, DatabaseSpec};
@@ -47,6 +57,7 @@ pub use exec::{ShellInput, ShellOutput, ShellSession, ShellSize, ShellTarget};
 pub use exec_pipe::{ExecPipe, PipeDone, PipeOutput};
 pub use health::{HealthProbe, WorkloadHealth};
 pub use helper::VolumeTask;
+pub use host_access::HostHelper;
 pub use image::validate_image;
 pub use images::WORKLOAD_NETWORK;
 pub use logs::{LogLine, LogQuery, LogStream};
@@ -61,6 +72,7 @@ pub use workload_options::{WorkloadFile, WorkloadOptions};
 pub use workload_storage::{MountSource, WorkloadMount, WorkloadPort};
 pub use workloads::{APPLICATION_LABEL, DEPLOYMENT_LABEL, WorkloadContainer, WorkloadSpec};
 
+const SOCKET_TIMEOUT: u64 = 120;
 const MAX_REFERENCE_LEN: usize = 128;
 pub const MANAGED_LABEL: &str = "ferrodock.managed";
 pub const CONTROL_PLANE_PROJECT: &str = "ferrodock";
@@ -69,6 +81,7 @@ const COMPOSE_PROJECT_LABEL: &str = "com.docker.compose.project";
 #[derive(Debug, Clone)]
 pub struct DockerEngine {
     client: Docker,
+    cli_host: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -82,7 +95,44 @@ pub struct EngineInfo {
 impl DockerEngine {
     pub fn connect_local() -> AppResult<Self> {
         let client = Docker::connect_with_local_defaults().map_err(docker_error)?;
-        Ok(Self { client })
+        Ok(Self {
+            client,
+            cli_host: None,
+        })
+    }
+
+    pub(crate) fn at_socket(path: &Path) -> AppResult<Self> {
+        let address = path.to_string_lossy().into_owned();
+        let client = Docker::connect_with_local(&address, SOCKET_TIMEOUT, API_DEFAULT_VERSION)
+            .map_err(docker_error)?;
+        let cli_host = if cfg!(windows) {
+            format!("npipe://{}", address.replace('\\', "/"))
+        } else {
+            format!("unix://{address}")
+        };
+        Ok(Self {
+            client,
+            cli_host: Some(cli_host),
+        })
+    }
+
+    pub(crate) async fn negotiated(&self) -> AppResult<Self> {
+        let client = self.client.clone().negotiate_version().await;
+        Ok(Self {
+            client: client.map_err(docker_error)?,
+            cli_host: self.cli_host.clone(),
+        })
+    }
+
+    fn cli(&self) -> Command {
+        let mut command = isolated("docker");
+        command
+            .env("DOCKER_BUILDKIT", "1")
+            .env("BUILDKIT_PROGRESS", "plain");
+        if let Some(host) = &self.cli_host {
+            command.env("DOCKER_HOST", host);
+        }
+        command
     }
 
     pub async fn info(&self) -> AppResult<EngineInfo> {

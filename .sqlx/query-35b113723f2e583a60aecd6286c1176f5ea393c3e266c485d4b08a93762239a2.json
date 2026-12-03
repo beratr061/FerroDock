@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE jobs SET status = 'failed', error_code = 'JOB_INTERRUPTED',\n                    finished_at = now(), locked_by = NULL\n             WHERE (queue = $1 OR starts_with(queue, $1 || '/')) AND status = 'running'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "35b113723f2e583a60aecd6286c1176f5ea393c3e266c485d4b08a93762239a2"
+}

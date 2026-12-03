@@ -97,6 +97,14 @@ const serversRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/servers"), "ServersPage"),
 });
 
+const serverRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/servers/$serverId",
+  validateSearch: (search: Record<string, unknown>): { tab?: string } =>
+    typeof search.tab === "string" ? { tab: search.tab } : {},
+  component: lazyRouteComponent(() => import("@/features/servers"), "ServerPage"),
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/settings",
@@ -181,6 +189,7 @@ const routeTree = rootRoute.addChildren([
     applicationRoute,
     databaseRoute,
     serversRoute,
+    serverRoute,
     settingsRoute.addChildren([settingsIndexRoute, apiKeysRoute, appearanceRoute, auditRoute, backupsRoute, cleanupRoute, notificationsRoute, securityRoute, sharedVariablesRoute, storageRoute, updatesRoute]),
   ]),
 ]);

@@ -2,7 +2,7 @@ import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { Button, StatusBadge } from "@/shared/ui";
 
-import { isActive, RUN_TONES } from "../output/status";
+import { isActive, RUN_TONES } from "@/shared/output/status";
 import { useCancelDeployment, useRollback, type Deployment } from "./api";
 
 function revision(deployment: Deployment): string {

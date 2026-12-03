@@ -3,7 +3,7 @@ use std::sync::Arc;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::ApplicationRecord;
 use ferrodock_db::jobs::JobStatus;
-use ferrodock_db::scheduled_tasks::{TaskRecord, TaskRunRecord};
+use ferrodock_db::scheduled_tasks::{TaskRecord, TaskRunRecord, TaskTarget};
 use ferrodock_db::{ApplicationRepo, JobQueue, ScheduledTaskRepo, TaskRunRepo};
 use ferrodock_infra::deploy_log::DeployLogs;
 use serde_json::{Value, json};
@@ -14,6 +14,7 @@ use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
 use crate::domains::is_compose;
 use crate::schedule;
+use crate::servers::Fleet;
 use crate::text::clean_name;
 
 const MAX_TASKS: usize = 50;
@@ -22,6 +23,7 @@ pub struct ScheduledTaskParts {
     pub tasks: Arc<dyn ScheduledTaskRepo>,
     pub runs: Arc<dyn TaskRunRepo>,
     pub applications: Arc<dyn ApplicationRepo>,
+    pub fleet: Fleet,
     pub jobs: Arc<dyn JobQueue>,
     pub logs: DeployLogs,
     pub audit: AuditLog,
@@ -57,9 +59,21 @@ fn name_taken(error: AppError) -> AppError {
     }
 }
 
-fn describe(task: &TaskRecord) -> Value {
+pub(super) fn role_for(target: TaskTarget) -> Role {
+    match target {
+        TaskTarget::Application(_) => Role::Developer,
+        TaskTarget::Host { .. } => Role::Owner,
+    }
+}
+
+pub(super) fn describe(task: &TaskRecord) -> Value {
+    let (application_id, server_id) = match task.target {
+        TaskTarget::Application(id) => (Some(id), None),
+        TaskTarget::Host { server_id, .. } => (None, server_id),
+    };
     json!({
-        "application_id": task.application_id,
+        "application_id": application_id,
+        "server_id": server_id,
         "name": task.name,
         "schedule": task.schedule,
         "timezone": task.timezone,
@@ -67,15 +81,15 @@ fn describe(task: &TaskRecord) -> Value {
     })
 }
 
-fn build(id: Id, application: &ApplicationRecord, input: &TaskInput) -> AppResult<TaskRecord> {
+fn build(id: Id, target: TaskTarget, compose: bool, input: &TaskInput) -> AppResult<TaskRecord> {
     let schedule = schedule::normalize(&input.schedule)?;
     let timezone = schedule::timezone(&input.timezone)?;
     Ok(TaskRecord {
         id,
-        application_id: application.id,
+        target,
         name: clean_name(&input.name, "TASK_NAME_INVALID")?,
         command: validate::command(&input.command)?,
-        service: validate::service(input.service.as_deref(), is_compose(application))?,
+        service: validate::service(input.service.as_deref(), compose)?,
         timeout_seconds: validate::timeout(input.timeout_seconds)?,
         enabled: input.enabled,
         next_run_at: schedule::next_after(&schedule, &timezone, OffsetDateTime::now_utc())?,
@@ -94,11 +108,14 @@ impl ScheduledTaskService {
     pub async fn list(
         &self,
         principal: &Principal,
-        application_id: Id,
+        target: TaskTarget,
     ) -> AppResult<Vec<(TaskRecord, Option<TaskRunRecord>)>> {
-        self.application(principal, application_id).await?;
-        let mut latest = self.parts.runs.latest_runs(application_id).await?;
-        let tasks = self.parts.tasks.tasks(application_id).await?;
+        match target {
+            TaskTarget::Application(id) => self.application(principal, id).await.map(|_| ())?,
+            TaskTarget::Host { .. } => principal.require(Role::Owner)?,
+        }
+        let mut latest = self.parts.runs.latest_runs(target).await?;
+        let tasks = self.parts.tasks.tasks(target).await?;
         Ok(tasks
             .into_iter()
             .map(|task| {
@@ -112,15 +129,14 @@ impl ScheduledTaskService {
     pub async fn create(
         &self,
         actor: Actor<'_>,
-        application_id: Id,
+        target: TaskTarget,
         input: TaskInput,
     ) -> AppResult<TaskRecord> {
-        actor.principal.require(Role::Developer)?;
-        let application = self.application(actor.principal, application_id).await?;
-        if self.parts.tasks.tasks(application_id).await?.len() >= MAX_TASKS {
+        let compose = self.prepare_target(actor.principal, target).await?;
+        if self.parts.tasks.tasks(target).await?.len() >= MAX_TASKS {
             return Err(AppError::validation("TASK_LIMIT").with_param("max", MAX_TASKS));
         }
-        let task = build(Id::new(), &application, &input)?;
+        let task = build(Id::new(), target, compose, &input)?;
         self.save(actor, task, "scheduled_task.created").await
     }
 
@@ -130,12 +146,9 @@ impl ScheduledTaskService {
         id: Id,
         input: TaskInput,
     ) -> AppResult<TaskRecord> {
-        actor.principal.require(Role::Developer)?;
-        let current = self.task(actor.principal, id).await?;
-        let application = self
-            .application(actor.principal, current.application_id)
-            .await?;
-        let task = build(id, &application, &input)?;
+        let target = self.task(actor.principal, id).await?.target;
+        let compose = self.prepare_target(actor.principal, target).await?;
+        let task = build(id, target, compose, &input)?;
         self.save(actor, task, "scheduled_task.updated").await
     }
 
@@ -158,8 +171,7 @@ impl ScheduledTaskService {
     }
 
     pub async fn delete(&self, actor: Actor<'_>, id: Id) -> AppResult<()> {
-        actor.principal.require(Role::Developer)?;
-        let task = self.task(actor.principal, id).await?;
+        let task = self.managed_task(actor.principal, id).await?;
         let runs = self.parts.runs.runs(id).await?;
         for run in &runs {
             if matches!(run.status, JobStatus::Queued | JobStatus::Running) {
@@ -177,6 +189,31 @@ impl ScheduledTaskService {
         Ok(())
     }
 
+    async fn prepare_target(&self, principal: &Principal, target: TaskTarget) -> AppResult<bool> {
+        principal.require(role_for(target))?;
+        match target {
+            TaskTarget::Application(id) => self
+                .application(principal, id)
+                .await
+                .map(|application| is_compose(&application)),
+            TaskTarget::Host { server_id, .. } => {
+                let organization_id = principal.organization_id;
+                let access = self.parts.fleet.shell_access(organization_id, server_id);
+                access.await.map(|_| false)
+            }
+        }
+    }
+
+    pub(super) async fn managed_task(
+        &self,
+        principal: &Principal,
+        id: Id,
+    ) -> AppResult<TaskRecord> {
+        let task = self.task(principal, id).await?;
+        principal.require(role_for(task.target))?;
+        Ok(task)
+    }
+
     async fn application(&self, principal: &Principal, id: Id) -> AppResult<ApplicationRecord> {
         self.parts
             .applications
@@ -190,6 +227,9 @@ impl ScheduledTaskService {
             .tasks
             .task(principal.organization_id, id)
             .await?
+            .filter(|task| {
+                matches!(task.target, TaskTarget::Application(_)) || principal.role == Role::Owner
+            })
             .ok_or_else(|| AppError::not_found("TASK_NOT_FOUND"))
     }
 }

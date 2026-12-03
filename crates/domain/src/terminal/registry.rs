@@ -95,12 +95,13 @@ impl SessionRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::terminal::control::ShellControl;
     use crate::terminal::live::{Attachment, Owner};
 
     fn attached(registry: &SessionRegistry, owner: Owner) -> (String, Attachment) {
         let id = new_session_id();
         let sink = Box::pin(tokio::io::sink());
-        let shell = LiveSession::new(id.clone(), owner, "exec".to_owned(), sink);
+        let shell = LiveSession::new(id.clone(), owner, ShellControl::Detached, sink);
         let attachment = shell.attach();
         registry.insert(shell);
         (id, attachment)

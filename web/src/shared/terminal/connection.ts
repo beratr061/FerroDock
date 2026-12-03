@@ -1,4 +1,4 @@
-import { dataFrame, decodeFrame, reconnectDelay, resizeFrame, terminalUrl, type TerminalTarget } from "./protocol";
+import { dataFrame, decodeFrame, reconnectDelay, resizeFrame, terminalUrl, type ShellTarget, type TerminalTarget } from "./protocol";
 
 export type Phase = "connecting" | "open" | "reconnecting" | "ended" | "expired" | "failed";
 
@@ -21,7 +21,7 @@ export class ShellConnection {
   private connected = false;
 
   constructor(
-    private readonly container: string,
+    private readonly shell: ShellTarget,
     private sessionId: string | null,
     private readonly events: ConnectionEvents,
   ) {}
@@ -60,7 +60,7 @@ export class ShellConnection {
   }
 
   private target(): TerminalTarget {
-    return this.sessionId ? { session: this.sessionId } : { container: this.container };
+    return this.sessionId ? { session: this.sessionId } : this.shell;
   }
 
   private connect(): void {

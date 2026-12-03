@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::path::Path;
 
 use bollard::container::LogOutput;
@@ -11,7 +10,8 @@ use ferrodock_core::{AppError, AppResult};
 use futures_util::StreamExt;
 use tokio_util::sync::CancellationToken;
 
-use super::{DockerEngine, MANAGED_LABEL, docker_error};
+use super::helper::helper_labels;
+use super::{DockerEngine, docker_error};
 use crate::deploy_log::DeployLog;
 use crate::process::cancelled;
 
@@ -67,13 +67,10 @@ fn body(run: &ComposeRun<'_>) -> ContainerCreateBody {
         cmd: Some(command),
         env: Some(env),
         working_dir: Some(directory),
-        labels: Some(HashMap::from([(
-            MANAGED_LABEL.to_owned(),
-            "true".to_owned(),
-        )])),
+        labels: Some(helper_labels()),
         host_config: Some(HostConfig {
             mounts: Some(mounts),
-            network_mode: Some("none".to_owned()),
+            network_mode: (!run.with_daemon).then(|| "none".to_owned()),
             ..HostConfig::default()
         }),
         ..ContainerCreateBody::default()
@@ -200,5 +197,26 @@ impl DockerEngine {
         self.run_compose(run, Some(log), cancel, "COMPOSE_UP_FAILED")
             .await
             .map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn network_mode(with_daemon: bool) -> Option<String> {
+        let run = ComposeRun {
+            directory: Path::new("/stack"),
+            arguments: Vec::new(),
+            variables: &[],
+            with_daemon,
+        };
+        body(&run).host_config.and_then(|host| host.network_mode)
+    }
+
+    #[test]
+    fn files_are_read_offline_but_builds_may_sign_in_to_registries() {
+        assert_eq!(network_mode(false).as_deref(), Some("none"));
+        assert_eq!(network_mode(true), None);
     }
 }

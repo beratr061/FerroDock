@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n                 SELECT 1 FROM databases d JOIN applications a ON a.id = $2\n                 WHERE d.external_port = $1\n                   AND d.server_id IS NOT DISTINCT FROM a.server_id) AS \"held!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "held!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "751d430b2af2297564663c382ceb86d2db18a424b86269072bb844f98d5635a3"
+}

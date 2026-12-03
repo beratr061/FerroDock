@@ -101,7 +101,7 @@ pub async fn run_planner(
         secrets: &secrets,
         fresh: workspace.fresh,
     };
-    build_image(build, log, cancel).await
+    build_image(workspace.docker, build, log, cancel).await
 }
 
 #[cfg(test)]

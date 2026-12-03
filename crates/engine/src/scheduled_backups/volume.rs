@@ -20,7 +20,7 @@ fn task(docker_volume: &str) -> VolumeTask {
 
 impl Work<'_> {
     pub(super) async fn archive_volume(&self, docker_volume: &str, key: &str) -> AppResult<i64> {
-        let docker = &self.ctx.docker;
+        let docker = &self.docker;
         let helper = docker
             .start_volume_helper(&task(docker_volume), true)
             .await?;
@@ -38,7 +38,7 @@ impl Work<'_> {
         docker_volume: &str,
         key: &str,
     ) -> AppResult<()> {
-        let docker = &self.ctx.docker;
+        let docker = &self.docker;
         let running: Vec<String> = docker
             .application_workloads(&application_id.to_string())
             .await?
@@ -57,7 +57,7 @@ impl Work<'_> {
     }
 
     async fn extract(&self, docker_volume: &str, key: &str) -> AppResult<()> {
-        let docker = &self.ctx.docker;
+        let docker = &self.docker;
         let helper = docker
             .start_volume_helper(&task(docker_volume), false)
             .await?;

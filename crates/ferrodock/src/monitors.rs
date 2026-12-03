@@ -17,22 +17,25 @@ const UPDATE_CHECK_INTERVAL: Duration = Duration::from_hours(24);
 
 #[derive(Clone)]
 pub struct CrashMonitor {
-    pub docker: DockerEngine,
     pub owners: Arc<dyn WorkloadOwnerRepo>,
     pub events: Arc<dyn EventBus>,
 }
 
 impl CrashMonitor {
-    pub async fn inspect(&self, containers: impl IntoIterator<Item = String>) {
+    pub async fn inspect(
+        &self,
+        docker: &DockerEngine,
+        containers: impl IntoIterator<Item = String>,
+    ) {
         for container in containers {
-            if let Err(error) = self.report(&container).await {
+            if let Err(error) = self.report(docker, &container).await {
                 tracing::warn!(code = error.code(), "crash loop check failed");
             }
         }
     }
 
-    async fn report(&self, container: &str) -> AppResult<()> {
-        let Some((owner_id, state)) = self.docker.crash_loop(container).await else {
+    async fn report(&self, docker: &DockerEngine, container: &str) -> AppResult<()> {
+        let Some((owner_id, state)) = docker.crash_loop(container).await else {
             return Ok(());
         };
         let Some(owner) = self.owners.workload_owner(owner_id).await? else {

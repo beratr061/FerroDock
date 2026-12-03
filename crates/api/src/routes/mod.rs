@@ -19,6 +19,7 @@ mod projects;
 mod realtime;
 mod runtime_config;
 mod scheduled_backups;
+mod servers;
 mod setup;
 mod terminal;
 mod two_factor;
@@ -74,6 +75,7 @@ pub(crate) use runtime_config::{
     __path_replace_workload,
 };
 pub(crate) use scheduled_backups::ScheduledBackupApi;
+pub(crate) use servers::{server_ref, servers_document};
 pub(crate) use setup::{__path_complete, __path_status};
 pub(crate) use terminal::__path_terminal;
 pub(crate) use two_factor::TwoFactorApi;
@@ -230,4 +232,5 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .merge(git_credentials::git_credential_routes())
         .merge(scheduled_backups::scheduled_backup_routes())
         .merge(operations::operations_routes())
+        .merge(servers::server_routes())
 }

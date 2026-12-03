@@ -4,33 +4,31 @@ use std::sync::Arc;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::{ApplicationRecord, SourceRecord};
 use ferrodock_infra::docker::{
-    APPLICATION_LABEL, DockerEngine, OVERRIDE_FILE, RestartState, WorkloadContainer,
-    application_key, compose_directory, compose_down, compose_preview, compose_project,
+    APPLICATION_LABEL, OVERRIDE_FILE, RestartState, WorkloadContainer, application_key,
+    compose_directory, compose_down, compose_preview, compose_project, remove_stack_files,
 };
 use ferrodock_infra::git::contained_path;
-use ferrodock_infra::proxy::ProxyRoutes;
 
 use tokio::sync::Semaphore;
 
 use super::service::ApplicationService;
 use crate::auth::{Principal, Role};
 use crate::domains::is_compose;
+use crate::servers::{Fleet, Host};
 
 const PARALLEL_SURVEYS: usize = 2;
 
 #[derive(Debug, Clone)]
 pub struct Runtime {
-    pub docker: DockerEngine,
-    pub proxy: ProxyRoutes,
+    pub fleet: Fleet,
     pub data_dir: PathBuf,
     pub surveys: Arc<Semaphore>,
 }
 
 impl Runtime {
-    pub fn new(docker: DockerEngine, proxy: ProxyRoutes, data_dir: PathBuf) -> Self {
+    pub fn new(fleet: Fleet, data_dir: PathBuf) -> Self {
         Self {
-            docker,
-            proxy,
+            fleet,
             data_dir,
             surveys: Arc::new(Semaphore::new(PARALLEL_SURVEYS)),
         }
@@ -43,11 +41,23 @@ impl ApplicationService {
         principal: &Principal,
         id: Id,
     ) -> AppResult<Vec<WorkloadContainer>> {
+        self.workloads(principal, id)
+            .await
+            .map(|(_, containers)| containers)
+    }
+
+    pub(super) async fn workloads(
+        &self,
+        principal: &Principal,
+        id: Id,
+    ) -> AppResult<(Host, Vec<WorkloadContainer>)> {
         let record = self.owned(principal, id).await?;
-        self.runtime
+        let host = self.runtime.fleet.host(record.server_id).await?;
+        let containers = host
             .docker
             .application_workloads(&record.id.to_string())
-            .await
+            .await?;
+        Ok((host, containers))
     }
 
     pub async fn container_states(
@@ -56,8 +66,9 @@ impl ApplicationService {
         id: Id,
     ) -> AppResult<Vec<(WorkloadContainer, RestartState)>> {
         let mut described = Vec::new();
-        for container in self.containers(principal, id).await? {
-            let state = self.runtime.docker.restart_state(&container.id).await;
+        let (host, containers) = self.workloads(principal, id).await?;
+        for container in containers {
+            let state = host.docker.restart_state(&container.id).await;
             described.push((container, state));
         }
         Ok(described)
@@ -77,7 +88,7 @@ impl ApplicationService {
             return Err(not_deployed());
         }
         let file = contained_path(&directory, &git.build_path)?;
-        compose_preview(&self.runtime.docker, id, &file, &directory).await
+        compose_preview(&self.runtime.fleet.panel().docker, id, &file, &directory).await
     }
 }
 
@@ -88,23 +99,30 @@ impl Runtime {
         remove_data: bool,
     ) -> AppResult<()> {
         let id = record.id;
-        for container in self.docker.application_workloads(&id.to_string()).await? {
-            self.docker.remove_workload(&container.id).await?;
+        let host = self.fleet.host(record.server_id).await?;
+        let docker = &host.docker;
+        for container in docker.application_workloads(&id.to_string()).await? {
+            docker.remove_workload(&container.id).await?;
         }
         if is_compose(record) {
-            compose_down(&compose_project(id), remove_data).await?;
-            self.docker.close_isolated_network(id).await?;
+            self.remove_stack(&host, id, remove_data).await?;
         }
         if remove_data {
             let owner = id.to_string();
-            for volume in self
-                .docker
-                .labelled_volumes((APPLICATION_LABEL, &owner))
-                .await?
-            {
-                self.docker.remove_volume(&volume).await?;
+            for volume in docker.labelled_volumes((APPLICATION_LABEL, &owner)).await? {
+                docker.remove_volume(&volume).await?;
             }
         }
-        self.proxy.publish(&application_key(id), &[]).await
+        host.proxy.publish(&application_key(id), &[]).await
+    }
+
+    async fn remove_stack(&self, host: &Host, id: Id, remove_data: bool) -> AppResult<()> {
+        compose_down(&host.docker, &compose_project(id), remove_data).await?;
+        host.docker.close_isolated_network(id).await?;
+        let files = compose_directory(&self.data_dir, id);
+        if host.ssh.is_some() {
+            remove_stack_files(&host.docker, host.ssh.as_ref(), &files).await?;
+        }
+        remove_stack_files(&self.fleet.panel().docker, None, &files).await
     }
 }

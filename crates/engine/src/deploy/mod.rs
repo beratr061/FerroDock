@@ -61,6 +61,7 @@ impl DeployHandler {
             .await?
             .ok_or_else(|| AppError::not_found("APPLICATION_NOT_FOUND"))?;
         ctx.announce(Some(organization_id), application.id, deployment.id);
+        let ctx = &ctx.on(ctx.fleet.host(application.server_id).await?);
         let names = Names::new(application.id, deployment.id, &application.slug);
         let variables = effective_variables(
             ctx.variables.as_ref(),
@@ -81,7 +82,8 @@ impl DeployHandler {
         };
         let delivered = run.deliver().await;
         let current = self.record(deployment.id, delivered).await;
-        self.clean_up(application.id, current.as_ref().ok()).await;
+        self.clean_up(&ctx.docker, application.id, current.as_ref().ok())
+            .await;
         current.map(|_| ())
     }
 }

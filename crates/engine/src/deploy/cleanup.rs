@@ -1,6 +1,8 @@
 use ferrodock_core::{AppResult, Id};
 use ferrodock_db::deployments::DeploymentArtifact;
 
+use ferrodock_infra::docker::DockerEngine;
+
 use super::DeployHandler;
 
 impl DeployHandler {
@@ -18,8 +20,12 @@ impl DeployHandler {
         Ok(current)
     }
 
-    pub(super) async fn clean_up(&self, application_id: Id, current: Option<&String>) {
-        let docker = &self.ctx.docker;
+    pub(super) async fn clean_up(
+        &self,
+        docker: &DockerEngine,
+        application_id: Id,
+        current: Option<&String>,
+    ) {
         let Ok(kept) = self.kept_images(application_id, current).await else {
             return;
         };

@@ -1,3 +1,5 @@
+mod control;
+mod host;
 mod live;
 mod registry;
 mod replay;
@@ -6,23 +8,25 @@ use std::sync::Arc;
 
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::ApplicationRepo;
-use ferrodock_infra::docker::{DockerEngine, ShellSize, ShellTarget};
+use ferrodock_infra::docker::{ShellInput, ShellOutput, ShellSize, ShellTarget};
 use serde_json::json;
 use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
 use crate::audit::{Actor, AuditLog, AuditRecord};
 use crate::auth::{Principal, Role};
+use crate::servers::{Fleet, Host};
 
 pub use live::{Attachment, LiveSession, ShellExit, TerminalEvent};
 pub use registry::MAX_SESSIONS_PER_USER;
 
+use self::control::ShellControl;
 use self::live::Owner;
 use self::registry::{SessionRegistry, new_session_id};
 
 #[derive(Clone)]
 pub struct TerminalService {
-    docker: DockerEngine,
+    fleet: Fleet,
     applications: Arc<dyn ApplicationRepo>,
     audit: AuditLog,
     sessions: SessionRegistry,
@@ -35,20 +39,21 @@ impl std::fmt::Debug for TerminalService {
 }
 
 impl TerminalService {
-    pub fn new(
-        docker: DockerEngine,
-        applications: Arc<dyn ApplicationRepo>,
-        audit: AuditLog,
-    ) -> Self {
+    pub fn new(fleet: Fleet, applications: Arc<dyn ApplicationRepo>, audit: AuditLog) -> Self {
         Self {
-            docker,
+            fleet,
             applications,
             audit,
             sessions: SessionRegistry::default(),
         }
     }
 
-    async fn authorize(&self, actor: Actor<'_>, target: &ShellTarget) -> AppResult<Option<Id>> {
+    async fn authorize(
+        &self,
+        actor: Actor<'_>,
+        host: &Host,
+        target: &ShellTarget,
+    ) -> AppResult<Option<Id>> {
         let Some(label) = &target.application_id else {
             actor.principal.require(Role::Admin)?;
             return Ok(None);
@@ -61,6 +66,7 @@ impl TerminalService {
         self.applications
             .find(actor.principal.organization_id, id)
             .await?
+            .filter(|application| application.server_id == host.server_id)
             .ok_or_else(not_found)?;
         Ok(Some(id))
     }
@@ -68,21 +74,22 @@ impl TerminalService {
     pub async fn open(
         &self,
         actor: Actor<'_>,
-        reference: &str,
+        (server_id, reference): (Option<Id>, &str),
         size: ShellSize,
     ) -> AppResult<Attachment> {
-        let target = self.docker.shell_target(reference).await?;
-        let application_id = self.authorize(actor, &target).await?;
+        actor.principal.require(Role::Developer)?;
+        let organization_id = actor.principal.organization_id;
+        let host = self.fleet.owned_host(organization_id, server_id).await?;
+        let target = host.docker.shell_target(reference).await?;
+        let application_id = self.authorize(actor, &host, &target).await?;
         self.sessions.reserve(actor.principal.user_id)?;
-        let shell = self.docker.open_shell(&target, size).await?;
-        let owner = Owner {
-            user_id: actor.principal.user_id,
-            organization_id: actor.principal.organization_id,
+        let shell = host.docker.open_shell(&target, size).await?;
+        let control = ShellControl::Container {
+            docker: Box::new(host.docker),
+            exec_id: shell.exec_id,
+            _host: None,
         };
-        let session = LiveSession::new(new_session_id(), owner, shell.exec_id, shell.input);
-        let attachment = session.attach();
-        tokio::spawn(session.clone().pump(shell.output, self.docker.clone()));
-        self.sessions.insert(session);
+        let attachment = self.start(actor.principal, control, shell.input, shell.output);
         let record = AuditRecord {
             action: "terminal.opened",
             resource_type: "container",
@@ -92,6 +99,24 @@ impl TerminalService {
         };
         self.audit.record(actor.principal, record).await;
         Ok(attachment)
+    }
+
+    fn start(
+        &self,
+        principal: &Principal,
+        control: ShellControl,
+        input: ShellInput,
+        output: ShellOutput,
+    ) -> Attachment {
+        let owner = Owner {
+            user_id: principal.user_id,
+            organization_id: principal.organization_id,
+        };
+        let session = LiveSession::new(new_session_id(), owner, control, input);
+        let attachment = session.attach();
+        tokio::spawn(session.clone().pump(output));
+        self.sessions.insert(session);
+        attachment
     }
 
     pub fn resume(&self, principal: &Principal, session_id: &str) -> AppResult<Attachment> {
@@ -108,6 +133,6 @@ impl TerminalService {
     }
 
     pub async fn resize(&self, session: &LiveSession, size: ShellSize) -> AppResult<()> {
-        self.docker.resize_shell(&session.exec_id, size).await
+        session.control.resize(size).await
     }
 }

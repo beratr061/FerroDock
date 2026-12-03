@@ -7,10 +7,9 @@ use ferrodock_core::{AppError, AppResult};
 use futures_util::{Stream, StreamExt};
 use tokio::io::AsyncWrite;
 
+use super::containers::is_protected;
 use super::workloads::APPLICATION_LABEL;
-use super::{
-    COMPOSE_PROJECT_LABEL, CONTROL_PLANE_PROJECT, DockerEngine, docker_error, validate_reference,
-};
+use super::{DockerEngine, docker_error, validate_reference};
 
 const SHELL_PROBE: &str = "if command -v bash >/dev/null 2>&1; then exec bash; \
     elif command -v zsh >/dev/null 2>&1; then exec zsh; \
@@ -46,7 +45,7 @@ pub struct ShellSize {
     pub rows: u16,
 }
 
-fn exec_config(size: ShellSize) -> ExecConfig {
+fn exec_config(size: ShellSize, command: Vec<String>) -> ExecConfig {
     ExecConfig {
         attach_stdin: Some(true),
         attach_stdout: Some(true),
@@ -57,11 +56,7 @@ fn exec_config(size: ShellSize) -> ExecConfig {
             "TERM=xterm-256color".to_owned(),
             "COLORTERM=truecolor".to_owned(),
         ]),
-        cmd: Some(vec![
-            "/bin/sh".to_owned(),
-            "-c".to_owned(),
-            SHELL_PROBE.to_owned(),
-        ]),
+        cmd: Some(command),
         ..ExecConfig::default()
     }
 }
@@ -78,7 +73,7 @@ impl DockerEngine {
             .config
             .and_then(|config| config.labels)
             .unwrap_or_default();
-        if labels.get(COMPOSE_PROJECT_LABEL).map(String::as_str) == Some(CONTROL_PLANE_PROJECT) {
+        if is_protected(&labels) {
             return Err(AppError::forbidden().with_param("reason", "CONTAINER_PROTECTED"));
         }
         Ok(ShellTarget {
@@ -99,9 +94,20 @@ impl DockerEngine {
         if !target.running {
             return Err(AppError::conflict("CONTAINER_NOT_RUNNING"));
         }
+        let command = ["/bin/sh", "-c", SHELL_PROBE].map(str::to_owned).to_vec();
+        self.open_terminal(&target.container_id, size, command)
+            .await
+    }
+
+    pub(super) async fn open_terminal(
+        &self,
+        container: &str,
+        size: ShellSize,
+        command: Vec<String>,
+    ) -> AppResult<ShellSession> {
         let created = self
             .client
-            .create_exec(&target.container_id, exec_config(size))
+            .create_exec(container, exec_config(size, command))
             .await
             .map_err(docker_error)?;
         let options = StartExecOptions {

@@ -76,11 +76,7 @@ impl Work<'_> {
         drop(stdin);
         let mut writer = self.storage.writer(key).await?;
         let sealed = seal_into(&self.ctx.secrets, stdout, &mut writer).await;
-        let exited = self
-            .ctx
-            .docker
-            .close_pipe(&done, "BACKUP_DUMP_FAILED")
-            .await;
+        let exited = self.docker.close_pipe(&done, "BACKUP_DUMP_FAILED").await;
         match (sealed, exited) {
             (Ok(plain), Ok(())) if plain > 0 => {
                 let size = writer.finish().await?;
@@ -109,11 +105,7 @@ impl Work<'_> {
         } = pipe;
         let fed = feed(&self.ctx.secrets, &self.storage, key, stdin);
         let (fed, drained) = tokio::join!(fed, drain(stdout));
-        let exited = self
-            .ctx
-            .docker
-            .close_pipe(&done, "BACKUP_RESTORE_FAILED")
-            .await;
+        let exited = self.docker.close_pipe(&done, "BACKUP_RESTORE_FAILED").await;
         exited.and(fed).and(drained)
     }
 }

@@ -9,8 +9,8 @@ use super::exec_pipe::PipeOutput;
 use crate::deploy_log::DeployLog;
 use crate::process::cancelled;
 
-const MARKER: &str = "FERRODOCK_RUN";
-const STOP_GRACE: Duration = Duration::from_secs(5);
+pub(crate) const MARKER: &str = "FERRODOCK_RUN";
+pub(crate) const STOP_GRACE: Duration = Duration::from_secs(5);
 const MAX_OUTPUT_BYTES: usize = 5 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,14 +27,14 @@ pub struct AttendedCommand<'a> {
     pub timeout: Duration,
 }
 
-fn stop_script(marker: &str, signal: &str) -> String {
+pub(crate) fn stop_script(marker: &str, signal: &str) -> String {
     format!(
         "for p in /proc/[0-9]*; do grep -q '{marker}' \"$p/environ\" 2>/dev/null \
          && kill -{signal} \"${{p#/proc/}}\" 2>/dev/null; done; true"
     )
 }
 
-async fn record_output(mut output: PipeOutput, log: &DeployLog) -> AppResult<()> {
+pub(crate) async fn record_output(mut output: PipeOutput, log: &DeployLog) -> AppResult<()> {
     let mut pending = Vec::new();
     let mut room = MAX_OUTPUT_BYTES;
     while let Some(chunk) = output.next().await {

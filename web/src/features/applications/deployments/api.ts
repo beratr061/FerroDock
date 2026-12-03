@@ -3,7 +3,7 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { api, unwrap, type Schemas } from "@/shared/api/client";
 import { isRealtimeConnected } from "@/shared/realtime";
 
-import { isActive } from "../output/status";
+import { isActive } from "@/shared/output/status";
 
 export type Deployment = Schemas["DeploymentDto"];
 

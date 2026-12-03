@@ -1,4 +1,4 @@
-use ferrodock_domain::scheduled_tasks::{TaskInput, TaskRecord, TaskRunRecord};
+use ferrodock_domain::scheduled_tasks::{TaskInput, TaskRecord, TaskRunRecord, TaskTarget};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
@@ -39,7 +39,8 @@ pub struct TaskRunDto {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ScheduledTaskDto {
     pub id: Uuid,
-    pub application_id: Uuid,
+    pub application_id: Option<Uuid>,
+    pub server_id: Option<Uuid>,
     pub name: String,
     pub command: String,
     pub service: Option<String>,
@@ -85,9 +86,14 @@ impl From<TaskRunRecord> for TaskRunDto {
 
 impl ScheduledTaskDto {
     pub fn new(task: TaskRecord, last_run: Option<TaskRunRecord>) -> Self {
+        let (application_id, server_id) = match task.target {
+            TaskTarget::Application(id) => (Some(id.as_uuid()), None),
+            TaskTarget::Host { server_id, .. } => (None, server_id.map(|id| id.as_uuid())),
+        };
         Self {
             id: task.id.as_uuid(),
-            application_id: task.application_id.as_uuid(),
+            application_id,
+            server_id,
             name: task.name,
             command: task.command,
             service: task.service,

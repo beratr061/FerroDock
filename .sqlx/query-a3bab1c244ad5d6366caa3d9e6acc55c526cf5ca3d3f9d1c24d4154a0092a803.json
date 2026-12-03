@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT terminal_enabled FROM panel_host",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "terminal_enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "panel_host",
+            "name": "terminal_enabled"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a3bab1c244ad5d6366caa3d9e6acc55c526cf5ca3d3f9d1c24d4154a0092a803"
+}

@@ -5,6 +5,7 @@ import { useTranslation } from "../i18n";
 import { cx } from "../lib/cx";
 
 import { SearchBar } from "./SearchBar";
+import type { ShellTarget } from "./protocol";
 import { focusPane, registerSender, rememberSession, type Pane } from "./store";
 import { useTerminalSession, type Phase } from "./useTerminalSession";
 
@@ -16,17 +17,17 @@ function statusText(t: (key: string, options?: Record<string, unknown>) => strin
 
 interface TerminalPaneProps {
   pane: Pane;
-  container: string;
+  target: ShellTarget;
   focused: boolean;
   onClose: () => void;
 }
 
-export function TerminalPane({ pane, container, focused, onClose }: TerminalPaneProps) {
+export function TerminalPane({ pane, target, focused, onClose }: TerminalPaneProps) {
   const { t } = useTranslation("common");
   const host = useRef<HTMLDivElement>(null);
   const [searching, setSearching] = useState(false);
   const session = useTerminalSession(
-    { container, sessionId: pane.sessionId, onSession: (id) => rememberSession(pane.id, id) },
+    { target, sessionId: pane.sessionId, onSession: (id) => rememberSession(pane.id, id) },
     host,
   );
   const { send } = session;

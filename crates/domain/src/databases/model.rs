@@ -38,6 +38,7 @@ pub struct Database {
     pub id: Id,
     pub environment_id: Id,
     pub project_id: Id,
+    pub server_id: Option<Id>,
     pub name: String,
     pub slug: String,
     pub engine: String,
@@ -65,6 +66,7 @@ impl Database {
             id: record.id,
             environment_id: record.environment_id,
             project_id: record.project_id,
+            server_id: record.server_id,
             name: record.name,
             slug: record.slug,
             engine: record.engine,
@@ -84,6 +86,7 @@ impl Database {
 #[derive(Debug, Clone, Default)]
 pub struct NewDatabaseInput {
     pub name: String,
+    pub server_id: Option<Id>,
     pub engine: String,
     pub version: Option<String>,
     pub database_name: Option<String>,

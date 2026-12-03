@@ -25,7 +25,7 @@ const FIRST_WATCH_TICK: u32 = 10;
 
 pub fn context(config: &AppConfig, store: &PgStore, deploy: &DeployContext) -> DatabaseContext {
     DatabaseContext {
-        docker: deploy.docker.clone(),
+        fleet: deploy.fleet.clone(),
         repo: Arc::new(store.clone()),
         secrets: deploy.secrets.clone(),
         logs: DeployLogs::new(config.data_dir.join("database-logs")),
@@ -45,7 +45,7 @@ pub fn service(
     DatabaseService::new(DatabaseServiceParts {
         repo: databases.repo.clone(),
         jobs: Arc::new(store.clone()),
-        docker: databases.docker.clone(),
+        fleet: databases.fleet.clone(),
         secrets: databases.secrets.clone(),
         logs: databases.logs.clone(),
         audit,
@@ -65,7 +65,7 @@ pub fn backup_jobs(
 ) -> BackupJobContext {
     let shared = Arc::new(store.clone());
     BackupJobContext {
-        docker: databases.docker.clone(),
+        fleet: databases.fleet.clone(),
         databases: shared.clone(),
         applications: shared.clone(),
         destinations: shared.clone(),

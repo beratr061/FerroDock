@@ -21,6 +21,11 @@ export const RESOURCE_TYPES = [
   "backup_destination",
   "api_key",
   "terminal",
+  "server",
+  "ssh_key",
+  "scheduled_task",
+  "notification_channel",
+  "cleanup",
   "panel",
 ] as const;
 

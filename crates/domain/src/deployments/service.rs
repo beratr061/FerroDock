@@ -3,7 +3,7 @@ use std::sync::Arc;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::ApplicationRecord;
 use ferrodock_db::deployments::{DEPLOYMENT_JOB, DeploymentKind, DeploymentRecord, NewDeployment};
-use ferrodock_db::jobs::{CancelResult, JobStatus, LOCAL_QUEUE, NewJob};
+use ferrodock_db::jobs::{CancelResult, JobStatus, LOCAL_QUEUE, NewJob, queue_on};
 use ferrodock_db::{ApplicationRepo, DeploymentRepo, JobQueue};
 use ferrodock_infra::deploy_log::{DeployLogs, LogChunk};
 use ferrodock_infra::realtime::{Hub, Signal};
@@ -18,6 +18,7 @@ pub(super) struct Trigger {
     pub organization_id: Id,
     pub created_by: Option<Id>,
     pub application_id: Id,
+    pub server_id: Option<Id>,
     pub commit: Option<String>,
     pub rebuild: bool,
 }
@@ -28,7 +29,7 @@ impl Trigger {
         let job = NewJob {
             organization_id: Some(self.organization_id),
             kind: DEPLOYMENT_JOB.to_owned(),
-            queue: LOCAL_QUEUE.to_owned(),
+            queue: queue_on(LOCAL_QUEUE, self.server_id),
             group_key: Some(self.application_id.to_string()),
             payload: json!({ "deployment_id": id, "rebuild": self.rebuild }),
         };
@@ -127,12 +128,14 @@ impl DeploymentService {
         rebuild: bool,
     ) -> AppResult<DeploymentRecord> {
         actor.principal.require(Role::Developer)?;
-        self.owned_application(actor.principal, application_id)
+        let application = self
+            .owned_application(actor.principal, application_id)
             .await?;
         let trigger = Trigger {
             organization_id: actor.principal.organization_id,
             created_by: Some(actor.principal.user_id),
             application_id,
+            server_id: application.server_id,
             commit: None,
             rebuild,
         };
@@ -152,10 +155,14 @@ impl DeploymentService {
         if !usable {
             return Err(AppError::validation("ROLLBACK_TARGET_UNAVAILABLE"));
         }
+        let application = self
+            .owned_application(actor.principal, target.application_id)
+            .await?;
         let trigger = Trigger {
             organization_id: actor.principal.organization_id,
             created_by: Some(actor.principal.user_id),
             application_id: target.application_id,
+            server_id: application.server_id,
             commit: target.commit_sha,
             rebuild: false,
         };

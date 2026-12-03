@@ -2,7 +2,7 @@ use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::backups::{
     BACKUP_RESTORE_JOB, BACKUP_RUN_JOB, BackupTarget, DuePolicy, NewRun, RunOutcome, RunRecord,
 };
-use ferrodock_db::jobs::{LOCAL_QUEUE, NewJob};
+use ferrodock_db::jobs::{LOCAL_QUEUE, NewJob, queue_on};
 use serde_json::json;
 
 use super::model::BackupRun;
@@ -149,12 +149,13 @@ impl ScheduledBackupService {
         } else {
             BACKUP_RUN_JOB
         };
+        let server_id = self.server_of(request.organization_id, &run.target).await?;
         let (id, group_key) = (run.id, run.target.group_key());
         self.parts.runs.create_run(run).await?;
         let job = NewJob {
             organization_id: Some(request.organization_id),
             kind: kind.to_owned(),
-            queue: LOCAL_QUEUE.to_owned(),
+            queue: queue_on(LOCAL_QUEUE, server_id),
             group_key: Some(group_key),
             payload: json!({ "run_id": id }),
         };

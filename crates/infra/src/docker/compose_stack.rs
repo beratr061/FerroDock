@@ -1,16 +1,17 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ferrodock_core::{AppError, AppResult, Id};
 use tokio_util::sync::CancellationToken;
 
 use super::DockerEngine;
-use super::build::docker;
+use super::compose_copy::remove_stack_files;
 use super::compose_override::{Attachment, OVERRIDE_FILE, render_override};
 use super::compose_policy::audit_compose;
 use super::compose_runner::ComposeRun;
 use super::naming::compose_project;
 use crate::deploy_log::DeployLog;
 use crate::process::capture;
+use crate::ssh::SshHost;
 
 const COMPOSE_WAIT_SECONDS: &str = "300";
 
@@ -23,6 +24,13 @@ pub struct ComposeUp<'a> {
     pub application_id: Id,
     pub trusted: bool,
     pub isolated: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ComposeTarget<'a> {
+    pub panel: &'a DockerEngine,
+    pub docker: &'a DockerEngine,
+    pub ssh: Option<&'a SshHost>,
 }
 
 fn compose_run<'a>(
@@ -71,13 +79,32 @@ async fn checked_config(
     Ok(rendered)
 }
 
+async fn place_stack(
+    target: ComposeTarget<'_>,
+    compose: &ComposeUp<'_>,
+    document: String,
+    log: &DeployLog,
+) -> AppResult<PathBuf> {
+    let override_file = compose.directory.join(OVERRIDE_FILE);
+    tokio::fs::write(&override_file, document)
+        .await
+        .map_err(AppError::internal)?;
+    if let Some(ssh) = target.ssh {
+        log.step("Copying the stack to the server").await;
+        remove_stack_files(target.docker, Some(ssh), compose.directory).await?;
+        ssh.mirror_directory(compose.directory).await?;
+    }
+    Ok(override_file)
+}
+
 pub async fn compose_up(
-    docker: &DockerEngine,
+    target: ComposeTarget<'_>,
     compose: ComposeUp<'_>,
     log: &DeployLog,
     cancel: &CancellationToken,
 ) -> AppResult<()> {
-    let rendered = checked_config(docker, &compose, log).await?;
+    let docker = target.docker;
+    let rendered = checked_config(target.panel, &compose, log).await?;
     let isolated_network = if compose.isolated {
         Some(docker.open_isolated_network(compose.application_id).await?)
     } else {
@@ -89,10 +116,7 @@ pub async fn compose_up(
         isolated_network: isolated_network.as_deref(),
     };
     let document = render_override(&rendered, attachment)?;
-    let override_file = compose.directory.join(OVERRIDE_FILE);
-    tokio::fs::write(&override_file, document)
-        .await
-        .map_err(AppError::internal)?;
+    let override_file = place_stack(target, &compose, document, log).await?;
     let up = [
         "up",
         "-d",
@@ -137,8 +161,12 @@ pub async fn compose_preview(
         .await
 }
 
-pub async fn compose_down(project: &str, remove_volumes: bool) -> AppResult<()> {
-    let mut command = docker();
+pub async fn compose_down(
+    docker: &DockerEngine,
+    project: &str,
+    remove_volumes: bool,
+) -> AppResult<()> {
+    let mut command = docker.cli();
     command.args(["compose", "-p", project, "down", "--remove-orphans"]);
     if remove_volumes {
         command.arg("--volumes");
@@ -146,8 +174,13 @@ pub async fn compose_down(project: &str, remove_volumes: bool) -> AppResult<()> 
     capture(command, "COMPOSE_DOWN_FAILED").await.map(|_| ())
 }
 
-pub async fn compose_service_up(file: &Path, directory: &Path, service: &str) -> AppResult<()> {
-    let mut command = docker();
+pub async fn compose_service_up(
+    docker: &DockerEngine,
+    file: &Path,
+    directory: &Path,
+    service: &str,
+) -> AppResult<()> {
+    let mut command = docker.cli();
     command
         .args(["compose", "-f"])
         .arg(file)

@@ -1,7 +1,7 @@
 import { isRealtimeConnected, waitForSignal } from "@/shared/realtime";
 
-import { OutputViewport } from "../output/OutputViewport";
-import { useOutput, type OutputSource } from "../output/useOutput";
+import { OutputViewport } from "@/shared/output/OutputViewport";
+import { useOutput, type OutputSource } from "@/shared/output/useOutput";
 import { fetchDeploymentLog } from "./api";
 
 const FOLLOW_INTERVAL_MS = 1_200;

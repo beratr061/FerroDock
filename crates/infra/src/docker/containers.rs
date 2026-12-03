@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use bollard::models::ContainerSummary;
 use bollard::query_parameters::{
     ListContainersOptionsBuilder, RestartContainerOptionsBuilder, StopContainerOptionsBuilder,
@@ -5,6 +7,7 @@ use bollard::query_parameters::{
 use ferrodock_core::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 
+use super::helper::is_helper;
 use super::{
     COMPOSE_PROJECT_LABEL, CONTROL_PLANE_PROJECT, DockerEngine, MANAGED_LABEL, docker_error,
     is_not_modified, validate_reference,
@@ -35,6 +38,11 @@ pub struct ContainerInfo {
     pub compose_project: Option<String>,
 }
 
+pub(super) fn is_protected(labels: &HashMap<String, String>) -> bool {
+    let project = labels.get(COMPOSE_PROJECT_LABEL);
+    project.is_some_and(|project| project == CONTROL_PLANE_PROJECT) || is_helper(labels)
+}
+
 impl From<ContainerSummary> for ContainerInfo {
     fn from(summary: ContainerSummary) -> Self {
         let id = summary.id.unwrap_or_default();
@@ -58,9 +66,7 @@ impl From<ContainerSummary> for ContainerInfo {
             managed: labels
                 .get(MANAGED_LABEL)
                 .is_some_and(|value| value == "true"),
-            protected: labels
-                .get(COMPOSE_PROJECT_LABEL)
-                .is_some_and(|p| p == CONTROL_PLANE_PROJECT),
+            protected: is_protected(&labels),
             compose_project: labels.get(COMPOSE_PROJECT_LABEL).cloned(),
         }
     }
@@ -115,13 +121,25 @@ impl DockerEngine {
             .inspect_container(reference, None)
             .await
             .map_err(docker_error)?;
-        let project = details
-            .config
-            .and_then(|config| config.labels)
-            .and_then(|labels| labels.get(COMPOSE_PROJECT_LABEL).cloned());
-        if project.as_deref() == Some(CONTROL_PLANE_PROJECT) {
+        let labels = details.config.and_then(|config| config.labels);
+        if labels.is_some_and(|labels| is_protected(&labels)) {
             return Err(AppError::forbidden().with_param("reason", "CONTAINER_PROTECTED"));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::docker::helper::helper_labels;
+
+    #[test]
+    fn the_panel_and_its_helpers_are_out_of_reach() {
+        let project =
+            |name: &str| HashMap::from([(COMPOSE_PROJECT_LABEL.to_owned(), name.to_owned())]);
+        assert!(is_protected(&project(CONTROL_PLANE_PROJECT)));
+        assert!(is_protected(&helper_labels()));
+        assert!(!is_protected(&project("fd-shop")));
     }
 }

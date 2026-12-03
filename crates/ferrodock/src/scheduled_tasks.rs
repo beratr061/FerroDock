@@ -5,6 +5,7 @@ use ferrodock_core::config::AppConfig;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::audit::AuditLog;
 use ferrodock_domain::scheduled_tasks::{ScheduledTaskParts, ScheduledTaskService};
+use ferrodock_domain::servers::Fleet;
 use ferrodock_engine::deploy::DeployContext;
 use ferrodock_engine::scheduled_tasks::TaskContext;
 use ferrodock_infra::deploy_log::DeployLogs;
@@ -17,12 +18,18 @@ pub fn logs(config: &AppConfig) -> DeployLogs {
     DeployLogs::new(config.data_dir.join("task-logs"))
 }
 
-pub fn service(config: &AppConfig, store: &PgStore, audit: AuditLog) -> ScheduledTaskService {
+pub fn service(
+    config: &AppConfig,
+    store: &PgStore,
+    fleet: Fleet,
+    audit: AuditLog,
+) -> ScheduledTaskService {
     let shared = Arc::new(store.clone());
     ScheduledTaskService::new(ScheduledTaskParts {
         tasks: shared.clone(),
         runs: shared.clone(),
         applications: shared.clone(),
+        fleet,
         jobs: shared,
         logs: logs(config),
         audit,
@@ -32,7 +39,7 @@ pub fn service(config: &AppConfig, store: &PgStore, audit: AuditLog) -> Schedule
 pub fn context(config: &AppConfig, store: &PgStore, deploy: &DeployContext) -> TaskContext {
     let shared = Arc::new(store.clone());
     TaskContext {
-        docker: deploy.docker.clone(),
+        fleet: deploy.fleet.clone(),
         tasks: shared.clone(),
         runs: shared.clone(),
         applications: shared,

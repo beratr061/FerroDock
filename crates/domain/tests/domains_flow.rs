@@ -15,6 +15,7 @@ use ferrodock_domain::domains::{
     BasicAuthInput, DomainOptionsInput, DomainService, DomainSettings, NewDomainInput,
 };
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
+use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::docker::{DockerEngine, application_key};
 use ferrodock_infra::proxy::ProxyRoutes;
 use sqlx::PgPool;
@@ -60,8 +61,7 @@ async fn two_applications(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<(
         .create(actor, project_input)
         .await?;
     let runtime = Runtime::new(
-        DockerEngine::connect_local()?,
-        ProxyRoutes::new(None),
+        Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
         std::env::temp_dir(),
     );
     let service = ApplicationService::new(
@@ -77,6 +77,7 @@ async fn two_applications(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<(
             description: None,
             source: SourceInput::Image("nginx".to_owned()),
             strategy: None,
+            server_id: None,
         };
         ids.push(
             service
@@ -123,7 +124,10 @@ async fn domains_publish_routes_and_stay_unique(pool: PgPool) -> AppResult<()> {
     );
     let domains = DomainService::new(
         repos,
-        ProxyRoutes::new(Some(dir.clone())),
+        Fleet::local(
+            DockerEngine::connect_local()?,
+            ProxyRoutes::new(Some(dir.clone())),
+        ),
         settings,
         AuditLog::new(store.clone()),
     );

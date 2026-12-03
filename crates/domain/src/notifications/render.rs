@@ -21,6 +21,7 @@ fn heading(kind: NoticeKind, language: Language) -> &'static str {
         ),
         NoticeKind::DiskHigh => ("Disk is filling up", "Disk doluyor"),
         NoticeKind::CleanupFinished => ("Docker cleanup finished", "Docker temizliği bitti"),
+        NoticeKind::ServerUnreachable => ("Server unreachable", "Sunucuya ulaşılamıyor"),
         NoticeKind::UpdateAvailable => ("Panel update available", "Panel güncellemesi var"),
     };
     pick(language, en, tr)

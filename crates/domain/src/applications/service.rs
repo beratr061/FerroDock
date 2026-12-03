@@ -85,8 +85,13 @@ impl ApplicationService {
             strategy: input.strategy.unwrap_or_default().as_str().to_owned(),
             name,
         };
+        self.runtime
+            .fleet
+            .require_ready(actor.principal.organization_id, input.server_id)
+            .await?;
         let application = NewApplication {
             id: Id::new(),
+            server_id: input.server_id,
             environment_id,
             slug,
             fields,

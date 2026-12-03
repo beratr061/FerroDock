@@ -1,4 +1,4 @@
-use ferrodock_core::{AppResult, Id};
+use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::deployments::DeploymentKind;
 use serde_json::{Value, json};
 
@@ -41,10 +41,17 @@ impl DeploymentService {
         {
             return Ok(PushResult::AlreadyActive);
         }
+        let application = self
+            .repos
+            .applications
+            .find(push.organization_id, push.application_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("APPLICATION_NOT_FOUND"))?;
         let trigger = Trigger {
             organization_id: push.organization_id,
             created_by: None,
             application_id: push.application_id,
+            server_id: application.server_id,
             commit,
             rebuild: false,
         };

@@ -7,9 +7,9 @@ use ferrodock_infra::deploy_log::LogChunk;
 use serde_json::json;
 use time::OffsetDateTime;
 
-use super::service::ScheduledTaskService;
+use super::service::{ScheduledTaskService, describe};
 use crate::audit::Actor;
-use crate::auth::{Principal, Role};
+use crate::auth::Principal;
 use crate::schedule;
 
 const KEPT_RUNS: i64 = 50;
@@ -43,32 +43,30 @@ impl ScheduledTaskService {
         run_id: Id,
         offset: u64,
     ) -> AppResult<(TaskRunRecord, LogChunk)> {
-        principal.require(Role::Developer)?;
         let run = self.run(principal, run_id).await?;
+        self.managed_task(principal, run.task_id).await?;
         let chunk = self.parts.logs.read(run.id, offset).await?;
         Ok((run, chunk))
     }
 
     pub async fn run_now(&self, actor: Actor<'_>, task_id: Id) -> AppResult<TaskRunRecord> {
-        actor.principal.require(Role::Developer)?;
-        let task = self.task(actor.principal, task_id).await?;
+        let task = self.managed_task(actor.principal, task_id).await?;
         if self.is_active(task_id).await? {
             return Err(AppError::conflict("TASK_STILL_RUNNING"));
         }
         let run = new_run(actor.principal.organization_id, &task, true);
         let run_id = run.id;
         self.record(run).await?;
-        let metadata = json!({ "application_id": task.application_id, "name": task.name });
         self.parts
             .audit
-            .change(actor, "scheduled_task.started", task_id, metadata)
+            .change(actor, "scheduled_task.started", task_id, describe(&task))
             .await;
         self.run(actor.principal, run_id).await
     }
 
     pub async fn cancel(&self, actor: Actor<'_>, run_id: Id) -> AppResult<TaskRunRecord> {
-        actor.principal.require(Role::Developer)?;
         let run = self.run(actor.principal, run_id).await?;
+        self.managed_task(actor.principal, run.task_id).await?;
         if self.parts.jobs.request_cancel(run.job_id).await? == CancelResult::NotCancellable {
             return Err(AppError::conflict("TASK_NOT_RUNNING"));
         }

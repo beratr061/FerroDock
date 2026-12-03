@@ -28,6 +28,7 @@ struct DatabaseRow {
     external_port: Option<i32>,
     memory_limit_mb: Option<i32>,
     cpu_limit_millis: Option<i32>,
+    server_id: Option<Uuid>,
     status: String,
     error_code: Option<String>,
     created_at: OffsetDateTime,
@@ -59,6 +60,7 @@ impl TryFrom<DatabaseRow> for DatabaseRecord {
                 memory_mb: positive(row.memory_limit_mb)?,
                 cpu_millis: positive(row.cpu_limit_millis)?,
             },
+            server_id: row.server_id.map(Id::from),
             status: row.status,
             error_code: row.error_code,
             created_at: row.created_at,
@@ -72,8 +74,8 @@ impl DatabaseRepo for PgStore {
     async fn create(&self, database: NewDatabase) -> AppResult<Option<DatabaseRecord>> {
         let inserted = sqlx::query!(
             "INSERT INTO databases (id, environment_id, name, slug, engine, version, database_name,
-             username, password_enc, root_password_enc)
-             SELECT $1, e.id, $3, $4, $5, $6, $7, $8, $9, $10
+             username, password_enc, root_password_enc, server_id)
+             SELECT $1, e.id, $3, $4, $5, $6, $7, $8, $9, $10, $12
              FROM environments e JOIN projects p ON p.id = e.project_id
              WHERE e.id = $2 AND p.organization_id = $11",
             database.id.as_uuid(),
@@ -86,7 +88,8 @@ impl DatabaseRepo for PgStore {
             database.username,
             database.password_enc,
             database.root_password_enc,
-            database.organization_id.as_uuid()
+            database.organization_id.as_uuid(),
+            database.server_id.map(|id| id.as_uuid())
         )
         .execute(&self.pool)
         .await
@@ -106,7 +109,7 @@ impl DatabaseRepo for PgStore {
             DatabaseRow,
             "SELECT d.id, d.environment_id, e.project_id, d.name, d.slug, d.engine, d.version,
              d.database_name, d.username, d.password_enc, d.root_password_enc, d.external_port,
-             d.memory_limit_mb, d.cpu_limit_millis, d.status, d.error_code, d.created_at, d.updated_at
+             d.memory_limit_mb, d.cpu_limit_millis, d.server_id, d.status, d.error_code, d.created_at, d.updated_at
              FROM databases d
              JOIN environments e ON e.id = d.environment_id
              JOIN projects p ON p.id = e.project_id
@@ -126,7 +129,7 @@ impl DatabaseRepo for PgStore {
             DatabaseRow,
             "SELECT d.id, d.environment_id, e.project_id, d.name, d.slug, d.engine, d.version,
              d.database_name, d.username, d.password_enc, d.root_password_enc, d.external_port,
-             d.memory_limit_mb, d.cpu_limit_millis, d.status, d.error_code, d.created_at, d.updated_at
+             d.memory_limit_mb, d.cpu_limit_millis, d.server_id, d.status, d.error_code, d.created_at, d.updated_at
              FROM databases d
              JOIN environments e ON e.id = d.environment_id
              JOIN projects p ON p.id = e.project_id
@@ -144,8 +147,9 @@ impl DatabaseRepo for PgStore {
         let updated = sqlx::query!(
             "UPDATE databases SET external_port = $2, updated_at = now()
              WHERE id = $1 AND ($2::integer IS NULL OR NOT EXISTS (
-                 SELECT 1 FROM application_ports
-                 WHERE published_port = $2 AND protocol = 'tcp'))",
+                 SELECT 1 FROM application_ports p
+                 WHERE p.published_port = $2 AND p.protocol = 'tcp'
+                   AND p.server_id IS NOT DISTINCT FROM databases.server_id))",
             id.as_uuid(),
             port.map(i32::from)
         )

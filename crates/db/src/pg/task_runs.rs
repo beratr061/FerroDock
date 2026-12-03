@@ -6,7 +6,7 @@ use uuid::Uuid;
 use super::jobs::insert_job;
 use super::{PgStore, db_error};
 use crate::jobs::JobStatus;
-use crate::scheduled_tasks::{NewTaskRun, TaskRunRecord, TaskRunRepo};
+use crate::scheduled_tasks::{NewTaskRun, TaskRunRecord, TaskRunRepo, TaskTarget};
 
 const HISTORY_LIMIT: i64 = 50;
 
@@ -85,7 +85,8 @@ impl TaskRunRepo for PgStore {
         .map_err(db_error)
     }
 
-    async fn latest_runs(&self, application_id: Id) -> AppResult<Vec<TaskRunRecord>> {
+    async fn latest_runs(&self, target: TaskTarget) -> AppResult<Vec<TaskRunRecord>> {
+        let target = target.columns();
         sqlx::query_as!(
             RunRow,
             "SELECT DISTINCT ON (r.task_id) r.id, r.task_id, r.job_id, r.trigger, r.exit_code,
@@ -93,8 +94,13 @@ impl TaskRunRepo for PgStore {
              FROM scheduled_task_runs r
              JOIN jobs j ON j.id = r.job_id
              JOIN scheduled_tasks t ON t.id = r.task_id
-             WHERE t.application_id = $1 ORDER BY r.task_id, r.created_at DESC",
-            application_id.as_uuid()
+             WHERE t.application_id IS NOT DISTINCT FROM $1
+               AND t.organization_id IS NOT DISTINCT FROM $2
+               AND t.server_id IS NOT DISTINCT FROM $3
+             ORDER BY r.task_id, r.created_at DESC",
+            target.application,
+            target.organization,
+            target.server
         )
         .fetch_all(&self.pool)
         .await
@@ -110,10 +116,10 @@ impl TaskRunRepo for PgStore {
              FROM scheduled_task_runs r
              JOIN jobs j ON j.id = r.job_id
              JOIN scheduled_tasks t ON t.id = r.task_id
-             JOIN applications a ON a.id = t.application_id
-             JOIN environments e ON e.id = a.environment_id
-             JOIN projects p ON p.id = e.project_id
-             WHERE r.id = $1 AND p.organization_id = $2",
+             LEFT JOIN applications a ON a.id = t.application_id
+             LEFT JOIN environments e ON e.id = a.environment_id
+             LEFT JOIN projects p ON p.id = e.project_id
+             WHERE r.id = $1 AND COALESCE(t.organization_id, p.organization_id) = $2",
             id.as_uuid(),
             organization_id.as_uuid()
         )

@@ -17,7 +17,7 @@ use ferrodock_db::jobs::JobRecord;
 use ferrodock_db::{
     ApplicationRepo, BackupDestinationRepo, BackupPolicyRepo, BackupRunRepo, DatabaseRepo,
 };
-use ferrodock_infra::docker::DockerEngine;
+use ferrodock_domain::servers::Fleet;
 use tokio_util::sync::CancellationToken;
 
 use self::work::Work;
@@ -25,7 +25,7 @@ use crate::jobs::{JobHandler, payload_id};
 
 #[derive(Clone)]
 pub struct BackupJobContext {
-    pub docker: DockerEngine,
+    pub fleet: Fleet,
     pub databases: Arc<dyn DatabaseRepo>,
     pub applications: Arc<dyn ApplicationRepo>,
     pub destinations: Arc<dyn BackupDestinationRepo>,

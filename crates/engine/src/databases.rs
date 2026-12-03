@@ -8,6 +8,7 @@ use ferrodock_db::DatabaseRepo;
 use ferrodock_db::databases::{DATABASE_DEPLOY_JOB, DatabaseRecord};
 use ferrodock_db::jobs::JobRecord;
 use ferrodock_domain::databases::{DatabaseStatus, container_spec};
+use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::deploy_log::{DeployLog, DeployLogs};
 use ferrodock_infra::docker::{DATABASE_LABEL, DatabaseSpec, DockerEngine};
 use tokio_util::sync::CancellationToken;
@@ -18,7 +19,7 @@ const READINESS_TIMEOUT: Duration = Duration::from_secs(300);
 
 #[derive(Clone)]
 pub struct DatabaseContext {
-    pub docker: DockerEngine,
+    pub fleet: Fleet,
     pub repo: Arc<dyn DatabaseRepo>,
     pub secrets: SecretBox,
     pub logs: DeployLogs,
@@ -56,7 +57,8 @@ impl DatabaseHandler {
         log: &DeployLog,
         cancel: &CancellationToken,
     ) -> AppResult<()> {
-        let docker = &self.ctx.docker;
+        let host = self.ctx.fleet.host(record.server_id).await?;
+        let docker = &host.docker;
         let spec = container_spec(record, &self.ctx.secrets)?;
         docker.ensure_network().await?;
         docker.pull_image(&spec.image, log, cancel).await?;
@@ -64,13 +66,12 @@ impl DatabaseHandler {
         docker
             .ensure_volume(&spec.volume, (DATABASE_LABEL, &owner))
             .await?;
-        self.replace_containers(record.id, log).await?;
+        Self::replace_containers(docker, record.id, log).await?;
         log.step(&format!("Starting container {}", spec.name)).await;
-        self.start_and_verify(&spec, log, cancel).await
+        Self::start_and_verify(docker, &spec, log, cancel).await
     }
 
-    async fn replace_containers(&self, id: Id, log: &DeployLog) -> AppResult<()> {
-        let docker = &self.ctx.docker;
+    async fn replace_containers(docker: &DockerEngine, id: Id, log: &DeployLog) -> AppResult<()> {
         for container in docker.database_containers(Some(&id.to_string())).await? {
             log.step("Removing previous container").await;
             if container.running {
@@ -82,12 +83,11 @@ impl DatabaseHandler {
     }
 
     async fn start_and_verify(
-        &self,
+        docker: &DockerEngine,
         spec: &DatabaseSpec,
         log: &DeployLog,
         cancel: &CancellationToken,
     ) -> AppResult<()> {
-        let docker = &self.ctx.docker;
         let id = docker.run_database(spec).await?;
         log.step("Waiting for the database to accept connections")
             .await;

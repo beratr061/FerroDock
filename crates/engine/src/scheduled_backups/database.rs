@@ -13,8 +13,7 @@ const READY_TIMEOUT: Duration = Duration::from_secs(300);
 
 impl Work<'_> {
     async fn database_container(&self, database: &DatabaseRecord) -> AppResult<String> {
-        self.ctx
-            .docker
+        self.docker
             .database_containers(Some(&database.id.to_string()))
             .await?
             .into_iter()
@@ -31,7 +30,6 @@ impl Work<'_> {
         let engine = driver(&database.engine)?;
         let container = self.database_container(database).await?;
         let pipe = self
-            .ctx
             .docker
             .open_pipe(&container, &engine.dump_script(), false)
             .await?;
@@ -51,7 +49,7 @@ impl Work<'_> {
                 } else {
                     script
                 };
-                let pipe = self.ctx.docker.open_pipe(&container, &script, true).await?;
+                let pipe = self.docker.open_pipe(&container, &script, true).await?;
                 self.download_into(key, pipe).await
             }
             RestoreMethod::ReplaceDataFile { staging, prepare } => {
@@ -68,7 +66,7 @@ impl Work<'_> {
         (staging, prepare): (&str, &str),
         key: &str,
     ) -> AppResult<()> {
-        let docker = &self.ctx.docker;
+        let docker = &self.docker;
         let engine = driver(&database.engine)?;
         let upload = format!("cat > {staging}");
         let pipe = docker.open_pipe(container, &upload, true).await?;

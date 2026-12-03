@@ -9,6 +9,8 @@ use ferrodock_core::crypto::hex;
 use ferrodock_core::{AppError, AppResult};
 use sha2::{Digest, Sha256};
 
+use crate::docker::DockerEngine;
+
 pub use nixpacks::nixpacks;
 pub use railpack::railpack;
 pub use static_site::static_site;
@@ -17,6 +19,7 @@ pub type Pairs = Vec<(String, String)>;
 
 #[derive(Clone, Copy)]
 pub struct Workspace<'a> {
+    pub docker: &'a DockerEngine,
     pub context: &'a Path,
     pub scratch: &'a Path,
     pub cache_key: &'a str,

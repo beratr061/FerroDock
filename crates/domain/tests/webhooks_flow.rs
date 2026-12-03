@@ -16,6 +16,7 @@ use ferrodock_domain::deployments::{
     DeploySettings, DeploymentRepos, DeploymentService, DeploymentStatus,
 };
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
+use ferrodock_domain::servers::Fleet;
 use ferrodock_domain::webhooks::{Delivery, Outcome, WebhookService};
 use ferrodock_infra::deploy_log::DeployLogs;
 use ferrodock_infra::docker::DockerEngine;
@@ -60,8 +61,7 @@ async fn git_application(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<Id
         )
         .await?;
     let runtime = Runtime::new(
-        DockerEngine::connect_local()?,
-        ProxyRoutes::new(None),
+        Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
         std::env::temp_dir(),
     );
     let source = SourceInput::Git(GitSourceInput {
@@ -77,6 +77,7 @@ async fn git_application(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<Id
         description: None,
         source,
         strategy: None,
+        server_id: None,
     };
     let application = ApplicationService::new(store.clone(), common::secrets()?, audit, runtime)
         .create(actor, project.environments[0].id, input)

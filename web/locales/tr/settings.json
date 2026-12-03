@@ -66,7 +66,12 @@
       "backup_destination": "Yedek depolama",
       "api_key": "API anahtarları",
       "terminal": "Terminal",
-      "panel": "Panel"
+      "panel": "Panel",
+      "server": "Sunucular",
+      "ssh_key": "SSH anahtarları",
+      "scheduled_task": "Zamanlanmış görevler",
+      "notification_channel": "Bildirimler",
+      "cleanup": "Temizlik"
     }
   },
   "backups": {
@@ -244,7 +249,8 @@
       "container_crash_loop": "Konteyner sürekli çöküyor",
       "disk_high": "Disk doluyor",
       "cleanup_finished": "Temizlik bitti",
-      "update_available": "Panel güncellemesi var"
+      "update_available": "Panel güncellemesi var",
+      "server_unreachable": "Sunucuya ulaşılamıyor"
     }
   },
   "cleanup": {

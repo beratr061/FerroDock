@@ -4,7 +4,7 @@ import { CheckIcon, CopyIcon } from "../icons";
 import { useTranslation } from "../i18n";
 import { Button } from "./Button";
 
-export function CopyButton({ value }: { value: string }) {
+export function CopyButton({ value, label }: { value: string; label?: string }) {
   const { t } = useTranslation("common");
   const [copied, setCopied] = useState(false);
 
@@ -19,7 +19,7 @@ export function CopyButton({ value }: { value: string }) {
       onClick={() => void copy()}
       icon={copied ? <CheckIcon size={16} weight="bold" aria-hidden /> : <CopyIcon size={16} aria-hidden />}
     >
-      {copied ? t("actions.copied") : t("actions.copy")}
+      {copied ? t("actions.copied") : (label ?? t("actions.copy"))}
     </Button>
   );
 }

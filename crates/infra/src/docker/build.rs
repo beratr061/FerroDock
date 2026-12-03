@@ -4,8 +4,9 @@ use ferrodock_core::{AppError, AppResult};
 use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
+use super::DockerEngine;
 use crate::deploy_log::DeployLog;
-use crate::process::{capture, isolated, run_logged};
+use crate::process::{capture, run_logged};
 
 #[derive(Debug)]
 pub enum BuildOutput<'a> {
@@ -44,14 +45,6 @@ fn with_build_values(command: &mut Command, build: &ImageBuild<'_>) {
     }
 }
 
-pub(super) fn docker() -> Command {
-    let mut command = isolated("docker");
-    command
-        .env("DOCKER_BUILDKIT", "1")
-        .env("BUILDKIT_PROGRESS", "plain");
-    command
-}
-
 fn with_labels(command: &mut Command, labels: &[(&str, &str)]) {
     for (key, value) in labels {
         command.arg("--label").arg(format!("{key}={value}"));
@@ -73,11 +66,12 @@ fn with_output(command: &mut Command, output: &BuildOutput<'_>) {
 }
 
 pub async fn build_image(
+    docker: &DockerEngine,
     build: ImageBuild<'_>,
     log: &DeployLog,
     cancel: &CancellationToken,
 ) -> AppResult<()> {
-    let mut command = docker();
+    let mut command = docker.cli();
     command
         .args(["build", "--progress=plain", "--pull", "-f"])
         .arg(build.dockerfile);
@@ -96,7 +90,12 @@ pub async fn build_image(
     run_logged(command, log, cancel, "IMAGE_BUILD_FAILED").await
 }
 
-pub async fn label_image(tag: &str, labels: &[(&str, &str)], scratch: &Path) -> AppResult<()> {
+pub async fn label_image(
+    docker: &DockerEngine,
+    tag: &str,
+    labels: &[(&str, &str)],
+    scratch: &Path,
+) -> AppResult<()> {
     let dockerfile = scratch.join("labels.Dockerfile");
     tokio::fs::write(
         &dockerfile,
@@ -107,7 +106,7 @@ pub async fn label_image(tag: &str, labels: &[(&str, &str)], scratch: &Path) -> 
     )
     .await
     .map_err(AppError::internal)?;
-    let mut command = docker();
+    let mut command = docker.cli();
     command
         .args(["build", "-q", "-t", tag, "-f"])
         .arg(dockerfile);

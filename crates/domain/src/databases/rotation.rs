@@ -15,16 +15,12 @@ impl DatabaseService {
         let engine = driver(&record.engine)?;
         let password = Zeroizing::new(random_password());
         if let Some(script) = engine.password_change_script() {
-            let container = self
-                .parts
-                .docker
-                .database_containers(Some(&id.to_string()))
-                .await?
+            let (host, containers) = self.containers(&record).await?;
+            let container = containers
                 .into_iter()
                 .find(|container| container.running)
                 .ok_or_else(|| AppError::conflict("DATABASE_NOT_RUNNING"))?;
-            self.parts
-                .docker
+            host.docker
                 .run_with_secret(
                     &container.id,
                     &script,
@@ -37,7 +33,7 @@ impl DatabaseService {
         self.parts.repo.set_password(id, &sealed).await?;
         self.changed(actor, "database.password_rotated", &record)
             .await;
-        self.enqueue_deploy(actor.principal, id).await?;
+        self.enqueue_deploy(actor.principal, &record).await?;
         self.get(actor.principal, id).await
     }
 }

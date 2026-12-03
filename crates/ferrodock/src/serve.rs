@@ -14,7 +14,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::{
     backups, cleanup, container_events, databases, jobs, log_sweep, monitors, scheduled_tasks,
-    wiring,
+    servers, wiring,
 };
 
 const SESSION_PURGE_INTERVAL: Duration = Duration::from_secs(3600);
@@ -92,12 +92,21 @@ fn schedule_upkeep(
         events.clone(),
         background.clone(),
     );
-    let monitor = monitors::CrashMonitor {
-        docker: state.docker.clone(),
-        owners: Arc::new(store.clone()),
-        events,
+    let relay = container_events::Relay {
+        monitor: monitors::CrashMonitor {
+            owners: Arc::new(store.clone()),
+            events,
+        },
+        hub: state.hub.clone(),
     };
-    container_events::forward(monitor, state.hub.clone(), background.clone());
+    let docker = state.fleet.panel().docker.clone();
+    relay.clone().follow_panel(docker, background.clone());
+    let watch = servers::ServerWatch {
+        service: state.servers.clone(),
+        fleet: state.fleet.clone(),
+        relay,
+    };
+    watch.start(background.clone());
 }
 
 async fn serve_http(listener: TcpListener, state: AppState) -> AppResult<()> {

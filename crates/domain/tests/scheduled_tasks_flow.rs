@@ -11,20 +11,26 @@ use ferrodock_db::pg::PgStore;
 use ferrodock_db::{JobQueue, ScheduledTaskRepo};
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{Principal, Role};
-use ferrodock_domain::scheduled_tasks::{ScheduledTaskParts, ScheduledTaskService, TaskInput};
+use ferrodock_domain::scheduled_tasks::{
+    ScheduledTaskParts, ScheduledTaskService, TaskInput, TaskTarget,
+};
+use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::deploy_log::DeployLogs;
+use ferrodock_infra::docker::DockerEngine;
+use ferrodock_infra::proxy::ProxyRoutes;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 
-fn service(store: &Arc<PgStore>) -> ScheduledTaskService {
-    ScheduledTaskService::new(ScheduledTaskParts {
+fn service(store: &Arc<PgStore>) -> AppResult<ScheduledTaskService> {
+    Ok(ScheduledTaskService::new(ScheduledTaskParts {
         tasks: store.clone(),
         runs: store.clone(),
         applications: store.clone(),
         jobs: store.clone(),
         logs: DeployLogs::new(std::env::temp_dir().join(format!("fd-tasks-{}", Id::new()))),
         audit: AuditLog::new(store.clone()),
-    })
+        fleet: Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
+    }))
 }
 
 fn input() -> TaskInput {
@@ -51,8 +57,9 @@ async fn tasks_are_validated_and_stay_in_their_organization(pool: PgPool) -> App
         principal: &owner,
         ip_address: None,
     };
-    let application = applications::application_in(&store, actor, "Shop").await?;
-    let tasks = service(&store);
+    let application =
+        TaskTarget::Application(applications::application_in(&store, actor, "Shop").await?);
+    let tasks = service(&store)?;
     let task = tasks.create(actor, application, input()).await?;
     assert_eq!(task.command, "php artisan cache:clear");
     assert_eq!(task.timezone, "Europe/Istanbul");
@@ -101,8 +108,9 @@ async fn a_due_task_is_skipped_while_the_previous_run_is_active(pool: PgPool) ->
         principal: &owner,
         ip_address: None,
     };
-    let application = applications::application_in(&store, actor, "Shop").await?;
-    let tasks = service(&store);
+    let application =
+        TaskTarget::Application(applications::application_in(&store, actor, "Shop").await?);
+    let tasks = service(&store)?;
     let task = tasks.create(actor, application, input()).await?;
     let manual = tasks.run_now(actor, task.id).await?;
     assert_eq!(

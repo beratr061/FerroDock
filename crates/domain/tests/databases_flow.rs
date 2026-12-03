@@ -15,15 +15,17 @@ use ferrodock_domain::projects::{NewProjectInput, ProjectService};
 use ferrodock_domain::runtime_config::{
     PortInput, Protocol, RuntimeConfigInput, RuntimeConfigService,
 };
+use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::deploy_log::DeployLogs;
 use ferrodock_infra::docker::DockerEngine;
+use ferrodock_infra::proxy::ProxyRoutes;
 use sqlx::PgPool;
 
 fn service(store: &Arc<PgStore>) -> AppResult<DatabaseService> {
     Ok(DatabaseService::new(DatabaseServiceParts {
         repo: store.clone(),
         jobs: store.clone(),
-        docker: DockerEngine::connect_local()?,
+        fleet: Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
         secrets: common::secrets()?,
         logs: DeployLogs::new(std::env::temp_dir().join("ferrodock-database-logs")),
         audit: AuditLog::new(store.clone()),

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO panel_host (terminal_enabled) VALUES ($1)\n             ON CONFLICT (singleton) DO UPDATE SET terminal_enabled = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "40d4b2ce1fdc9dc1a82301cf68143efde236c3a11e0608df873a48c7c14f43b4"
+}

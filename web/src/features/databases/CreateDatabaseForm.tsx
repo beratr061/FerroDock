@@ -4,6 +4,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
+import { ServerSelect } from "@/shared/servers";
 import { Button, InlineAlert, SelectField, TextField } from "@/shared/ui";
 
 import { enginesQuery, useCreateDatabase } from "./api";
@@ -15,6 +16,7 @@ interface FormValues {
   version: string;
   databaseName: string;
   username: string;
+  serverId: string;
 }
 
 const IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/;
@@ -34,7 +36,7 @@ export function CreateDatabaseForm({ environmentId, onCancel }: CreateDatabaseFo
   const engines = useQuery(enginesQuery);
   const create = useCreateDatabase(environmentId);
   const form = useForm<FormValues>({
-    defaultValues: { name: "", engine: "postgres", version: "", databaseName: "", username: "" },
+    defaultValues: { name: "", engine: "postgres", version: "", databaseName: "", username: "", serverId: "" },
   });
   const engineName = useWatch({ control: form.control, name: "engine" });
   const engine = engines.data?.find((candidate) => candidate.engine === engineName);
@@ -47,6 +49,7 @@ export function CreateDatabaseForm({ environmentId, onCancel }: CreateDatabaseFo
       version: optional(values.version),
       database_name: optional(values.databaseName),
       username: engine?.has_username ? optional(values.username) : null,
+      server_id: values.serverId || null,
     };
     create.mutate(body, {
       onSuccess: (database) =>
@@ -96,6 +99,7 @@ export function CreateDatabaseForm({ environmentId, onCancel }: CreateDatabaseFo
             {...form.register("username", { validate: (value) => value === "" || IDENTIFIER.test(value) })}
           />
         )}
+        <ServerSelect {...form.register("serverId")} />
       </div>
       <p className="text-muted">{t("passwordNote")}</p>
       <div className="flex justify-end gap-2">

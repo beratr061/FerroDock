@@ -1,76 +1,82 @@
 import { useState } from "react";
-import { HardDrivesIcon } from "@phosphor-icons/react";
+import { HardDrivesIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 
 import { useTranslation } from "@/shared/i18n";
-import { ApiError } from "@/shared/api/client";
 import { errorMessage } from "@/shared/lib/errors";
-import { openTerminal } from "@/shared/terminal";
-import { Checkbox, EmptyState, InlineAlert } from "@/shared/ui";
+import { PANEL, serversQuery } from "@/shared/servers";
+import { Button, InlineAlert, StatusBadge, type StatusTone } from "@/shared/ui";
 
-import { containersQuery, engineInfoQuery } from "./api";
-import { ContainerRow } from "./ContainerRow";
+import { AddServer } from "./AddServer";
+import { sshKeysQuery } from "./keys/api";
+import { SshKeysPanel } from "./keys/SshKeysPanel";
+import { serverAddress, STATUS_TONES } from "./presentation";
 
-function ListSkeleton() {
+interface ServerLinkProps {
+  id: string;
+  name: string;
+  detail: string;
+  tone: StatusTone;
+  status: string;
+}
+
+function ServerLink({ id, name, detail, tone, status }: ServerLinkProps) {
   return (
-    <div aria-hidden className="flex flex-col gap-2">
-      <div className="skeleton h-16" />
-      <div className="skeleton h-16" />
-      <div className="skeleton h-16" />
-    </div>
+    <li className="border-b border-border last:border-b-0">
+      <Link
+        to="/servers/$serverId"
+        params={{ serverId: id }}
+        className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-surface-hover"
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <HardDrivesIcon size={18} aria-hidden className="shrink-0 text-muted" />
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-text">{name}</span>
+            <span className="block truncate font-mono text-[12px] text-subtle">{detail}</span>
+          </span>
+        </span>
+        <StatusBadge tone={tone} label={status} />
+      </Link>
+    </li>
   );
 }
 
 export function ServersPage() {
   const { t } = useTranslation("servers");
-  const [includeStopped, setIncludeStopped] = useState(false);
-  const engine = useQuery(engineInfoQuery);
-  const containers = useQuery(containersQuery(includeStopped));
-  const forbidden = containers.error instanceof ApiError && containers.error.status === 403;
+  const servers = useQuery(serversQuery);
+  const keys = useQuery(sshKeysQuery);
+  const [adding, setAdding] = useState(false);
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl text-text">{t("title")}</h1>
-        <p className="text-muted">{t("subtitle")}</p>
-      </header>
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="text-lg text-text">{t("local.title")}</h2>
-            <p className="font-mono text-[12px] text-subtle">
-              {engine.data
-                ? t("local.engine", { version: engine.data.version, os: engine.data.os, arch: engine.data.arch })
-                : " "}
-            </p>
-          </div>
-          <Checkbox
-            label={t("showStopped")}
-            className="text-muted"
-            checked={includeStopped}
-            onChange={(event) => setIncludeStopped(event.target.checked)}
-          />
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl text-text">{t("title")}</h1>
+          <p className="text-muted">{t("subtitle")}</p>
         </div>
-        {containers.isPending ? <ListSkeleton /> : null}
-        {forbidden ? <InlineAlert tone="info">{t("adminOnly")}</InlineAlert> : null}
-        {containers.isError && !forbidden ? (
-          <InlineAlert tone="danger">{errorMessage(containers.error, t)}</InlineAlert>
+        {keys.data && !adding ? (
+          <Button icon={<PlusIcon size={16} weight="bold" aria-hidden />} onClick={() => setAdding(true)}>
+            {t("add")}
+          </Button>
         ) : null}
-        {containers.data?.length === 0 ? (
-          <EmptyState
-            icon={<HardDrivesIcon size={22} aria-hidden />}
-            title={t("empty.title")}
-            description={t("empty.description")}
+      </header>
+      {keys.data && adding ? <AddServer keys={keys.data} onCancel={() => setAdding(false)} /> : null}
+      {servers.isError ? <InlineAlert tone="danger">{errorMessage(servers.error, t)}</InlineAlert> : null}
+      <ul className="overflow-hidden rounded-panel border border-border bg-surface">
+        <ServerLink id={PANEL} name={t("panel.name")} detail={t("panel.detail")} tone="success" status={t("status.ready")} />
+        {servers.data?.map((server) => (
+          <ServerLink
+            key={server.id}
+            id={server.id}
+            name={server.name}
+            detail={serverAddress(server)}
+            tone={STATUS_TONES[server.status]}
+            status={t(`status.${server.status}`)}
           />
-        ) : null}
-        {containers.data && containers.data.length > 0 ? (
-          <ul className="rounded-panel border border-border bg-surface">
-            {containers.data.map((container) => (
-              <ContainerRow key={container.id} container={container} onTerminal={() => openTerminal(container.id, container.name)} />
-            ))}
-          </ul>
-        ) : null}
-      </section>
+        ))}
+      </ul>
+      {keys.data ? <SshKeysPanel keys={keys.data} /> : null}
     </div>
   );
 }

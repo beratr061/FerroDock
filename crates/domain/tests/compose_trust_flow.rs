@@ -13,6 +13,7 @@ use ferrodock_domain::applications::{
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{Principal, Role};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
+use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::docker::DockerEngine;
 use ferrodock_infra::proxy::ProxyRoutes;
 use sqlx::PgPool;
@@ -54,8 +55,7 @@ async fn only_the_owner_trusts_a_stack_and_new_sources_lose_it(pool: PgPool) -> 
         )
         .await?;
     let runtime = Runtime::new(
-        DockerEngine::connect_local()?,
-        ProxyRoutes::new(None),
+        Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
         std::env::temp_dir(),
     );
     let applications = ApplicationService::new(store.clone(), common::secrets()?, audit, runtime);
@@ -64,6 +64,7 @@ async fn only_the_owner_trusts_a_stack_and_new_sources_lose_it(pool: PgPool) -> 
         description: None,
         source: compose("main"),
         strategy: None,
+        server_id: None,
     };
     let stack = applications
         .create(actor, project.environments[0].id, input)

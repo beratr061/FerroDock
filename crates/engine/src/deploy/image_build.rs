@@ -97,9 +97,10 @@ impl Job<'_> {
             secrets: &recipe.secrets,
             fresh: self.rebuild,
         };
-        build_image(build, self.log, self.cancel).await?;
+        let docker = &self.ctx.docker;
+        build_image(docker, build, self.log, self.cancel).await?;
         if recipe.drops_labels {
-            label_image(tag, &labels, &scratch).await?;
+            label_image(docker, tag, &labels, &scratch).await?;
         }
         Ok(())
     }
@@ -124,6 +125,7 @@ impl Job<'_> {
             .await
             .map_err(AppError::internal)?;
         let workspace = Workspace {
+            docker: &self.ctx.docker,
             context,
             scratch,
             cache_key: &self.names.application_key,

@@ -12,6 +12,7 @@ pub mod records;
 pub mod repos;
 pub mod runtime_config;
 pub mod scheduled_tasks;
+pub mod servers;
 pub mod variables;
 pub mod webhooks;
 
@@ -31,5 +32,6 @@ pub use projects::ProjectRepo;
 pub use repos::{ApiKeyRepo, AuditRepo, IdentityRepo, LoginAttemptRepo, SessionRepo};
 pub use runtime_config::RuntimeConfigRepo;
 pub use scheduled_tasks::{ScheduledTaskRepo, TaskRunRepo};
+pub use servers::ServerRepo;
 pub use variables::VariableRepo;
 pub use webhooks::WebhookRepo;

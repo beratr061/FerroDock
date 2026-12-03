@@ -17,8 +17,11 @@ use ferrodock_engine::scheduled_backups::BackupJobContext;
 use ferrodock_engine::updater::UpdateLauncher;
 
 use crate::delivery::{deployment_services, domain_service, proxy_routes};
-use crate::{backups, cleanup, databases as database_wiring, notifications, scheduled_tasks};
+use crate::{
+    backups, cleanup, databases as database_wiring, notifications, scheduled_tasks, servers,
+};
 use ferrodock_domain::projects::ProjectService;
+use ferrodock_domain::servers::Fleet;
 use ferrodock_domain::terminal::TerminalService;
 use ferrodock_engine::deploy::DeployContext;
 use ferrodock_infra::deploy_log::DeployLogs;
@@ -99,14 +102,23 @@ fn deploy_context(
     secrets: SecretBox,
     events: Arc<dyn EventBus>,
 ) -> AppResult<DeployContext> {
+    let docker = DockerEngine::connect_local()?;
+    let proxy = proxy_routes(config);
+    let fleet = Fleet::local(docker.clone(), proxy.clone()).with_servers(
+        Arc::new(store.clone()),
+        secrets.clone(),
+        servers::ssh_pool(config),
+    );
     Ok(DeployContext {
-        docker: DockerEngine::connect_local()?,
+        fleet,
+        docker,
+        ssh: None,
         applications: Arc::new(store.clone()),
         deployments: Arc::new(store.clone()),
         variables: Arc::new(store.clone()),
         domains: Arc::new(store.clone()),
         runtime_configs: Arc::new(store.clone()),
-        proxy: proxy_routes(config),
+        proxy,
         secrets,
         logs: deployment_logs(config),
         data_dir: config.data_dir.clone(),
@@ -115,12 +127,15 @@ fn deploy_context(
     })
 }
 
-fn runtime(config: &AppConfig, deploy: &DeployContext) -> Runtime {
-    Runtime::new(
-        deploy.docker.clone(),
-        proxy_routes(config),
-        config.data_dir.clone(),
-    )
+fn application_service(
+    config: &AppConfig,
+    store: &PgStore,
+    deploy: &DeployContext,
+    audit: AuditLog,
+) -> ApplicationService {
+    let runtime = Runtime::new(deploy.fleet.clone(), config.data_dir.clone());
+    let secrets = deploy.secrets.clone();
+    ApplicationService::new(Arc::new(store.clone()), secrets, audit, runtime)
 }
 
 fn app_state(
@@ -133,36 +148,33 @@ fn app_state(
     let audit = AuditLog::new(Arc::new(store.clone()));
     let auth = auth_service(config, store, deploy);
     let shared = || Arc::new(store.clone());
+    let reporting = (audit.clone(), deploy.events.clone());
     let (deployments, webhooks) = deployment_services(store, deploy, audit.clone());
     Ok(AppState {
         auth: auth.clone(),
-        docker: deploy.docker.clone(),
+        fleet: deploy.fleet.clone(),
+        servers: servers::service(config, store, deploy, audit.clone()),
         hub: deploy.hub.clone(),
         audit: audit.clone(),
         projects: ProjectService::new(shared(), audit.clone()),
-        applications: ApplicationService::new(
-            shared(),
-            deploy.secrets.clone(),
-            audit.clone(),
-            runtime(config, deploy),
-        ),
-        domains: domain_service(config, store, audit.clone()),
+        applications: application_service(config, store, deploy, audit.clone()),
+        domains: domain_service(config, store, deploy.fleet.clone(), audit.clone()),
         shared_variables: crate::variables::shared(store, deploy, audit.clone()),
         variables: crate::variables::application(store, deploy, audit.clone()),
         runtime_configs: crate::variables::runtime_configs(store, deploy, audit.clone()),
         databases: database_wiring::service(config, store, databases, audit.clone()),
-        scheduled_backups: database_wiring::backup_service(
+        scheduled_backups: database_wiring::backup_service(config, store, databases, reporting),
+        scheduled_tasks: scheduled_tasks::service(
             config,
             store,
-            databases,
-            (audit.clone(), deploy.events.clone()),
+            deploy.fleet.clone(),
+            audit.clone(),
         ),
-        scheduled_tasks: scheduled_tasks::service(config, store, audit.clone()),
         cleanup: cleanup::service(config, store, deploy, audit.clone()),
         notifications: notifications::service(config, store, deploy.secrets.clone())?,
         deployments,
         webhooks,
-        terminal: TerminalService::new(deploy.docker.clone(), shared(), audit.clone()),
+        terminal: TerminalService::new(deploy.fleet.clone(), shared(), audit.clone()),
         backups: backups::service(config, store, auth, audit),
         updates,
         health: Arc::new(DatabaseProbe(store.clone())),

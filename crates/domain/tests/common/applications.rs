@@ -7,6 +7,7 @@ use ferrodock_domain::applications::{
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
+use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::docker::DockerEngine;
 use ferrodock_infra::proxy::ProxyRoutes;
 
@@ -26,8 +27,7 @@ pub async fn application_in(
         .create(actor, project_input)
         .await?;
     let runtime = Runtime::new(
-        DockerEngine::connect_local()?,
-        ProxyRoutes::new(None),
+        Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
         std::env::temp_dir(),
     );
     let service = ApplicationService::new(store.clone(), secrets()?, audit, runtime);
@@ -36,6 +36,7 @@ pub async fn application_in(
         description: None,
         source: SourceInput::Image("nginx".to_owned()),
         strategy: None,
+        server_id: None,
     };
     Ok(service
         .create(actor, project.environments[0].id, input)

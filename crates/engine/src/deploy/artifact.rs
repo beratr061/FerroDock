@@ -4,7 +4,9 @@ use ferrodock_db::deployments::{DeploymentArtifact, DeploymentKind, DeploymentRe
 use ferrodock_domain::applications::GitSecrets;
 use ferrodock_domain::variables::EffectiveVariables;
 use ferrodock_infra::deploy_log::DeployLog;
-use ferrodock_infra::docker::{ComposeUp, compose_directory, compose_up};
+use ferrodock_infra::docker::{
+    ComposeTarget, ComposeUp, compose_directory, compose_up, remove_stack_files,
+};
 use ferrodock_infra::git::{CheckoutSpec, checkout, contained_path};
 use tokio_util::sync::CancellationToken;
 
@@ -101,6 +103,8 @@ impl Job<'_> {
 
     async fn compose(&self, git: &GitSourceRecord) -> AppResult<DeploymentArtifact> {
         let directory = compose_directory(&self.ctx.data_dir, self.application.id);
+        let panel = &self.ctx.fleet.panel().docker;
+        remove_stack_files(panel, None, &directory).await?;
         let commit = self.fetch(git, &directory).await?;
         let project = self.names.compose_project();
         let compose = ComposeUp {
@@ -112,7 +116,12 @@ impl Job<'_> {
             trusted: self.application.compose_trusted,
             isolated: git.options.isolated,
         };
-        compose_up(&self.ctx.docker, compose, self.log, self.cancel).await?;
+        let target = ComposeTarget {
+            panel,
+            docker: &self.ctx.docker,
+            ssh: self.ctx.ssh.as_ref(),
+        };
+        compose_up(target, compose, self.log, self.cancel).await?;
         Ok(DeploymentArtifact {
             image_ref: format!("compose:{project}"),
             image_id: commit.clone(),

@@ -20,6 +20,8 @@ mod projects;
 mod runtime_config;
 mod scheduled_backups;
 mod scheduled_tasks;
+mod server_audit;
+mod servers;
 mod two_factor;
 mod updates;
 mod variables;
@@ -80,6 +82,11 @@ pub use scheduled_backups::{
     CreateBackupDestinationRequest, CreateBackupRequest, DestinationKindDto, S3DestinationRequest,
 };
 pub use scheduled_tasks::{ScheduledTaskDto, ScheduledTaskRequest, TaskRunDto};
+pub use server_audit::{ExposureDto, OpenPortDto, SafetyDto, ServerAuditDto};
+pub use servers::{
+    DeleteServerQuery, PanelTerminalDto, ServerDto, ServerNeedDto, ServerQuery, ServerReportDto,
+    ServerRequest, ServerSetupRequest, ServerStatusDto, SshKeyDto, SshKeyRequest,
+};
 pub use two_factor::{
     PasswordConfirmation, RecoveryCodesDto, SecondFactorRequest, TotpChallengeDto, TotpCodeRequest,
     TotpEnrollmentDto, TwoFactorStatusDto,

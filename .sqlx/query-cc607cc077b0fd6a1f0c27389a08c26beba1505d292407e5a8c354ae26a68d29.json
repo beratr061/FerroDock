@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO servers (id, organization_id, name, host, port, username, ssh_key_id,\n             host_key, status, proxy_enabled, terminal_enabled)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)\n             ON CONFLICT (id) DO UPDATE SET name = $3, host = $4, port = $5, username = $6,\n             ssh_key_id = $7, host_key = $8, status = $9, proxy_enabled = $10,\n             terminal_enabled = $11,\n             error_code = CASE WHEN $9 = 'new' THEN NULL ELSE servers.error_code END",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc607cc077b0fd6a1f0c27389a08c26beba1505d292407e5a8c354ae26a68d29"
+}

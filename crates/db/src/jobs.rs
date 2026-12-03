@@ -7,6 +7,10 @@ pub const LOCAL_QUEUE: &str = "server:local";
 pub const MAINTENANCE_QUEUE: &str = "server:local:maintenance";
 pub const PANEL_BACKUP_JOB: &str = "panel.backup";
 
+pub fn queue_on(queue: &str, server_id: Option<Id>) -> String {
+    server_id.map_or_else(|| queue.to_owned(), |id| format!("{queue}/{id}"))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JobStatus {
     Queued,

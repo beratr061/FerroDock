@@ -12,16 +12,10 @@ const RETRY_DELAY: Duration = Duration::from_secs(10);
 const PROXY_NAME_PREFIX: &str = "ferrodock-traefik";
 const COALESCE: Duration = Duration::from_millis(300);
 
-pub fn forward(monitor: CrashMonitor, hub: Hub, shutdown: CancellationToken) {
-    tokio::spawn(async move {
-        while !shutdown.is_cancelled() {
-            relay(&monitor, &hub, &shutdown).await;
-            tokio::select! {
-                () = shutdown.cancelled() => return,
-                () = tokio::time::sleep(RETRY_DELAY) => {}
-            }
-        }
-    });
+#[derive(Clone)]
+pub struct Relay {
+    pub monitor: CrashMonitor,
+    pub hub: Hub,
 }
 
 #[derive(Default)]
@@ -66,14 +60,28 @@ async fn next_burst(events: &mut EventStream, shutdown: &CancellationToken) -> O
     }
 }
 
-async fn relay(monitor: &CrashMonitor, hub: &Hub, shutdown: &CancellationToken) {
-    let mut events = monitor.docker.container_events();
-    rejoin_proxy(&monitor.docker).await;
-    while let Some(burst) = next_burst(&mut events, shutdown).await {
-        if burst.proxy_started {
-            rejoin_proxy(&monitor.docker).await;
+impl Relay {
+    pub fn follow_panel(self, docker: DockerEngine, shutdown: CancellationToken) {
+        tokio::spawn(async move {
+            while !shutdown.is_cancelled() {
+                self.run(&docker, &shutdown).await;
+                tokio::select! {
+                    () = shutdown.cancelled() => return,
+                    () = tokio::time::sleep(RETRY_DELAY) => {}
+                }
+            }
+        });
+    }
+
+    pub async fn run(&self, docker: &DockerEngine, shutdown: &CancellationToken) {
+        let mut events = docker.container_events();
+        rejoin_proxy(docker).await;
+        while let Some(burst) = next_burst(&mut events, shutdown).await {
+            if burst.proxy_started {
+                rejoin_proxy(docker).await;
+            }
+            self.hub.publish(None, Signal::ContainersChanged);
+            self.monitor.inspect(docker, burst.died).await;
         }
-        hub.publish(None, Signal::ContainersChanged);
-        monitor.inspect(burst.died).await;
     }
 }

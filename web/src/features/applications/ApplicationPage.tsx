@@ -4,6 +4,8 @@ import { Link, useParams, useRouterState } from "@tanstack/react-router";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
+import { ServerLabel } from "@/shared/servers";
+import { TasksPanel } from "@/shared/tasks";
 import { InlineAlert } from "@/shared/ui";
 
 import { applicationQuery, type Application } from "./api";
@@ -24,7 +26,6 @@ import { VolumeBackups } from "./runtime/VolumeBackups";
 import { defaultPort, isCompose, sourceSummary, usesHttpsGit } from "./sourceForm";
 import { WorkloadPanel } from "./workload/WorkloadPanel";
 import { GitCredentialPanel } from "./credentials/GitCredentialPanel";
-import { TasksPanel } from "./tasks/TasksPanel";
 import { applicationTab, type ApplicationTab } from "./tabs";
 import { VariablesPanel } from "./variables/VariablesPanel";
 
@@ -37,11 +38,13 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
     case "environment":
       return <VariablesPanel application={application} />;
     case "domains":
-      return <DomainsPanel
+      return (
+        <DomainsPanel
           applicationId={application.id}
           compose={isCompose(application)}
           defaultPort={defaultPort(application)}
-        />;
+        />
+      );
     case "storage":
       return (
         <>
@@ -56,7 +59,7 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
         </>
       );
     case "tasks":
-      return <TasksPanel application={application} />;
+      return <TasksPanel owner={{ kind: "application", id: application.id, compose: isCompose(application) }} />;
     case "settings":
       return (
         <>
@@ -81,9 +84,10 @@ function Header({ application }: { application: Application }) {
     <header className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl text-text">{application.name}</h1>
-        <ContainerTerminal applicationId={application.id} />
+        <ContainerTerminal application={application} />
       </div>
       <p className="truncate font-mono text-[12px] text-subtle">{sourceSummary(application)}</p>
+      <ServerLabel serverId={application.server_id} />
       {application.description ? <p className="max-w-2xl text-muted">{application.description}</p> : null}
     </header>
   );

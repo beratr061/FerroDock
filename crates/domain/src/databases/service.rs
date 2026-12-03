@@ -4,10 +4,11 @@ use std::sync::Arc;
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::databases::{DATABASE_DEPLOY_JOB, DatabaseRecord, NewDatabase};
-use ferrodock_db::jobs::{LOCAL_QUEUE, NewJob};
+use ferrodock_db::jobs::{LOCAL_QUEUE, NewJob, queue_on};
 use ferrodock_db::{DatabaseRepo, JobQueue};
 use ferrodock_infra::deploy_log::DeployLogs;
-use ferrodock_infra::docker::DockerEngine;
+use ferrodock_infra::docker::DatabaseContainer;
+use futures_util::future::join_all;
 use serde_json::json;
 
 use super::drivers::driver;
@@ -16,12 +17,13 @@ use super::spec::volume;
 use super::validate::{self, random_password};
 use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
+use crate::servers::{Fleet, Host};
 use crate::text::{clean_name, slugify};
 
 pub struct DatabaseServiceParts {
     pub repo: Arc<dyn DatabaseRepo>,
     pub jobs: Arc<dyn JobQueue>,
-    pub docker: DockerEngine,
+    pub fleet: Fleet,
     pub secrets: SecretBox,
     pub logs: DeployLogs,
     pub audit: AuditLog,
@@ -66,17 +68,9 @@ impl DatabaseService {
             .repo
             .list_for_project(principal.organization_id, project_id)
             .await?;
-        let running: HashSet<String> = match self.parts.docker.database_containers(None).await {
-            Ok(containers) => containers
-                .into_iter()
-                .filter(|container| container.running)
-                .map(|container| container.database_id)
-                .collect(),
-            Err(error) => {
-                tracing::warn!(code = error.code(), "database containers unavailable");
-                HashSet::new()
-            }
-        };
+        let servers: HashSet<Option<Id>> = records.iter().map(|record| record.server_id).collect();
+        let found = join_all(servers.into_iter().map(|id| self.running_on(id))).await;
+        let running: HashSet<String> = found.into_iter().flatten().collect();
         records
             .into_iter()
             .map(|record| {
@@ -84,6 +78,34 @@ impl DatabaseService {
                 Database::from_record(record, up)
             })
             .collect()
+    }
+
+    async fn running_on(&self, server_id: Option<Id>) -> Vec<String> {
+        let containers = match self.parts.fleet.host_briefly(server_id).await {
+            Ok(host) => host.docker.database_containers(None).await,
+            Err(error) => Err(error),
+        };
+        match containers {
+            Ok(containers) => containers
+                .into_iter()
+                .filter(|container| container.running)
+                .map(|container| container.database_id)
+                .collect(),
+            Err(error) => {
+                tracing::warn!(code = error.code(), "database containers unavailable");
+                Vec::new()
+            }
+        }
+    }
+
+    pub(super) async fn containers(
+        &self,
+        record: &DatabaseRecord,
+    ) -> AppResult<(Host, Vec<DatabaseContainer>)> {
+        let host = self.parts.fleet.host(record.server_id).await?;
+        let owner = record.id.to_string();
+        let containers = host.docker.database_containers(Some(&owner)).await?;
+        Ok((host, containers))
     }
 
     pub async fn get(&self, principal: &Principal, id: Id) -> AppResult<Database> {
@@ -107,8 +129,13 @@ impl DatabaseService {
         } else {
             None
         };
+        self.parts
+            .fleet
+            .require_ready(actor.principal.organization_id, input.server_id)
+            .await?;
         let database = NewDatabase {
             id: Id::new(),
+            server_id: input.server_id,
             organization_id: actor.principal.organization_id,
             environment_id,
             version: validate::version(engine, input.version.as_deref())?,
@@ -128,19 +155,19 @@ impl DatabaseService {
             .map_err(already_exists)?
             .ok_or_else(|| AppError::not_found("ENVIRONMENT_NOT_FOUND"))?;
         self.changed(actor, "database.created", &record).await;
-        self.enqueue_deploy(actor.principal, record.id).await?;
+        self.enqueue_deploy(actor.principal, &record).await?;
         self.get(actor.principal, record.id).await
     }
 
     pub async fn delete(&self, actor: Actor<'_>, id: Id, remove_data: bool) -> AppResult<()> {
         actor.principal.require(Role::Admin)?;
         let record = self.owned(actor.principal, id).await?;
-        let docker = &self.parts.docker;
-        for container in docker.database_containers(Some(&id.to_string())).await? {
-            docker.remove_workload(&container.id).await?;
+        let (host, containers) = self.containers(&record).await?;
+        for container in containers {
+            host.docker.remove_workload(&container.id).await?;
         }
         if remove_data {
-            docker.remove_volume(&volume(id)).await?;
+            host.docker.remove_volume(&volume(id)).await?;
         }
         if !self.parts.repo.delete(id).await? {
             return Err(AppError::not_found("DATABASE_NOT_FOUND"));
@@ -154,11 +181,16 @@ impl DatabaseService {
         Ok(())
     }
 
-    pub(super) async fn enqueue_deploy(&self, principal: &Principal, id: Id) -> AppResult<()> {
+    pub(super) async fn enqueue_deploy(
+        &self,
+        principal: &Principal,
+        record: &DatabaseRecord,
+    ) -> AppResult<()> {
+        let id = record.id;
         let job = NewJob {
             organization_id: Some(principal.organization_id),
             kind: DATABASE_DEPLOY_JOB.to_owned(),
-            queue: LOCAL_QUEUE.to_owned(),
+            queue: queue_on(LOCAL_QUEUE, record.server_id),
             group_key: Some(format!("database:{id}")),
             payload: json!({ "database_id": id }),
         };
@@ -168,13 +200,10 @@ impl DatabaseService {
     }
 
     pub(super) async fn describe(&self, record: DatabaseRecord) -> AppResult<Database> {
-        let containers = self
-            .parts
-            .docker
-            .database_containers(Some(&record.id.to_string()))
+        let running = self
+            .running_on(record.server_id)
             .await
-            .unwrap_or_default();
-        let running = containers.iter().any(|container| container.running);
+            .contains(&record.id.to_string());
         Database::from_record(record, running)
     }
 

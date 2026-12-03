@@ -35,8 +35,8 @@ impl ApplicationRepo for PgStore {
         sqlx::query!(
             "INSERT INTO applications (id, environment_id, name, slug, description, source_kind,
              git_url, git_branch, build_kind, build_path, build_context, image,
-             deploy_key_public, deploy_key_private_enc, strategy, build_options)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)",
+             deploy_key_public, deploy_key_private_enc, strategy, build_options, server_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)",
             application.id.as_uuid(),
             application.environment_id.as_uuid(),
             fields.name,
@@ -52,7 +52,8 @@ impl ApplicationRepo for PgStore {
             key.map(|key| key.public.as_str()),
             key.map(|key| key.private_enc.as_str()),
             fields.strategy,
-            source.build_options as _
+            source.build_options as _,
+            application.server_id.map(|id| id.as_uuid())
         )
         .execute(&self.pool)
         .await
@@ -71,7 +72,7 @@ impl ApplicationRepo for PgStore {
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
-             a.active_container, a.compose_trusted, a.created_at, a.updated_at
+             a.active_container, a.compose_trusted, a.server_id, a.created_at, a.updated_at
              FROM applications a
              JOIN environments e ON e.id = a.environment_id
              JOIN projects p ON p.id = e.project_id
@@ -93,7 +94,7 @@ impl ApplicationRepo for PgStore {
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
-             a.active_container, a.compose_trusted, a.created_at, a.updated_at
+             a.active_container, a.compose_trusted, a.server_id, a.created_at, a.updated_at
              FROM applications a
              JOIN environments e ON e.id = a.environment_id
              JOIN projects p ON p.id = e.project_id
@@ -191,7 +192,7 @@ impl PgStore {
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
-             a.active_container, a.compose_trusted, a.created_at, a.updated_at
+             a.active_container, a.compose_trusted, a.server_id, a.created_at, a.updated_at
              FROM applications a JOIN environments e ON e.id = a.environment_id
              WHERE a.id = $1",
             id.as_uuid()

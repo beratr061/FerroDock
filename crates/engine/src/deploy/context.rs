@@ -5,16 +5,20 @@ use ferrodock_core::Id;
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::events::EventBus;
 use ferrodock_db::{ApplicationRepo, DeploymentRepo, DomainRepo, RuntimeConfigRepo, VariableRepo};
+use ferrodock_domain::servers::{Fleet, Host};
 use ferrodock_infra::deploy_log::DeployLogs;
 use ferrodock_infra::docker::{
     DockerEngine, application_key, application_volume, compose_project, network_alias, short_key,
 };
 use ferrodock_infra::proxy::ProxyRoutes;
 use ferrodock_infra::realtime::{Hub, Signal};
+use ferrodock_infra::ssh::SshHost;
 
 #[derive(Clone)]
 pub struct DeployContext {
+    pub fleet: Fleet,
     pub docker: DockerEngine,
+    pub ssh: Option<SshHost>,
     pub applications: Arc<dyn ApplicationRepo>,
     pub deployments: Arc<dyn DeploymentRepo>,
     pub variables: Arc<dyn VariableRepo>,
@@ -79,6 +83,16 @@ impl Names {
 }
 
 impl DeployContext {
+    #[must_use]
+    pub fn on(&self, host: Host) -> Self {
+        Self {
+            docker: host.docker,
+            proxy: host.proxy,
+            ssh: host.ssh,
+            ..self.clone()
+        }
+    }
+
     pub fn announce(&self, organization_id: Option<Id>, application_id: Id, deployment_id: Id) {
         let signal = Signal::DeploymentStatus {
             application_id,

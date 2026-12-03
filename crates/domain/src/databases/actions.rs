@@ -1,7 +1,7 @@
 use ferrodock_core::{AppError, AppResult, Id};
-use ferrodock_db::databases::ResourceLimits;
+use ferrodock_db::databases::{DatabaseRecord, ResourceLimits};
 use ferrodock_infra::deploy_log::LogChunk;
-use ferrodock_infra::docker::{DatabaseContainer, LogQuery, LogStream};
+use ferrodock_infra::docker::{LogQuery, LogStream};
 use serde_json::json;
 
 use super::drivers::{connection_url, driver};
@@ -38,37 +38,30 @@ impl DatabaseService {
     ) -> AppResult<Database> {
         actor.principal.require(Role::Developer)?;
         let record = self.owned(actor.principal, id).await?;
-        let containers = self
-            .parts
-            .docker
-            .database_containers(Some(&id.to_string()))
-            .await?;
-        let (status, audit_action) = self.apply(actor, id, action, &containers).await?;
+        let status = self.apply(actor.principal, &record, action).await?;
         self.parts
             .repo
             .set_status(id, status.as_str(), None)
             .await?;
-        self.changed(actor, audit_action, &record).await;
+        self.changed(actor, audit_name(action), &record).await;
         self.get(actor.principal, id).await
     }
 
     async fn apply(
         &self,
-        actor: Actor<'_>,
-        id: Id,
+        principal: &Principal,
+        record: &DatabaseRecord,
         action: DatabaseAction,
-        containers: &[DatabaseContainer],
-    ) -> AppResult<(DatabaseStatus, &'static str)> {
-        let docker = &self.parts.docker;
-        if containers.is_empty() && action != DatabaseAction::Stop {
-            self.enqueue_deploy(actor.principal, id).await?;
-            return Ok((DatabaseStatus::Deploying, audit_name(action)));
+    ) -> AppResult<DatabaseStatus> {
+        let (host, containers) = self.containers(record).await?;
+        let docker = &host.docker;
+        let absent = containers.is_empty() && action != DatabaseAction::Stop;
+        if absent || action == DatabaseAction::Deploy {
+            self.enqueue_deploy(principal, record).await?;
+            return Ok(DatabaseStatus::Deploying);
         }
-        let status = match action {
-            DatabaseAction::Deploy => {
-                self.enqueue_deploy(actor.principal, id).await?;
-                DatabaseStatus::Deploying
-            }
+        Ok(match action {
+            DatabaseAction::Deploy => DatabaseStatus::Deploying,
             DatabaseAction::Stop => {
                 for container in containers {
                     docker.stop_workload(&container.id).await?;
@@ -84,8 +77,7 @@ impl DatabaseService {
                 }
                 DatabaseStatus::Running
             }
-        };
-        Ok((status, audit_name(action)))
+        })
     }
 
     pub async fn set_external_port(
@@ -104,7 +96,7 @@ impl DatabaseService {
                 .await
                 .map_err(port_taken)?;
             self.changed(actor, "database.port_changed", &record).await;
-            self.enqueue_deploy(actor.principal, id).await?;
+            self.enqueue_deploy(actor.principal, &record).await?;
         }
         self.get(actor.principal, id).await
     }
@@ -122,7 +114,7 @@ impl DatabaseService {
             self.parts.repo.set_limits(id, limits).await?;
             self.changed(actor, "database.limits_changed", &record)
                 .await;
-            self.enqueue_deploy(actor.principal, id).await?;
+            self.enqueue_deploy(actor.principal, &record).await?;
         }
         self.get(actor.principal, id).await
     }
@@ -134,7 +126,12 @@ impl DatabaseService {
         let opened = reveal(&self.parts.secrets, &record)?;
         let login = credentials(&record, &opened);
         let database = Database::from_record(record.clone(), false)?;
-        let external_url = record.external_port.zip(self.parts.public_host.as_deref());
+        let placement = self.parts.fleet.placement(record.server_id).await?;
+        let public_host = match record.server_id {
+            Some(_) => placement.address,
+            None => self.parts.public_host.clone(),
+        };
+        let external_url = record.external_port.zip(public_host.as_deref());
         let result = DatabaseCredentials {
             username: record.username.clone(),
             password: opened.password.to_string(),
@@ -172,17 +169,13 @@ impl DatabaseService {
         tail: u32,
     ) -> AppResult<LogStream> {
         principal.require(Role::Developer)?;
-        self.owned(principal, id).await?;
-        let container = self
-            .parts
-            .docker
-            .database_containers(Some(&id.to_string()))
-            .await?
+        let record = self.owned(principal, id).await?;
+        let (host, containers) = self.containers(&record).await?;
+        let container = containers
             .into_iter()
             .next()
             .ok_or_else(|| AppError::not_found("CONTAINER_NOT_FOUND"))?;
-        self.parts
-            .docker
+        host.docker
             .container_logs(&container.id, LogQuery { tail, follow: true })
     }
 }

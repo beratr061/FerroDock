@@ -10,3 +10,4 @@ pub mod partial_uploads;
 pub mod process;
 pub mod proxy;
 pub mod realtime;
+pub mod ssh;

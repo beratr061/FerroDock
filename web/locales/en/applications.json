@@ -340,6 +340,11 @@
     "paused": "Paused",
     "noRuns": "This task has not run yet.",
     "manual": "By hand",
-    "scheduled": "On schedule"
+    "scheduled": "On schedule",
+    "host": {
+      "description": "Run a command on the server itself on a schedule. The output of every run is kept.",
+      "empty": "No tasks yet. Add one for jobs such as rotating logs or copying files.",
+      "commandHint": "Runs with sh on the server, not in a container."
+    }
   }
 }

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE servers SET status = 'failed', error_code = $1 WHERE status = 'preparing'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6a6cb3a9b554b733e40d8ddaf45a291b3081d490f6b8b6577ac371ce734567d6"
+}

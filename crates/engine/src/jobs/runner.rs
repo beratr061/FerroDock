@@ -120,7 +120,12 @@ impl JobRunner {
     fn spawn(&self, job: JobRecord, cancel: CancellationToken) {
         let runner = self.clone();
         self.tasks.spawn(async move {
-            let active = runner.activity.read().await;
+            let on_panel = job.queue == runner.config.queue;
+            let active = if on_panel {
+                Some(runner.activity.read().await)
+            } else {
+                None
+            };
             let mut outcome = runner.execute(&job, cancel).await;
             if runner.interrupt.is_cancelled() && outcome == JobOutcome::Cancelled {
                 outcome = runner.interrupted(&job).await;

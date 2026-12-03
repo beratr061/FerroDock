@@ -1,9 +1,168 @@
 {
   "title": "Servers",
-  "subtitle": "Containers running on the servers FerroDock manages.",
-  "local": {
-    "title": "This server",
-    "engine": "Docker {{version}} · {{os}}/{{arch}}"
+  "subtitle": "Run applications and databases on this server or on others you connect over SSH.",
+  "add": "Add server",
+  "back": "Servers",
+  "runsOn": "Server",
+  "terminal": "Open terminal",
+  "terminalOff": "Server terminals are turned off in this server's settings.",
+  "tasksOff": "Tasks here run as the server's user, so they only run while server terminals are allowed. Turn that on in Settings.",
+  "notConnected": "Connect to the server first.",
+  "engine": "Docker {{version}} · {{os}}/{{arch}}",
+  "panel": {
+    "name": "This server",
+    "detail": "The server FerroDock runs on",
+    "allowTerminal": "Allow terminals and scheduled commands on this server",
+    "terminalWarning": "Owners then get a root shell on the server FerroDock runs on, including its master key and every container. Leave it off if you do not need it."
+  },
+  "status": {
+    "new": "Not set up",
+    "preparing": "Being set up",
+    "ready": "Ready",
+    "failed": "Problem"
+  },
+  "tabs": {
+    "label": "Server sections",
+    "containers": "Containers",
+    "tasks": "Tasks",
+    "security": "Security",
+    "settings": "Settings"
+  },
+  "wizard": {
+    "key": "Step 1 of 3: the SSH key FerroDock signs in with",
+    "server": "Step 2 of 3: the server's address",
+    "otherKey": "Use a new key"
+  },
+  "form": {
+    "name": "Name",
+    "host": "Address",
+    "port": "SSH port",
+    "portInvalid": "1 to 65535",
+    "username": "User",
+    "usernameHint": "root, or a user that can run sudo without a password.",
+    "key": "SSH key",
+    "proxy": "Serve domains on this server with Traefik (uses ports 80 and 443)",
+    "terminal": "Allow terminals and scheduled commands on this server for owners",
+    "add": "Add server",
+    "save": "Save changes",
+    "saved": "Saved."
+  },
+  "keys": {
+    "title": "SSH keys",
+    "description": "FerroDock signs in to your servers with these. Private keys are stored encrypted and never shown.",
+    "add": "Add key",
+    "origin": "Key",
+    "create": "Create a new key",
+    "import": "Import a key",
+    "name": "Name",
+    "privateKey": "Private key",
+    "privateKeyHint": "OpenSSH or PEM text, including the BEGIN and END lines.",
+    "passphrase": "Passphrase, if it has one",
+    "save": "Save key",
+    "empty": "No keys yet. You create one when you add a server.",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Not used yet",
+    "copyPublic": "Copy public key",
+    "remove": "Remove"
+  },
+  "connection": {
+    "title": "Connection",
+    "check": "Connect",
+    "recheck": "Check again",
+    "authorize": "Run this on the server as the user above so that FerroDock can sign in, then press Connect.",
+    "hostKeyChanged": "The server identifies itself with a different key than before. This is normal after a reinstall. If nobody reinstalled it, someone may be intercepting the connection.",
+    "trust": "Trust the new key",
+    "confirmTrust": "Yes, the server was reinstalled",
+    "missing": "Still needed on this server:"
+  },
+  "needs": {
+    "administrator": "Root access, or sudo without a password",
+    "docker": "Docker",
+    "docker_access": "Permission for this user to use Docker",
+    "network": "The FerroDock network",
+    "folders": "The FerroDock folders",
+    "proxy": "The Traefik proxy",
+    "web_ports": "Ports 80 and 443 are used by another program. Stop it, or turn off domains in Settings."
+  },
+  "setup": {
+    "explanation": "FerroDock installs Docker with its official script if it is missing, then creates its network, its folders and the proxy. Existing containers are left alone.",
+    "email": "Email for certificates",
+    "emailHint": "Let's Encrypt writes to this address when a certificate is about to expire.",
+    "start": "Set up server",
+    "running": "The server is being set up. This can take a few minutes; you can leave this page.",
+    "output": "Setup output"
+  },
+  "facts": {
+    "system": "System",
+    "resources": "Processor and memory",
+    "cores": "{{cpus}} CPU · {{memory}}",
+    "disk": "Disk",
+    "free": "{{free}} free of {{total}}",
+    "docker": "Docker",
+    "address": "IP address",
+    "hostKey": "Server key fingerprint",
+    "none": "Not known"
+  },
+  "security": {
+    "description": "A read-only look at common weak spots. Nothing on the server is changed.",
+    "again": "Check again",
+    "incomplete": "Some checks need root access and were skipped.",
+    "reboot": "The server needs a restart to finish installing updates.",
+    "ports": "Open ports",
+    "portsHint": "What programs on the server listen on. A firewall outside the server may still block them.",
+    "unknown": "Could not be determined.",
+    "safety": {
+      "good": "Good",
+      "warning": "Improve",
+      "risk": "At risk",
+      "unknown": "Unknown"
+    },
+    "exposure": {
+      "internal": "Internal only",
+      "expected": "Expected",
+      "unusual": "Open to all",
+      "dangerous": "Should be closed"
+    },
+    "checks": {
+      "firewall": {
+        "title": "Firewall",
+        "good": "A firewall is active.",
+        "risk": "No active firewall was found. Ports that containers publish bypass ufw either way."
+      },
+      "root_login": {
+        "title": "Root sign-in over SSH",
+        "good": "Root cannot sign in with a password.",
+        "risk": "Root can sign in with a password. Set PermitRootLogin to prohibit-password."
+      },
+      "password_login": {
+        "title": "Password sign-in over SSH",
+        "good": "Only keys are accepted.",
+        "risk": "Passwords are accepted and can be guessed. Set PasswordAuthentication to no."
+      },
+      "intrusion_guard": {
+        "title": "Blocking repeated attempts",
+        "good": "fail2ban, CrowdSec or sshguard is running.",
+        "warning": "None of fail2ban, CrowdSec or sshguard is running."
+      },
+      "automatic_updates": {
+        "title": "Automatic security updates",
+        "good": "Security updates install themselves.",
+        "warning": "Updates have to be installed by hand."
+      },
+      "updates": {
+        "title": "Pending updates",
+        "good": "Everything is up to date.",
+        "warning": "Updates waiting: {{pending}}.",
+        "risk": "Updates waiting: {{pending}}. For security: {{security}}."
+      }
+    }
+  },
+  "remove": {
+    "title": "Remove server",
+    "description": "FerroDock forgets the server. Whatever runs on it, the proxy included, keeps running.",
+    "start": "Remove server",
+    "confirm": "Yes, remove it",
+    "abandon": "Remove it and forget what runs on it"
   },
   "showStopped": "Show stopped",
   "standalone": "Standalone",

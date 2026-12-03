@@ -4,7 +4,7 @@ use ferrodock_db::databases::DatabaseRecord;
 use ferrodock_db::jobs::JobRecord;
 use ferrodock_domain::databases::driver;
 use ferrodock_domain::scheduled_backups::{open_destination, storage_scope};
-use ferrodock_infra::docker::application_volume;
+use ferrodock_infra::docker::{DockerEngine, application_volume};
 use ferrodock_infra::object_storage::ObjectStorage;
 use time::OffsetDateTime;
 use time::macros::format_description;
@@ -25,6 +25,7 @@ pub(super) enum Subject {
 
 pub(super) struct Work<'a> {
     pub ctx: &'a BackupJobContext,
+    pub docker: DockerEngine,
     pub run: RunRecord,
     pub subject: Subject,
     pub destination: DestinationRecord,
@@ -46,26 +47,31 @@ async fn subject(
     ctx: &BackupJobContext,
     organization_id: Id,
     run: &RunRecord,
-) -> AppResult<Subject> {
+) -> AppResult<(Subject, Option<Id>)> {
     match &run.target {
         BackupTarget::Database(id) => ctx
             .databases
             .find(organization_id, *id)
             .await?
-            .map(|record| Subject::Database(Box::new(record)))
+            .map(|record| {
+                let server_id = record.server_id;
+                (Subject::Database(Box::new(record)), server_id)
+            })
             .ok_or_else(|| AppError::not_found("DATABASE_NOT_FOUND")),
         BackupTarget::Volume {
             application_id,
             volume,
         } => {
-            ctx.applications
+            let application = ctx
+                .applications
                 .find(organization_id, *application_id)
                 .await?
                 .ok_or_else(|| AppError::not_found("APPLICATION_NOT_FOUND"))?;
-            Ok(Subject::Volume {
+            let subject = Subject::Volume {
                 application_id: *application_id,
                 docker_volume: application_volume(*application_id, volume),
-            })
+            };
+            Ok((subject, application.server_id))
         }
     }
 }
@@ -75,7 +81,7 @@ impl<'a> Work<'a> {
         let not_found = || AppError::not_found("BACKUP_NOT_FOUND");
         let organization_id = job.organization_id.ok_or_else(not_found)?;
         let run = ctx.runs.run(id).await?.ok_or_else(not_found)?;
-        let subject = subject(ctx, organization_id, &run).await?;
+        let (subject, server_id) = subject(ctx, organization_id, &run).await?;
         let destination_id = run
             .destination_id
             .ok_or_else(|| AppError::not_found("BACKUP_DESTINATION_NOT_FOUND"))?;
@@ -89,6 +95,7 @@ impl<'a> Work<'a> {
             open_destination(&destination, &ctx.secrets, &ctx.local_root, Some(&scope)).await?;
         Ok(Self {
             ctx,
+            docker: ctx.fleet.host(server_id).await?.docker,
             run,
             subject,
             destination,

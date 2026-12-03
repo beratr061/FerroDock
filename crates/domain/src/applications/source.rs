@@ -166,6 +166,7 @@ impl TryFrom<ApplicationRecord> for Application {
             id: record.id,
             environment_id: record.environment_id,
             project_id: record.project_id,
+            server_id: record.server_id,
             name: record.name,
             slug: record.slug,
             description: record.description,
