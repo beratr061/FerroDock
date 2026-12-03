@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM organizations o WHERE o.id = $1 AND NOT o.owns_panel\n         AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.organization_id = o.id)\n         AND NOT EXISTS (SELECT 1 FROM servers s WHERE s.organization_id = o.id)\n         AND NOT EXISTS (SELECT 1 FROM backup_destinations d WHERE d.organization_id = o.id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "813f370c0c6af3460fcd4a77a3530fddf007f45ea322d25ba397b92d3f913be8"
+}

@@ -3,10 +3,10 @@ use std::str::FromStr;
 use ferrodock_core::events::DomainEvent;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::records::{ApiKeyRecord, NewApiKey};
-use serde::Serialize;
 use time::{Duration, OffsetDateTime};
 use zeroize::Zeroizing;
 
+use super::access::KeyScope;
 use super::model::{Principal, Role};
 use super::service::{AuditContext, AuthService};
 use super::tokens;
@@ -19,15 +19,17 @@ const USAGE_WRITE_INTERVAL: Duration = Duration::minutes(5);
 pub struct NewApiKeyInput {
     pub name: String,
     pub role: Role,
+    pub scopes: Vec<KeyScope>,
     pub expires_in_days: Option<u32>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct ApiKeySummary {
     pub id: Id,
     pub name: String,
     pub prefix: String,
     pub role: Role,
+    pub scopes: Vec<KeyScope>,
     pub last_used_at: Option<OffsetDateTime>,
     pub expires_at: Option<OffsetDateTime>,
     pub created_at: OffsetDateTime,
@@ -39,16 +41,29 @@ pub struct CreatedApiKey {
     pub summary: ApiKeySummary,
 }
 
-fn key_role(record: &ApiKeyRecord) -> AppResult<Role> {
+fn key_scopes(record: &ApiKeyRecord) -> AppResult<Vec<KeyScope>> {
     record
         .scopes
-        .first()
-        .map_or(Err(AppError::unauthorized()), |scope| Role::from_str(scope))
+        .iter()
+        .map(|scope| KeyScope::from_str(scope))
+        .collect()
+}
+
+fn distinct_scopes(scopes: &[KeyScope]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::with_capacity(scopes.len());
+    for scope in scopes {
+        let name = scope.as_str().to_owned();
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names
 }
 
 fn summarize(record: ApiKeyRecord) -> AppResult<ApiKeySummary> {
     Ok(ApiKeySummary {
-        role: key_role(&record)?,
+        role: Role::from_str(&record.role)?,
+        scopes: key_scopes(&record)?,
         id: record.id,
         name: record.name,
         prefix: record.prefix,
@@ -66,6 +81,9 @@ impl AuthService {
     ) -> AppResult<CreatedApiKey> {
         if input.role > principal.role {
             return Err(AppError::forbidden().with_param("reason", "ROLE_EXCEEDS_MEMBERSHIP"));
+        }
+        if input.scopes.is_empty() {
+            return Err(AppError::validation("API_KEY_SCOPES_REQUIRED"));
         }
         let expires_at = match input.expires_in_days {
             Some(days) if days == 0 || days > MAX_EXPIRY_DAYS => {
@@ -85,7 +103,8 @@ impl AuthService {
                 name: clean_name(&input.name, "API_KEY_NAME_INVALID")?,
                 prefix: tokens::display_prefix(&key),
                 key_hash: tokens::digest(&key),
-                scopes: vec![input.role.as_str().to_owned()],
+                role: input.role.as_str().to_owned(),
+                scopes: distinct_scopes(&input.scopes),
                 expires_at,
             })
             .await?;
@@ -126,8 +145,8 @@ impl AuthService {
             .find_active(&tokens::digest(raw_key), now)
             .await?
             .ok_or_else(AppError::unauthorized)?;
-        let (organization_id, member_role) = self
-            .role_in(record.user_id, Some(record.organization_id))
+        let membership = self
+            .membership(record.user_id, Some(record.organization_id))
             .await?;
         let stale = record
             .last_used_at
@@ -137,10 +156,14 @@ impl AuthService {
         }
         Ok(Principal {
             user_id: record.user_id,
-            organization_id,
-            role: member_role.min(key_role(&record)?),
+            organization_id: membership.organization_id,
+            role: membership.role.min(Role::from_str(&record.role)?),
             session_id: None,
             api_key_id: Some(record.id),
+            scopes: Some(key_scopes(&record)?),
+            projects: self.project_access(record.user_id, &membership).await?,
+            owns_panel: membership.owns_panel,
+            confirmed: true,
         })
     }
 

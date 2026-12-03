@@ -23,6 +23,7 @@ mod runtime_config;
 mod scheduled_backups;
 mod servers;
 mod setup;
+mod team;
 mod terminal;
 mod two_factor;
 mod updates;
@@ -80,8 +81,8 @@ pub(crate) use runtime_config::{
 pub(crate) use scheduled_backups::ScheduledBackupApi;
 pub(crate) use servers::{server_ref, servers_document};
 pub(crate) use setup::{__path_complete, __path_status};
+pub(crate) use team::team_document;
 pub(crate) use terminal::__path_terminal;
-pub(crate) use two_factor::TwoFactorApi;
 pub(crate) use updates::{
     __path_check_update, __path_roll_back_update, __path_start_update, __path_update_overview,
 };
@@ -220,6 +221,7 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .route("/health", get(health::check))
         .route("/openapi.json", get(openapi::serve))
         .merge(identity::identity_routes(limiter.as_ref()))
+        .merge(team::team_routes(limiter.as_ref()))
         .route("/ws", get(realtime::realtime))
         .route("/terminal", get(terminal::terminal))
         .merge(admin::admin_routes())

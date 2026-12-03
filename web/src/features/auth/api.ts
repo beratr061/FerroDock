@@ -1,8 +1,11 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
+import { meQuery, type CurrentUser } from "@/shared/session";
 
-export type CurrentUser = Schemas["MeResponse"];
+export { meQuery };
+
+export type InvitationPreview = Schemas["InvitationPreviewDto"];
 
 export const setupStatusQuery = queryOptions({
   queryKey: ["setup-status"],
@@ -10,12 +13,14 @@ export const setupStatusQuery = queryOptions({
   staleTime: Number.POSITIVE_INFINITY,
 });
 
-export const meQuery = queryOptions({
-  queryKey: ["me"],
-  queryFn: () => unwrap(api.GET("/api/v1/auth/me")),
-  staleTime: 60_000,
-  retry: false,
-});
+export function invitationQuery(token: string) {
+  return queryOptions({
+    queryKey: ["invitation"],
+    queryFn: () => unwrap(api.POST("/api/v1/invitations/lookup", { body: { token } })),
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
 
 export type TotpChallenge = Schemas["TotpChallengeDto"];
 type SignInResult = CurrentUser | TotpChallenge;
@@ -34,6 +39,13 @@ export function useSignIn() {
         queryClient.setQueryData(meQuery.queryKey, result);
       }
     },
+  });
+}
+
+export function useAcceptInvitation() {
+  return useMutation({
+    mutationFn: (body: Schemas["AcceptInvitationRequest"]): Promise<SignInResult> =>
+      unwrap(api.POST("/api/v1/invitations/accept", { body })),
   });
 }
 

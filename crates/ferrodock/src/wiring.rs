@@ -23,6 +23,7 @@ use crate::{
 };
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::servers::Fleet;
+use ferrodock_domain::teams::TeamService;
 use ferrodock_domain::terminal::TerminalService;
 use ferrodock_engine::deploy::DeployContext;
 use ferrodock_infra::deploy_log::DeployLogs;
@@ -76,7 +77,8 @@ fn auth_service(config: &AppConfig, store: &PgStore, deploy: &DeployContext) -> 
         sessions: shared.clone(),
         api_keys: shared.clone(),
         audit: shared.clone(),
-        login_attempts: shared,
+        login_attempts: shared.clone(),
+        teams: shared,
     };
     let session_ttl = Duration::hours(i64::from(config.session_ttl_hours));
     AuthService::new(repos, deploy.events.clone(), session_ttl)
@@ -106,7 +108,7 @@ fn deploy_context(
     let docker = DockerEngine::connect_local()?;
     let proxy = proxy_routes(config);
     let fleet = Fleet::local(docker.clone(), proxy.clone()).with_servers(
-        Arc::new(store.clone()),
+        (Arc::new(store.clone()), Arc::new(store.clone())),
         secrets.clone(),
         servers::ssh_pool(config),
     );
@@ -186,6 +188,7 @@ fn app_state(
         connected_webhooks: git.webhooks,
         git_connections: git.connections,
         previews: git.previews,
+        teams: TeamService::new(shared(), audit.clone()),
         terminal: TerminalService::new(deploy.fleet.clone(), shared(), audit.clone()),
         backups: backups::service(config, store, auth, audit),
         updates,

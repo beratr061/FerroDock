@@ -10,7 +10,8 @@
     "label": "Main",
     "projects": "Projects",
     "servers": "Servers",
-    "settings": "Settings"
+    "settings": "Settings",
+    "organization": "Organization"
   },
   "actions": {
     "cancel": "Cancel",
@@ -26,7 +27,7 @@
     "UNAUTHORIZED": "Your session has ended. Sign in again.",
     "FORBIDDEN": "You do not have permission for this action.",
     "CSRF_ORIGIN_MISMATCH": "The request came from an untrusted origin and was blocked.",
-    "ROLE_EXCEEDS_MEMBERSHIP": "A key cannot have more access than your own role.",
+    "ROLE_EXCEEDS_MEMBERSHIP": "You cannot grant or change a role above your own.",
     "PASSWORD_TOO_SHORT": "Password must be at least {{min}} characters.",
     "PASSWORD_TOO_LONG": "Password must be at most {{max}} characters.",
     "EMAIL_INVALID": "Enter a valid email address.",
@@ -292,7 +293,22 @@
     "PREVIEW_NOT_APPLICABLE": "This is not possible for a preview.",
     "PREVIEW_NOT_FOUND": "That preview no longer exists.",
     "WEBHOOK_NOT_FOUND": "That webhook does not exist.",
-    "GIT_TAG_AMBIGUOUS": "A branch has the same name as this tag. Rename one of them."
+    "GIT_TAG_AMBIGUOUS": "A branch has the same name as this tag. Rename one of them.",
+    "CONFIRMATION_REQUIRED": "Enter your password to finish this action.",
+    "SESSION_REQUIRED": "API keys cannot do this. Sign in to the panel.",
+    "API_KEY_SCOPE_MISSING": "This API key does not have the {{scope}} permission.",
+    "API_KEY_SCOPES_REQUIRED": "Choose at least one permission.",
+    "PROJECT_ACCESS_DENIED": "You do not have access to this project.",
+    "PANEL_ORGANIZATION_ONLY": "The panel's own server belongs to the first organization. Add a server to this one.",
+    "MEMBER_NOT_FOUND": "This person is no longer a member.",
+    "LAST_OWNER": "An organization needs at least one owner. Make someone else an owner first.",
+    "MEMBER_PROJECTS_TOO_MANY": "Too many projects chosen. Give access to all projects instead.",
+    "ALREADY_A_MEMBER": "This person is already a member.",
+    "INVITATION_NOT_FOUND": "This invitation was used, withdrawn or has expired. Ask for a new one.",
+    "NO_ORGANIZATION": "Your account is not a member of any organization. Ask for an invitation.",
+    "ORGANIZATION_NOT_FOUND": "You are not a member of this organization.",
+    "ORGANIZATION_EXISTS": "An organization with this name exists.",
+    "ORGANIZATION_NOT_EMPTY": "Delete the projects, servers and backup destinations of this organization first. The first organization always stays."
   },
   "terminal": {
     "workspace": "Terminals",
@@ -384,7 +400,8 @@
       "appearance": "Appearance",
       "notifications": "Notifications",
       "cleanup": "Disk and cleanup",
-      "git": "Git"
+      "git": "Git",
+      "team": "Team"
     },
     "kinds": {
       "page": "Page",
@@ -423,5 +440,11 @@
     "traffic": "Network",
     "perSecond": "{{size}}/s",
     "nothingRuns": "Nothing is running right now."
+  },
+  "confirm": {
+    "title": "Confirm it is you",
+    "description": "This action needs your password. You will not be asked again for five minutes.",
+    "password": "Your password",
+    "submit": "Confirm"
   }
 }

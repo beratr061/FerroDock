@@ -1,5 +1,6 @@
 import { Outlet } from "@tanstack/react-router";
 
+import { ConfirmHost } from "@/shared/confirm";
 import { TerminalHost } from "@/shared/terminal";
 import { Logo } from "@/shared/ui";
 
@@ -26,6 +27,7 @@ export function AppShell() {
       <BottomNav />
       <TerminalHost />
       <PaletteHost />
+      <ConfirmHost />
     </div>
   );
 }

@@ -8,7 +8,7 @@
   },
   "apiKeys": {
     "title": "API keys",
-    "description": "Keys let CI pipelines and scripts call the FerroDock API with a limited role.",
+    "description": "Keys let CI pipelines and scripts call the FerroDock API. The role limits what a key can reach, the permissions what it can do.",
     "new": "New key",
     "create": "Create key",
     "revoke": "Revoke",
@@ -18,7 +18,8 @@
       "name": "Name",
       "namePlaceholder": "GitHub Actions",
       "role": "Role",
-      "expiry": "Expires"
+      "expiry": "Expires",
+      "scopes": "Permissions"
     },
     "expiry": {
       "30": "In 30 days",
@@ -34,6 +35,29 @@
     "empty": {
       "title": "No API keys",
       "description": "Create a key to automate deployments from CI."
+    },
+    "expiresSoon": "Expires soon",
+    "scopes": {
+      "read": {
+        "name": "Read",
+        "hint": "state, settings and logs, without secrets"
+      },
+      "read_sensitive": {
+        "name": "Read secrets",
+        "hint": "variables, database passwords and backup files"
+      },
+      "deploy": {
+        "name": "Deploy",
+        "hint": "start, cancel and roll back deployments"
+      },
+      "write": {
+        "name": "Change",
+        "hint": "create and edit resources"
+      },
+      "delete": {
+        "name": "Delete",
+        "hint": "remove resources"
+      }
     }
   },
   "appearance": {
@@ -73,7 +97,10 @@
       "notification_channel": "Notifications",
       "cleanup": "Cleanup",
       "git_connection": "Git connections",
-      "preview": "Previews"
+      "preview": "Previews",
+      "member": "Members",
+      "invitation": "Invitations",
+      "organization": "Organizations"
     }
   },
   "backups": {
@@ -331,5 +358,48 @@
     "confirmRemove": "Remove the connection",
     "lastDelivery": "Last event {{when}}",
     "noDelivery": "No event received yet"
+  },
+  "team": {
+    "title": "Team",
+    "description": "Invite people with a link and decide what they can do. Developers and viewers can be limited to some projects.",
+    "invite": "Invite",
+    "email": "Email",
+    "role": "Role",
+    "access": "Projects",
+    "allProjects": "All projects",
+    "someProjects": "Only chosen projects",
+    "nothing": "No projects",
+    "noProjects": "There are no projects yet.",
+    "roleHints": {
+      "viewer": "Sees projects and their state. Changes nothing and sees no secrets.",
+      "developer": "Creates, changes and deploys applications and databases, and can read their secrets.",
+      "admin": "Also deletes, connects Git hosts and notifications, and manages the team.",
+      "owner": "Full control, including servers, host shells and panel backups."
+    },
+    "createLink": "Create invitation link",
+    "linkReady": "Invitation ready",
+    "linkNote": "Send this link yourself. It works once, for three days, and is not shown again.",
+    "done": "Done",
+    "edit": "Edit",
+    "save": "Save",
+    "remove": "Remove",
+    "leave": "Leave",
+    "confirmRemove": "Confirm",
+    "you": "{{name}} (you)",
+    "twoFactor": "Two-factor",
+    "pending": "Waiting for an answer",
+    "expires": "valid until {{when}}",
+    "expired": "expired {{when}}",
+    "withdraw": "Withdraw",
+    "organizations": "Organizations",
+    "organizationsNote": "Each organization has its own team, projects and servers. The panel's own server belongs to the first one; others bring their own servers.",
+    "active": "Active",
+    "switch": "Switch",
+    "organizationName": "Name of this organization",
+    "rename": "Rename",
+    "newOrganization": "New organization",
+    "create": "Create",
+    "deleteOrganization": "Delete this organization",
+    "confirmDeleteOrganization": "Delete it for good"
   }
 }

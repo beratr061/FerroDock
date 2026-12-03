@@ -37,6 +37,8 @@ pub trait SessionRepo: Send + Sync + 'static {
         now: OffsetDateTime,
         expires_at: OffsetDateTime,
     ) -> AppResult<()>;
+    async fn confirm(&self, id: Id, now: OffsetDateTime) -> AppResult<()>;
+    async fn activate(&self, id: Id, organization_id: Id) -> AppResult<()>;
     async fn delete(&self, id: Id) -> AppResult<()>;
     async fn delete_expired(&self, now: OffsetDateTime) -> AppResult<u64>;
     async fn create_challenge(&self, challenge: NewChallenge) -> AppResult<()>;

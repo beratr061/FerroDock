@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { PANEL, serversQuery } from "@/shared/servers";
+import { useMembership } from "@/shared/session";
 import { Button, InlineAlert, StatusBadge, type StatusTone } from "@/shared/ui";
 
 import { AddServer } from "./AddServer";
@@ -46,6 +47,7 @@ export function ServersPage() {
   const { t } = useTranslation("servers");
   const servers = useQuery(serversQuery);
   const keys = useQuery(sshKeysQuery);
+  const ownsPanel = useMembership()?.owns_panel !== false;
   const [adding, setAdding] = useState(false);
 
   return (
@@ -64,7 +66,9 @@ export function ServersPage() {
       {keys.data && adding ? <AddServer keys={keys.data} onCancel={() => setAdding(false)} /> : null}
       {servers.isError ? <InlineAlert tone="danger">{errorMessage(servers.error, t)}</InlineAlert> : null}
       <ul className="overflow-hidden rounded-panel border border-border bg-surface">
-        <ServerLink id={PANEL} name={t("panel.name")} detail={t("panel.detail")} tone="success" status={t("status.ready")} />
+        {ownsPanel ? (
+          <ServerLink id={PANEL} name={t("panel.name")} detail={t("panel.detail")} tone="success" status={t("status.ready")} />
+        ) : null}
         {servers.data?.map((server) => (
           <ServerLink
             key={server.id}

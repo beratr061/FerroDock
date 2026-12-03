@@ -178,7 +178,7 @@ impl MonitoringService {
 
     async fn require_owned(&self, principal: &Principal, server_id: Option<Id>) -> AppResult<()> {
         let Some(id) = server_id else {
-            return Ok(());
+            return principal.require_panel(Role::Viewer);
         };
         let server = self.parts.servers.server(id).await?;
         server

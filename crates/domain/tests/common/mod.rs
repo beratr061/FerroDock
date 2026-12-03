@@ -18,15 +18,19 @@ pub fn secrets() -> AppResult<SecretBox> {
     SecretBox::from_key(&[9u8; 32])
 }
 
-pub async fn sign_up_owner(store: &Arc<PgStore>) -> AppResult<Principal> {
-    let repos = AuthRepos {
+pub fn auth_repos(store: &Arc<PgStore>) -> AuthRepos {
+    AuthRepos {
         identity: store.clone(),
         sessions: store.clone(),
         api_keys: store.clone(),
         audit: store.clone(),
         login_attempts: store.clone(),
-    };
-    let auth = AuthService::new(repos, Arc::new(SilentBus), Duration::hours(1));
+        teams: store.clone(),
+    }
+}
+
+pub async fn sign_up_owner(store: &Arc<PgStore>) -> AppResult<Principal> {
+    let auth = AuthService::new(auth_repos(store), Arc::new(SilentBus), Duration::hours(1));
     let setup = SetupInput {
         email: "owner@example.com".to_owned(),
         name: "Owner".to_owned(),

@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { Button, InlineAlert, SelectField, TextField } from "@/shared/ui";
 
-import { useCreateApiKey, type Role } from "./api";
+import { useCreateApiKey, type KeyScope, type Role } from "./api";
+import { ScopeField } from "./ScopeField";
 
 interface FormValues {
   name: string;
@@ -23,6 +25,7 @@ interface CreateApiKeyFormProps {
 export function CreateApiKeyForm({ onCreated, onCancel }: CreateApiKeyFormProps) {
   const { t } = useTranslation("settings");
   const create = useCreateApiKey();
+  const [scopes, setScopes] = useState<KeyScope[]>(["read", "deploy"]);
   const { register, handleSubmit, formState } = useForm<FormValues>({
     defaultValues: { role: "developer", expiresInDays: "90" },
   });
@@ -30,7 +33,7 @@ export function CreateApiKeyForm({ onCreated, onCancel }: CreateApiKeyFormProps)
   const onSubmit = handleSubmit((values) => {
     const days = values.expiresInDays === "never" ? null : Number(values.expiresInDays);
     create.mutate(
-      { name: values.name, role: values.role, expires_in_days: days },
+      { name: values.name, role: values.role, scopes, expires_in_days: days },
       { onSuccess: (created) => onCreated(created.key) },
     );
   });
@@ -39,10 +42,10 @@ export function CreateApiKeyForm({ onCreated, onCancel }: CreateApiKeyFormProps)
     <form
       onSubmit={onSubmit}
       noValidate
-      className="enter-settle grid gap-4 rounded-panel border border-border bg-surface p-4 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end"
+      className="enter-settle grid gap-4 rounded-panel border border-border bg-surface p-4 sm:grid-cols-[2fr_1fr_1fr] sm:items-start"
     >
       {create.isError ? (
-        <InlineAlert tone="danger" className="sm:col-span-4">
+        <InlineAlert tone="danger" className="sm:col-span-3">
           {errorMessage(create.error, t)}
         </InlineAlert>
       ) : null}
@@ -63,11 +66,14 @@ export function CreateApiKeyForm({ onCreated, onCancel }: CreateApiKeyFormProps)
         options={EXPIRY_OPTIONS.map((value) => ({ value, label: t(`apiKeys.expiry.${value}`) }))}
         {...register("expiresInDays")}
       />
-      <div className="flex gap-2">
+      <div className="sm:col-span-3">
+        <ScopeField value={scopes} onChange={setScopes} />
+      </div>
+      <div className="flex gap-2 sm:col-span-3">
         <Button variant="ghost" onClick={onCancel}>
           {t("actions.cancel", { ns: "common" })}
         </Button>
-        <Button type="submit" busy={create.isPending}>
+        <Button type="submit" busy={create.isPending} disabled={scopes.length === 0}>
           {t("apiKeys.create")}
         </Button>
       </div>

@@ -63,8 +63,12 @@ impl SharedVariableService {
     async fn owner(&self, principal: &Principal, scope: SharedScope) -> AppResult<SharedOwner> {
         let organization = principal.organization_id;
         match scope {
-            SharedScope::Organization => Ok(SharedOwner::Organization(organization)),
+            SharedScope::Organization => {
+                principal.require_project(None)?;
+                Ok(SharedOwner::Organization(organization))
+            }
             SharedScope::Project(id) => {
+                principal.require_project(Some(id))?;
                 let found = self.repos.projects.find(organization, id).await?;
                 found
                     .map(|_| SharedOwner::Project(id))
@@ -73,9 +77,10 @@ impl SharedVariableService {
             SharedScope::Environment(id) => {
                 let applications = &self.repos.applications;
                 let found = applications.environment_project(organization, id).await?;
-                found
-                    .map(|_| SharedOwner::Environment(id))
-                    .ok_or_else(|| AppError::not_found("ENVIRONMENT_NOT_FOUND"))
+                let project_id =
+                    found.ok_or_else(|| AppError::not_found("ENVIRONMENT_NOT_FOUND"))?;
+                principal.require_project(Some(project_id))?;
+                Ok(SharedOwner::Environment(id))
             }
         }
     }

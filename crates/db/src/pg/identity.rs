@@ -64,7 +64,7 @@ impl IdentityRepo for PgStore {
 
     async fn memberships(&self, user_id: Id) -> AppResult<Vec<MembershipRecord>> {
         let rows = sqlx::query!(
-            "SELECT o.id, o.name, o.slug, m.role FROM org_members m
+            "SELECT o.id, o.name, o.slug, o.owns_panel, m.role, m.all_projects FROM org_members m
              JOIN organizations o ON o.id = m.organization_id
              WHERE m.user_id = $1 ORDER BY m.created_at",
             user_id.as_uuid()
@@ -81,6 +81,8 @@ impl IdentityRepo for PgStore {
                     slug: r.slug,
                 },
                 role: r.role,
+                all_projects: r.all_projects,
+                owns_panel: r.owns_panel,
             })
             .collect())
     }
@@ -151,7 +153,7 @@ impl From<UserRow> for UserRecord {
 
 async fn insert_owner_rows(tx: &mut Transaction<'_, Postgres>, owner: &NewOwner) -> AppResult<()> {
     sqlx::query!(
-        "INSERT INTO organizations (id, name, slug) VALUES ($1, $2, $3)",
+        "INSERT INTO organizations (id, name, slug, owns_panel) VALUES ($1, $2, $3, true)",
         owner.organization_id.as_uuid(),
         owner.organization_name,
         owner.organization_slug

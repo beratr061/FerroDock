@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::{AppError, AppResult, Id};
-use ferrodock_db::ServerRepo;
 use ferrodock_db::servers::{ServerRecord, ServerStatus};
+use ferrodock_db::{ServerRepo, TeamRepo};
 use ferrodock_infra::docker::DockerEngine;
 use ferrodock_infra::proxy::ProxyRoutes;
 use ferrodock_infra::ssh::{SshHost, SshPool, SshTarget};
@@ -28,6 +28,7 @@ pub struct Placement {
 
 struct Remote {
     repo: Arc<dyn ServerRepo>,
+    teams: Arc<dyn TeamRepo>,
     secrets: SecretBox,
     pool: SshPool,
 }
@@ -64,12 +65,13 @@ impl Fleet {
     #[must_use]
     pub fn with_servers(
         mut self,
-        repo: Arc<dyn ServerRepo>,
+        (repo, teams): (Arc<dyn ServerRepo>, Arc<dyn TeamRepo>),
         secrets: SecretBox,
         pool: SshPool,
     ) -> Self {
         self.remote = Some(Arc::new(Remote {
             repo,
+            teams,
             secrets,
             pool,
         }));
@@ -193,6 +195,7 @@ impl Fleet {
         server_id: Option<Id>,
     ) -> AppResult<Option<ServerRecord>> {
         let Some(id) = server_id else {
+            self.require_panel_owner(organization_id).await?;
             return Ok(None);
         };
         let server = self.record(id).await?;
@@ -200,6 +203,15 @@ impl Fleet {
             Ok(Some(server))
         } else {
             Err(not_found())
+        }
+    }
+
+    async fn require_panel_owner(&self, organization_id: Id) -> AppResult<()> {
+        match &self.remote {
+            Some(remote) if !remote.teams.owns_panel(organization_id).await? => {
+                Err(AppError::forbidden().with_param("reason", "PANEL_ORGANIZATION_ONLY"))
+            }
+            _ => Ok(()),
         }
     }
 

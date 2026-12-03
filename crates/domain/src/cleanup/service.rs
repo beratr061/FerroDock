@@ -108,7 +108,7 @@ impl CleanupService {
     }
 
     pub async fn overview(&self, principal: &Principal) -> AppResult<CleanupOverview> {
-        principal.require(Role::Owner)?;
+        principal.require_panel(Role::Owner)?;
         Ok(CleanupOverview {
             settings: self.settings().await?,
             disk: disk_usage(&self.parts.data_dir),
@@ -117,7 +117,7 @@ impl CleanupService {
     }
 
     pub async fn configure(&self, actor: Actor<'_>, input: CleanupInput) -> AppResult<()> {
-        actor.principal.require(Role::Owner)?;
+        actor.principal.require_panel(Role::Owner)?;
         let settings = validated(&input)?;
         self.parts
             .repo
@@ -136,7 +136,7 @@ impl CleanupService {
     }
 
     pub async fn run_now(&self, actor: Actor<'_>, scopes: &[CleanupScope]) -> AppResult<()> {
-        actor.principal.require(Role::Owner)?;
+        actor.principal.require_panel(Role::Owner)?;
         let scopes = chosen(scopes)?;
         if self.is_active().await? {
             return Err(AppError::conflict("CLEANUP_STILL_RUNNING"));

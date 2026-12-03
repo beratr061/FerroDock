@@ -22,6 +22,7 @@ const PAGES: { key: string; to: string }[] = [
   { key: "palette.pages.notifications", to: "/settings/notifications" },
   { key: "palette.pages.cleanup", to: "/settings/cleanup" },
   { key: "palette.pages.git", to: "/settings/git" },
+  { key: "palette.pages.team", to: "/settings/team" },
   { key: "palette.pages.updates", to: "/settings/updates" },
   { key: "palette.pages.appearance", to: "/settings/appearance" },
 ];

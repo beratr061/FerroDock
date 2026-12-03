@@ -11,6 +11,27 @@ use crate::extract::{Auth, ClientMeta};
 use crate::session_cookie;
 use crate::state::AppState;
 
+pub(super) fn session_response(
+    state: &AppState,
+    jar: CookieJar,
+    outcome: SignInOutcome,
+) -> Response {
+    let signed_in = match outcome {
+        SignInOutcome::Signed(signed_in) => signed_in,
+        SignInOutcome::TotpRequired(challenge) => {
+            let body = TotpChallengeDto::from(challenge);
+            return (StatusCode::ACCEPTED, Json(body)).into_response();
+        }
+    };
+    let cookie = session_cookie::issue(
+        &signed_in.token,
+        signed_in.expires_at,
+        state.settings.secure_cookies,
+    );
+    let me = MeResponse::from(signed_in.user);
+    (jar.add(cookie), Json(me)).into_response()
+}
+
 #[utoipa::path(
     post,
     path = "/api/v1/auth/sign-in",
@@ -39,20 +60,7 @@ pub async fn sign_in(
             user_agent: client.user_agent,
         })
         .await?;
-    let signed_in = match outcome {
-        SignInOutcome::Signed(signed_in) => signed_in,
-        SignInOutcome::TotpRequired(challenge) => {
-            let body = TotpChallengeDto::from(challenge);
-            return Ok((StatusCode::ACCEPTED, Json(body)).into_response());
-        }
-    };
-    let cookie = session_cookie::issue(
-        &signed_in.token,
-        signed_in.expires_at,
-        state.settings.secure_cookies,
-    );
-    let me = MeResponse::from(signed_in.user);
-    Ok((jar.add(cookie), Json(me)).into_response())
+    Ok(session_response(&state, jar, outcome))
 }
 
 #[utoipa::path(

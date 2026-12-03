@@ -7,6 +7,7 @@ use axum_extra::extract::CookieJar;
 use ferrodock_core::AppError;
 use ferrodock_domain::auth::Principal;
 
+use crate::access;
 use crate::client_ip;
 use crate::error::ApiError;
 use crate::session_cookie;
@@ -26,14 +27,17 @@ impl FromRequestParts<AppState> for Auth {
             .get(header::AUTHORIZATION)
             .and_then(|value| value.to_str().ok())
             .and_then(|value| value.strip_prefix("Bearer "));
-        if let Some(key) = bearer {
-            return Ok(Self(state.auth.authenticate_api_key(key.trim()).await?));
-        }
-        let jar = CookieJar::from_headers(&parts.headers);
-        let cookie = jar
-            .get(session_cookie::name(state.settings.secure_cookies))
-            .ok_or_else(AppError::unauthorized)?;
-        Ok(Self(state.auth.authenticate_session(cookie.value()).await?))
+        let principal = if let Some(key) = bearer {
+            state.auth.authenticate_api_key(key.trim()).await?
+        } else {
+            let jar = CookieJar::from_headers(&parts.headers);
+            let cookie = jar
+                .get(session_cookie::name(state.settings.secure_cookies))
+                .ok_or_else(AppError::unauthorized)?;
+            state.auth.authenticate_session(cookie.value()).await?
+        };
+        access::authorize(state, &principal, parts).await?;
+        Ok(Self(principal))
     }
 }
 

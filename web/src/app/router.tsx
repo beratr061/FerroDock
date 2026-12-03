@@ -40,6 +40,12 @@ const signInRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/auth/pages"), "SignInPage"),
 });
 
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/invite",
+  component: lazyRouteComponent(() => import("@/features/auth/pages"), "InvitePage"),
+});
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
@@ -179,6 +185,12 @@ const storageRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/settings"), "StoragePage"),
 });
 
+const teamRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/team",
+  component: lazyRouteComponent(() => import("@/features/settings"), "TeamPage"),
+});
+
 const updatesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/updates",
@@ -188,6 +200,7 @@ const updatesRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   setupRoute,
   signInRoute,
+  inviteRoute,
   appRoute.addChildren([
     indexRoute,
     projectsRoute,
@@ -196,7 +209,7 @@ const routeTree = rootRoute.addChildren([
     databaseRoute,
     serversRoute,
     serverRoute,
-    settingsRoute.addChildren([settingsIndexRoute, apiKeysRoute, appearanceRoute, auditRoute, backupsRoute, cleanupRoute, gitRoute, notificationsRoute, securityRoute, sharedVariablesRoute, storageRoute, updatesRoute]),
+    settingsRoute.addChildren([settingsIndexRoute, apiKeysRoute, appearanceRoute, auditRoute, backupsRoute, cleanupRoute, gitRoute, notificationsRoute, securityRoute, sharedVariablesRoute, storageRoute, teamRoute, updatesRoute]),
   ]),
 ]);
 

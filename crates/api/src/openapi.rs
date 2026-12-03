@@ -34,8 +34,8 @@ use crate::routes::{
     __path_rollback_deployment, __path_rotate_deploy_key, __path_set_compose_trust, __path_sign_in,
     __path_sign_out, __path_start_update, __path_status, __path_terminal,
     __path_update_application, __path_update_domain, __path_update_overview, __path_update_project,
-    AuditApi, DatabaseApi, DeliveryApi, GitCredentialApi, ScheduledBackupApi, TwoFactorApi,
-    git_document, monitoring_document, operations_document, servers_document,
+    AuditApi, DatabaseApi, DeliveryApi, GitCredentialApi, ScheduledBackupApi, git_document,
+    monitoring_document, operations_document, servers_document, team_document,
 };
 
 #[derive(OpenApi)]
@@ -209,7 +209,7 @@ fn document() -> utoipa::openapi::OpenApi {
         .merge_from(AuditApi::openapi())
         .merge_from(DeliveryApi::openapi())
         .merge_from(GitCredentialApi::openapi())
-        .merge_from(TwoFactorApi::openapi())
+        .merge_from(team_document())
         .merge_from(git_document())
         .merge_from(ScheduledBackupApi::openapi())
         .merge_from(operations_document())

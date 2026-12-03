@@ -178,12 +178,12 @@ impl ServerService {
     }
 
     pub async fn panel_terminal(&self, principal: &Principal) -> AppResult<bool> {
-        principal.require(Role::Owner)?;
+        principal.require_panel(Role::Owner)?;
         self.parts.repo.panel_terminal().await
     }
 
     pub async fn set_panel_terminal(&self, actor: Actor<'_>, enabled: bool) -> AppResult<()> {
-        actor.principal.require(Role::Owner)?;
+        actor.principal.require_panel(Role::Owner)?;
         self.parts.repo.set_panel_terminal(enabled).await?;
         let id = actor.principal.organization_id;
         let metadata = json!({ "enabled": enabled });

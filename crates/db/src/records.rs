@@ -23,6 +23,8 @@ pub struct OrganizationRecord {
 pub struct MembershipRecord {
     pub organization: OrganizationRecord,
     pub role: String,
+    pub all_projects: bool,
+    pub owns_panel: bool,
 }
 
 #[derive(Debug)]
@@ -56,6 +58,7 @@ pub struct SessionRecord {
     pub active_organization_id: Option<Id>,
     pub expires_at: OffsetDateTime,
     pub last_seen_at: OffsetDateTime,
+    pub confirmed_at: Option<OffsetDateTime>,
 }
 
 #[derive(Debug)]
@@ -66,6 +69,7 @@ pub struct NewApiKey {
     pub name: String,
     pub prefix: String,
     pub key_hash: Vec<u8>,
+    pub role: String,
     pub scopes: Vec<String>,
     pub expires_at: Option<OffsetDateTime>,
 }
@@ -77,6 +81,7 @@ pub struct ApiKeyRecord {
     pub organization_id: Id,
     pub name: String,
     pub prefix: String,
+    pub role: String,
     pub scopes: Vec<String>,
     pub last_used_at: Option<OffsetDateTime>,
     pub expires_at: Option<OffsetDateTime>,

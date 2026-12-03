@@ -4,6 +4,7 @@ import { useTranslation } from "@/shared/i18n";
 import { Logo } from "@/shared/ui";
 
 import { NAV_ITEMS } from "./navigation";
+import { OrganizationSwitch } from "./OrganizationSwitch";
 import { UserMenu } from "./UserMenu";
 
 export function Sidebar() {
@@ -18,6 +19,7 @@ export function Sidebar() {
           <Logo />
         </span>
       </div>
+      <OrganizationSwitch />
       <nav aria-label={t("nav.label")} className="flex flex-1 flex-col gap-0.5 px-2.5 py-3">
         {NAV_ITEMS.map(({ to, key, Icon }) => (
           <Link

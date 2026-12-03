@@ -11,8 +11,9 @@ impl SessionRepo for PgStore {
     async fn create(&self, session: NewSession) -> AppResult<()> {
         sqlx::query!(
             "INSERT INTO sessions
-             (id, user_id, token_hash, active_organization_id, ip_address, user_agent, expires_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)",
+             (id, user_id, token_hash, active_organization_id, ip_address, user_agent, expires_at,
+              confirmed_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, now())",
             session.id.as_uuid(),
             session.user_id.as_uuid(),
             session.token_hash,
@@ -33,7 +34,7 @@ impl SessionRepo for PgStore {
         now: OffsetDateTime,
     ) -> AppResult<Option<SessionRecord>> {
         let row = sqlx::query!(
-            "SELECT id, user_id, active_organization_id, expires_at, last_seen_at
+            "SELECT id, user_id, active_organization_id, expires_at, last_seen_at, confirmed_at
              FROM sessions WHERE token_hash = $1 AND expires_at > $2",
             token_hash,
             now
@@ -47,6 +48,7 @@ impl SessionRepo for PgStore {
             active_organization_id: r.active_organization_id.map(Id::from),
             expires_at: r.expires_at,
             last_seen_at: r.last_seen_at,
+            confirmed_at: r.confirmed_at,
         }))
     }
 
@@ -61,6 +63,30 @@ impl SessionRepo for PgStore {
             id.as_uuid(),
             now,
             expires_at
+        )
+        .execute(&self.pool)
+        .await
+        .map(|_| ())
+        .map_err(db_error)
+    }
+
+    async fn confirm(&self, id: Id, now: OffsetDateTime) -> AppResult<()> {
+        sqlx::query!(
+            "UPDATE sessions SET confirmed_at = $2 WHERE id = $1",
+            id.as_uuid(),
+            now
+        )
+        .execute(&self.pool)
+        .await
+        .map(|_| ())
+        .map_err(db_error)
+    }
+
+    async fn activate(&self, id: Id, organization_id: Id) -> AppResult<()> {
+        sqlx::query!(
+            "UPDATE sessions SET active_organization_id = $2 WHERE id = $1",
+            id.as_uuid(),
+            organization_id.as_uuid()
         )
         .execute(&self.pool)
         .await

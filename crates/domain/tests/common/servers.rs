@@ -53,7 +53,7 @@ impl Panel {
         let notices = Arc::new(Notices::default());
         let pool = SshPool::new(std::env::temp_dir().join("fd-sockets"));
         let fleet = Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None))
-            .with_servers(store.clone(), common::secrets()?, pool);
+            .with_servers((store.clone(), store.clone()), common::secrets()?, pool);
         let servers = ServerService::new(ServerParts {
             repo: store.clone(),
             secrets: common::secrets()?,

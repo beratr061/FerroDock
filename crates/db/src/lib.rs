@@ -16,6 +16,7 @@ pub mod repos;
 pub mod runtime_config;
 pub mod scheduled_tasks;
 pub mod servers;
+pub mod teams;
 pub mod variables;
 pub mod webhooks;
 
@@ -39,5 +40,6 @@ pub use repos::{ApiKeyRepo, AuditRepo, IdentityRepo, LoginAttemptRepo, SessionRe
 pub use runtime_config::RuntimeConfigRepo;
 pub use scheduled_tasks::{ScheduledTaskRepo, TaskRunRepo};
 pub use servers::ServerRepo;
+pub use teams::TeamRepo;
 pub use variables::VariableRepo;
 pub use webhooks::WebhookRepo;

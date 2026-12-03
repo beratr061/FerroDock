@@ -5,7 +5,7 @@ use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::events::{DomainEvent, EventBus};
 use ferrodock_core::{AppError, AppResult, Id, Secret};
 use ferrodock_db::records::{NewAuditEntry, NewOwner};
-use ferrodock_db::{ApiKeyRepo, AuditRepo, IdentityRepo, LoginAttemptRepo, SessionRepo};
+use ferrodock_db::{ApiKeyRepo, AuditRepo, IdentityRepo, LoginAttemptRepo, SessionRepo, TeamRepo};
 use serde_json::Value;
 use subtle::ConstantTimeEq;
 use time::Duration;
@@ -23,6 +23,7 @@ pub struct AuthRepos {
     pub api_keys: Arc<dyn ApiKeyRepo>,
     pub audit: Arc<dyn AuditRepo>,
     pub login_attempts: Arc<dyn LoginAttemptRepo>,
+    pub teams: Arc<dyn TeamRepo>,
 }
 
 impl std::fmt::Debug for AuthRepos {
@@ -173,24 +174,11 @@ impl AuthService {
                     organization_name: record.organization.name,
                     organization_slug: record.organization.slug,
                     role: Role::from_str(&record.role)?,
+                    all_projects: record.all_projects,
+                    owns_panel: record.owns_panel,
                 })
             })
             .collect()
-    }
-
-    pub(super) async fn role_in(
-        &self,
-        user_id: Id,
-        organization_id: Option<Id>,
-    ) -> AppResult<(Id, Role)> {
-        let memberships = self.memberships(user_id).await?;
-        let chosen = match organization_id {
-            Some(id) => memberships.into_iter().find(|m| m.organization_id == id),
-            None => memberships.into_iter().next(),
-        };
-        chosen
-            .map(|m| (m.organization_id, m.role))
-            .ok_or_else(AppError::unauthorized)
     }
 
     pub(super) async fn audit(

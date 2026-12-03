@@ -4,7 +4,8 @@ use ferrodock_core::events::{DomainEvent, EventBus};
 use ferrodock_core::{AppError, AppResult, ErrorKind};
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::auth::{
-    AuthRepos, AuthService, NewApiKeyInput, Role, SetupInput, SignInInput, SignInOutcome, SignedIn,
+    AuthRepos, AuthService, KeyScope, NewApiKeyInput, Role, SetupInput, SignInInput, SignInOutcome,
+    SignedIn,
 };
 use sqlx::PgPool;
 use time::Duration;
@@ -28,7 +29,8 @@ fn service(pool: PgPool, bus: Arc<RecordingBus>) -> AuthService {
         sessions: store.clone(),
         api_keys: store.clone(),
         audit: store.clone(),
-        login_attempts: store,
+        login_attempts: store.clone(),
+        teams: store,
     };
     AuthService::new(repos, bus, Duration::hours(1))
 }
@@ -117,6 +119,7 @@ async fn api_keys_are_scoped_and_revocable(pool: PgPool) -> AppResult<()> {
     let input = NewApiKeyInput {
         name: "ci".to_owned(),
         role: Role::Viewer,
+        scopes: vec![KeyScope::Read],
         expires_in_days: Some(7),
     };
     let created = auth.create_api_key(&owner, input).await?;

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO api_keys\n             (id, user_id, organization_id, name, prefix, key_hash, scopes, expires_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING created_at",
+  "query": "INSERT INTO api_keys\n             (id, user_id, organization_id, name, prefix, key_hash, role, scopes, expires_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING created_at",
   "describe": {
     "columns": [
       {
@@ -23,6 +23,7 @@
         "Text",
         "Text",
         "Bytea",
+        "Text",
         "TextArray",
         "Timestamptz"
       ]
@@ -31,5 +32,5 @@
       false
     ]
   },
-  "hash": "963e4f57f711a80064ccf82e6432ca06e4fc551cd2bb217449c9eaed2b08ffb0"
+  "hash": "eea3bcae19f452d18bf7e4517b894106b6ac4a32b1d23f50fcfb6e903d446891"
 }

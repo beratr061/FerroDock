@@ -8,7 +8,7 @@
   },
   "apiKeys": {
     "title": "API anahtarları",
-    "description": "Anahtarlar, CI süreçlerinin ve betiklerin FerroDock API'sini sınırlı bir rolle kullanmasını sağlar.",
+    "description": "Anahtarlar, CI süreçlerinin ve betiklerin FerroDock API'sini kullanmasını sağlar. Rol neye ulaşabileceğini, izinler ne yapabileceğini sınırlar.",
     "new": "Yeni anahtar",
     "create": "Anahtar oluştur",
     "revoke": "İptal et",
@@ -18,7 +18,8 @@
       "name": "Ad",
       "namePlaceholder": "GitHub Actions",
       "role": "Rol",
-      "expiry": "Geçerlilik"
+      "expiry": "Geçerlilik",
+      "scopes": "İzinler"
     },
     "expiry": {
       "30": "30 gün",
@@ -34,6 +35,29 @@
     "empty": {
       "title": "API anahtarı yok",
       "description": "CI üzerinden deploy'ları otomatikleştirmek için bir anahtar oluşturun."
+    },
+    "expiresSoon": "Süresi yakında doluyor",
+    "scopes": {
+      "read": {
+        "name": "Okuma",
+        "hint": "sırlar hariç durum, ayar ve loglar"
+      },
+      "read_sensitive": {
+        "name": "Sır okuma",
+        "hint": "değişkenler, veritabanı parolaları ve yedek dosyaları"
+      },
+      "deploy": {
+        "name": "Dağıtım",
+        "hint": "dağıtım başlatma, iptal etme ve geri alma"
+      },
+      "write": {
+        "name": "Değiştirme",
+        "hint": "kaynak oluşturma ve düzenleme"
+      },
+      "delete": {
+        "name": "Silme",
+        "hint": "kaynakları kaldırma"
+      }
     }
   },
   "appearance": {
@@ -73,7 +97,10 @@
       "notification_channel": "Bildirimler",
       "cleanup": "Temizlik",
       "git_connection": "Git bağlantıları",
-      "preview": "Önizlemeler"
+      "preview": "Önizlemeler",
+      "member": "Üyeler",
+      "invitation": "Davetler",
+      "organization": "Organizasyonlar"
     }
   },
   "backups": {
@@ -331,5 +358,48 @@
     "confirmRemove": "Bağlantıyı kaldır",
     "lastDelivery": "Son olay {{when}}",
     "noDelivery": "Henüz olay alınmadı"
+  },
+  "team": {
+    "title": "Ekip",
+    "description": "Kişileri bir bağlantıyla davet edin ve neler yapabileceklerini belirleyin. Geliştirici ve izleyiciler belirli projelerle sınırlanabilir.",
+    "invite": "Davet et",
+    "email": "E-posta",
+    "role": "Rol",
+    "access": "Projeler",
+    "allProjects": "Tüm projeler",
+    "someProjects": "Yalnızca seçilen projeler",
+    "nothing": "Proje yok",
+    "noProjects": "Henüz proje yok.",
+    "roleHints": {
+      "viewer": "Projeleri ve durumlarını görür. Hiçbir şeyi değiştiremez, sırları göremez.",
+      "developer": "Uygulama ve veritabanı oluşturur, düzenler, dağıtır ve sırlarını okuyabilir.",
+      "admin": "Ayrıca siler, Git sunucusu ve bildirim bağlar, ekibi yönetir.",
+      "owner": "Sunucular, sunucu terminali ve panel yedekleri dahil tam yetki."
+    },
+    "createLink": "Davet bağlantısı oluştur",
+    "linkReady": "Davet hazır",
+    "linkNote": "Bu bağlantıyı kendiniz iletin. Üç gün içinde bir kez çalışır ve tekrar gösterilmez.",
+    "done": "Tamam",
+    "edit": "Düzenle",
+    "save": "Kaydet",
+    "remove": "Çıkar",
+    "leave": "Ayrıl",
+    "confirmRemove": "Onayla",
+    "you": "{{name}} (siz)",
+    "twoFactor": "İki adımlı",
+    "pending": "Yanıt bekleyenler",
+    "expires": "{{when}} tarihine kadar geçerli",
+    "expired": "{{when}} tarihinde süresi doldu",
+    "withdraw": "Geri çek",
+    "organizations": "Organizasyonlar",
+    "organizationsNote": "Her organizasyonun kendi ekibi, projeleri ve sunucuları vardır. Panelin kendi sunucusu ilk organizasyona aittir; diğerleri kendi sunucularını ekler.",
+    "active": "Etkin",
+    "switch": "Geç",
+    "organizationName": "Bu organizasyonun adı",
+    "rename": "Yeniden adlandır",
+    "newOrganization": "Yeni organizasyon",
+    "create": "Oluştur",
+    "deleteOrganization": "Bu organizasyonu sil",
+    "confirmDeleteOrganization": "Kalıcı olarak sil"
   }
 }

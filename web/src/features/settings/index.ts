@@ -8,5 +8,6 @@ export { NotificationsPage } from "./notifications/NotificationsPage";
 export { SecurityPage } from "./security/SecurityPage";
 export { SharedVariablesPage } from "./SharedVariablesPage";
 export { SettingsLayout } from "./SettingsLayout";
+export { TeamPage } from "./team/TeamPage";
 export { UpdatesPage } from "./updates/UpdatesPage";
 export { StoragePage } from "./storage/StoragePage";

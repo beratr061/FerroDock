@@ -17,6 +17,7 @@ pub mod schedule;
 pub mod scheduled_backups;
 pub mod scheduled_tasks;
 pub mod servers;
+pub mod teams;
 pub mod terminal;
 pub mod text;
 pub mod variables;

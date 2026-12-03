@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE sessions SET active_organization_id = NULL\n             WHERE active_organization_id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f8b6b1d9d478d6c1b74f176a6bc42547e935f41c5456ca16d9634aa8d3925268"
+}

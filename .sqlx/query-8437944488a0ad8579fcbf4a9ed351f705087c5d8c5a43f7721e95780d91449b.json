@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO member_projects (organization_id, user_id, project_id)\n         SELECT $1, $2, id FROM projects WHERE organization_id = $1 AND id = ANY($3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8437944488a0ad8579fcbf4a9ed351f705087c5d8c5a43f7721e95780d91449b"
+}

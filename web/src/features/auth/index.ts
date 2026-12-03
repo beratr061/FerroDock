@@ -1,1 +1,1 @@
-export { meQuery, setupStatusQuery, useSignOut, type CurrentUser } from "./api";
+export { meQuery, setupStatusQuery, useSignOut } from "./api";

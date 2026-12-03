@@ -34,7 +34,7 @@ pub async fn update_overview(
     State(state): State<AppState>,
     Auth(principal): Auth,
 ) -> ApiResult<Json<UpdateOverviewDto>> {
-    principal.require(Role::Owner)?;
+    principal.require_panel(Role::Owner)?;
     let last = state.updates.status().await?;
     Ok(Json(UpdateOverviewDto {
         current_version: state.settings.version.to_owned(),
@@ -53,7 +53,7 @@ pub async fn check_update(
     State(state): State<AppState>,
     Auth(principal): Auth,
 ) -> ApiResult<Json<UpdateCheckDto>> {
-    principal.require(Role::Owner)?;
+    principal.require_panel(Role::Owner)?;
     Ok(Json(state.updates.check().await?.into()))
 }
 
@@ -69,7 +69,7 @@ pub async fn start_update(
     Auth(principal): Auth,
     client: ClientMeta,
 ) -> ApiResult<(StatusCode, Json<UpdateRecordDto>)> {
-    principal.require(Role::Owner)?;
+    principal.require_panel(Role::Owner)?;
     let update = state.updates.update().await?;
     record(
         &state,
@@ -93,7 +93,7 @@ pub async fn roll_back_update(
     Auth(principal): Auth,
     client: ClientMeta,
 ) -> ApiResult<(StatusCode, Json<UpdateRecordDto>)> {
-    principal.require(Role::Owner)?;
+    principal.require_panel(Role::Owner)?;
     let update = state.updates.roll_back().await?;
     record(
         &state,

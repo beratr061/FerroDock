@@ -222,5 +222,6 @@
       "panelDisk": "Leave a field empty for no alert. The disk limit of this server is under Settings, Cleanup.",
       "save": "Save"
     }
-  }
+  },
+  "choose": "Choose a server"
 }

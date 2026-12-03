@@ -182,6 +182,7 @@ impl ServerService {
                 .ok("SERVER_AUDIT_FAILED")?;
             summarize(&output.text(), server.port)
         } else {
+            actor.principal.require_panel(Role::Owner)?;
             let output = fleet.panel().docker.run_on_host(AUDIT).await?;
             summarize(&output, DEFAULT_SSH_PORT)
         };

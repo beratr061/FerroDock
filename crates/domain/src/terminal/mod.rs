@@ -63,11 +63,15 @@ impl TerminalService {
         let id = Uuid::parse_str(label)
             .map(Id::from)
             .map_err(|_| not_found())?;
-        self.applications
+        let application = self
+            .applications
             .find(actor.principal.organization_id, id)
             .await?
             .filter(|application| application.server_id == host.server_id)
             .ok_or_else(not_found)?;
+        actor
+            .principal
+            .require_project(Some(application.project_id))?;
         Ok(Some(id))
     }
 

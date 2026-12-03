@@ -3,6 +3,8 @@ use std::str::FromStr;
 use ferrodock_core::{AppError, AppResult, Id};
 use serde::Serialize;
 
+use super::access::{KeyScope, ProjectAccess};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
@@ -44,6 +46,10 @@ pub struct Principal {
     pub role: Role,
     pub session_id: Option<Id>,
     pub api_key_id: Option<Id>,
+    pub scopes: Option<Vec<KeyScope>>,
+    pub projects: ProjectAccess,
+    pub owns_panel: bool,
+    pub confirmed: bool,
 }
 
 impl Principal {
@@ -54,6 +60,31 @@ impl Principal {
             Err(AppError::forbidden())
         }
     }
+
+    pub fn require_panel(&self, minimum: Role) -> AppResult<()> {
+        if self.owns_panel {
+            self.require(minimum)
+        } else {
+            Err(AppError::forbidden().with_param("reason", "PANEL_ORGANIZATION_ONLY"))
+        }
+    }
+
+    pub fn require_scope(&self, scope: KeyScope) -> AppResult<()> {
+        match &self.scopes {
+            Some(granted) if !granted.contains(&scope) => Err(AppError::forbidden()
+                .with_param("reason", "API_KEY_SCOPE_MISSING")
+                .with_param("scope", scope.as_str())),
+            _ => Ok(()),
+        }
+    }
+
+    pub fn require_project(&self, project_id: Option<Id>) -> AppResult<()> {
+        if self.projects.allows(project_id) {
+            Ok(())
+        } else {
+            Err(AppError::forbidden().with_param("reason", "PROJECT_ACCESS_DENIED"))
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -62,6 +93,8 @@ pub struct Membership {
     pub organization_name: String,
     pub organization_slug: String,
     pub role: Role,
+    pub all_projects: bool,
+    pub owns_panel: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -87,6 +120,10 @@ mod tests {
             role: Role::Developer,
             session_id: None,
             api_key_id: None,
+            scopes: None,
+            projects: ProjectAccess::All,
+            owns_panel: true,
+            confirmed: true,
         };
         assert!(principal.require(Role::Viewer).is_ok());
         assert!(principal.require(Role::Developer).is_ok());

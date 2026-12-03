@@ -5,6 +5,7 @@ use time::{Duration, OffsetDateTime};
 use zeroize::Zeroizing;
 
 use super::challenge::SignInOutcome;
+use super::grants::is_recent;
 use super::input::{SignInInput, normalize_email};
 use super::model::{CurrentUser, Principal};
 use super::service::{AuditContext, AuthService};
@@ -27,16 +28,26 @@ fn invalid_credentials() -> AppError {
 impl AuthService {
     pub async fn sign_in(&self, input: SignInInput) -> AppResult<SignInOutcome> {
         let user = self.verify_credentials(&input).await?;
-        let (organization_id, _) = self.role_in(user.id, None).await?;
+        let membership = self.membership(user.id, None).await?;
         let client = (input.ip_address, input.user_agent);
-        if self.repos.identity.totp_state(user.id).await?.enabled {
+        self.open_session(user.id, membership.organization_id, client)
+            .await
+    }
+
+    pub(super) async fn open_session(
+        &self,
+        user_id: Id,
+        organization_id: Id,
+        client: (Option<String>, Option<String>),
+    ) -> AppResult<SignInOutcome> {
+        if self.repos.identity.totp_state(user_id).await?.enabled {
             let challenge = self
-                .open_challenge(user.id, organization_id, client)
+                .open_challenge(user_id, organization_id, client)
                 .await?;
             return Ok(SignInOutcome::TotpRequired(challenge));
         }
         let (ip_address, user_agent) = client;
-        self.start_session(user.id, organization_id, ip_address, user_agent)
+        self.start_session(user_id, organization_id, ip_address, user_agent)
             .await
             .map(SignInOutcome::Signed)
     }
@@ -78,7 +89,7 @@ impl AuthService {
         })
     }
 
-    async fn verify_credentials(&self, input: &SignInInput) -> AppResult<UserRecord> {
+    pub(super) async fn verify_credentials(&self, input: &SignInInput) -> AppResult<UserRecord> {
         let found = match normalize_email(&input.email) {
             Ok(email) => self.repos.identity.find_user_by_email(&email).await?,
             Err(_) => None,
@@ -108,8 +119,8 @@ impl AuthService {
             .find_active(&tokens::digest(token), now)
             .await?
             .ok_or_else(AppError::unauthorized)?;
-        let (organization_id, role) = self
-            .role_in(session.user_id, session.active_organization_id)
+        let membership = self
+            .membership(session.user_id, session.active_organization_id)
             .await?;
         if now - session.last_seen_at > SLIDING_REFRESH {
             self.repos
@@ -119,10 +130,14 @@ impl AuthService {
         }
         Ok(Principal {
             user_id: session.user_id,
-            organization_id,
-            role,
+            organization_id: membership.organization_id,
+            role: membership.role,
             session_id: Some(session.id),
             api_key_id: None,
+            scopes: None,
+            projects: self.project_access(session.user_id, &membership).await?,
+            owns_panel: membership.owns_panel,
+            confirmed: is_recent(session.confirmed_at, now),
         })
     }
 

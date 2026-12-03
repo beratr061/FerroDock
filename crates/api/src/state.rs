@@ -19,6 +19,7 @@ use ferrodock_domain::runtime_config::RuntimeConfigService;
 use ferrodock_domain::scheduled_backups::ScheduledBackupService;
 use ferrodock_domain::scheduled_tasks::ScheduledTaskService;
 use ferrodock_domain::servers::{Fleet, ServerService};
+use ferrodock_domain::teams::TeamService;
 use ferrodock_domain::terminal::TerminalService;
 use ferrodock_domain::variables::{SharedVariableService, VariableService};
 use ferrodock_domain::webhooks::{ConnectedWebhooks, WebhookService};
@@ -62,6 +63,7 @@ pub struct AppState {
     pub cleanup: CleanupService,
     pub monitoring: MonitoringService,
     pub notifications: NotificationService,
+    pub teams: TeamService,
     pub terminal: TerminalService,
     pub backups: BackupService,
     pub updates: UpdateLauncher,

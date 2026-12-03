@@ -74,6 +74,8 @@ pub struct MembershipDto {
     pub organization_name: String,
     pub organization_slug: String,
     pub role: RoleDto,
+    pub all_projects: bool,
+    pub owns_panel: bool,
 }
 
 impl From<Membership> for MembershipDto {
@@ -83,6 +85,8 @@ impl From<Membership> for MembershipDto {
             organization_name: membership.organization_name,
             organization_slug: membership.organization_slug,
             role: membership.role.into(),
+            all_projects: membership.all_projects,
+            owns_panel: membership.owns_panel,
         }
     }
 }

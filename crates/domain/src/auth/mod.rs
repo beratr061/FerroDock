@@ -1,19 +1,24 @@
+mod access;
 mod api_keys;
 mod challenge;
 mod confirm;
+mod grants;
 mod input;
+mod invitations;
 mod model;
 mod password;
 mod service;
 mod sessions;
 mod throttle;
-mod tokens;
+pub(crate) mod tokens;
 mod totp;
 mod two_factor;
 
+pub use access::{KeyScope, ProjectAccess};
 pub use api_keys::{ApiKeySummary, CreatedApiKey, NewApiKeyInput};
 pub use challenge::{SecondFactorInput, SignInOutcome, TotpChallenge};
-pub use input::{SetupInput, SignInInput};
+pub use input::{SetupInput, SignInInput, normalize_email};
+pub use invitations::{AcceptInput, InvitationPreview};
 pub use model::{CurrentUser, Membership, Principal, Role};
 pub use service::{AuthRepos, AuthService};
 pub use sessions::SignedIn;

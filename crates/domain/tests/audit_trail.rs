@@ -23,6 +23,7 @@ async fn owner(store: &Arc<PgStore>) -> AppResult<Principal> {
         api_keys: store.clone(),
         audit: store.clone(),
         login_attempts: store.clone(),
+        teams: store.clone(),
     };
     let auth = AuthService::new(repos, Arc::new(SilentBus), Duration::hours(1));
     let setup = SetupInput {

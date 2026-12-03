@@ -28,7 +28,7 @@ pub async fn list(
     post,
     path = "/api/v1/api-keys",
     tag = "api-keys",
-    description = "Creates an API key; the secret is returned only in this response",
+    description = "Creates an API key; the secret is returned only in this response. role caps what the key can reach and scopes what it can do: read, read:sensitive (revealed secrets and backups), deploy, write and delete. Keys cannot manage keys, members or sign-in settings",
     request_body = CreateApiKeyRequest,
     responses(
         (status = 201, body = CreatedApiKeyResponse),
@@ -44,6 +44,7 @@ pub async fn create(
     let input = NewApiKeyInput {
         name: request.name,
         role: request.role.into(),
+        scopes: request.scopes.into_iter().map(Into::into).collect(),
         expires_in_days: request.expires_in_days,
     };
     let created = state.auth.create_api_key(&principal, input).await?;

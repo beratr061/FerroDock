@@ -1,10 +1,11 @@
 import createClient from "openapi-fetch";
 
+import { confirmingFetch } from "../confirm/confirmingFetch";
 import type { components, paths } from "./schema";
 
 export type Schemas = components["schemas"];
 
-export const api = createClient<paths>({ baseUrl: "", credentials: "same-origin" });
+export const api = createClient<paths>({ baseUrl: "", credentials: "same-origin", fetch: confirmingFetch });
 
 export class ApiError extends Error {
   readonly code: string;

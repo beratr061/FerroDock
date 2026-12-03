@@ -12,14 +12,15 @@ impl ApiKeyRepo for PgStore {
     async fn create(&self, key: NewApiKey) -> AppResult<ApiKeyRecord> {
         let row = sqlx::query!(
             "INSERT INTO api_keys
-             (id, user_id, organization_id, name, prefix, key_hash, scopes, expires_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING created_at",
+             (id, user_id, organization_id, name, prefix, key_hash, role, scopes, expires_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING created_at",
             key.id.as_uuid(),
             key.user_id.as_uuid(),
             key.organization_id.as_uuid(),
             key.name,
             key.prefix,
             key.key_hash,
+            key.role,
             &key.scopes,
             key.expires_at
         )
@@ -32,6 +33,7 @@ impl ApiKeyRepo for PgStore {
             organization_id: key.organization_id,
             name: key.name,
             prefix: key.prefix,
+            role: key.role,
             scopes: key.scopes,
             last_used_at: None,
             expires_at: key.expires_at,
@@ -42,7 +44,7 @@ impl ApiKeyRepo for PgStore {
     async fn list(&self, user_id: Id, organization_id: Id) -> AppResult<Vec<ApiKeyRecord>> {
         sqlx::query_as!(
             ApiKeyRow,
-            "SELECT id, user_id, organization_id, name, prefix, scopes, last_used_at,
+            "SELECT id, user_id, organization_id, name, prefix, role, scopes, last_used_at,
              expires_at, created_at FROM api_keys
              WHERE user_id = $1 AND organization_id = $2 AND revoked_at IS NULL
              ORDER BY created_at DESC",
@@ -62,7 +64,7 @@ impl ApiKeyRepo for PgStore {
     ) -> AppResult<Option<ApiKeyRecord>> {
         sqlx::query_as!(
             ApiKeyRow,
-            "SELECT id, user_id, organization_id, name, prefix, scopes, last_used_at,
+            "SELECT id, user_id, organization_id, name, prefix, role, scopes, last_used_at,
              expires_at, created_at FROM api_keys
              WHERE key_hash = $1 AND revoked_at IS NULL
              AND (expires_at IS NULL OR expires_at > $2)",
@@ -107,6 +109,7 @@ struct ApiKeyRow {
     organization_id: Uuid,
     name: String,
     prefix: String,
+    role: String,
     scopes: Vec<String>,
     last_used_at: Option<OffsetDateTime>,
     expires_at: Option<OffsetDateTime>,
@@ -121,6 +124,7 @@ impl From<ApiKeyRow> for ApiKeyRecord {
             organization_id: row.organization_id.into(),
             name: row.name,
             prefix: row.prefix,
+            role: row.role,
             scopes: row.scopes,
             last_used_at: row.last_used_at,
             expires_at: row.expires_at,

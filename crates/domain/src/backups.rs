@@ -63,12 +63,12 @@ impl BackupService {
     }
 
     pub async fn list(&self, principal: &Principal) -> AppResult<Vec<BackupFile>> {
-        principal.require(Role::Owner)?;
+        principal.require_panel(Role::Owner)?;
         self.store.list().await
     }
 
     pub async fn request(&self, actor: Actor<'_>) -> AppResult<Id> {
-        actor.principal.require(Role::Owner)?;
+        actor.principal.require_panel(Role::Owner)?;
         let job = NewJob {
             organization_id: Some(actor.principal.organization_id),
             kind: PANEL_BACKUP_JOB.to_owned(),
@@ -82,7 +82,7 @@ impl BackupService {
     }
 
     pub async fn download(&self, actor: Actor<'_>, name: &str) -> AppResult<PathBuf> {
-        actor.principal.require(Role::Owner)?;
+        actor.principal.require_panel(Role::Owner)?;
         let path = self.store.path(name)?;
         if !tokio::fs::try_exists(&path).await.unwrap_or(false) {
             return Err(AppError::not_found("BACKUP_NOT_FOUND"));
@@ -92,7 +92,7 @@ impl BackupService {
     }
 
     pub async fn delete(&self, actor: Actor<'_>, name: &str) -> AppResult<()> {
-        actor.principal.require(Role::Owner)?;
+        actor.principal.require_panel(Role::Owner)?;
         self.store.delete(name).await?;
         self.audit(actor, "backup.deleted", Some(name)).await;
         Ok(())
@@ -103,7 +103,7 @@ impl BackupService {
         actor: Actor<'_>,
         password: Zeroizing<String>,
     ) -> AppResult<Zeroizing<String>> {
-        actor.principal.require(Role::Owner)?;
+        actor.principal.require_panel(Role::Owner)?;
         self.auth
             .confirm_password(actor.principal, password, actor.ip_address)
             .await?;

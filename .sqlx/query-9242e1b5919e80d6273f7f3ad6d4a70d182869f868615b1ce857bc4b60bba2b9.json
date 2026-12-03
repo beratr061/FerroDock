@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, user_id, organization_id, name, prefix, scopes, last_used_at,\n             expires_at, created_at FROM api_keys\n             WHERE user_id = $1 AND organization_id = $2 AND revoked_at IS NULL\n             ORDER BY created_at DESC",
+  "query": "SELECT id, user_id, organization_id, name, prefix, role, scopes, last_used_at,\n             expires_at, created_at FROM api_keys\n             WHERE user_id = $1 AND organization_id = $2 AND revoked_at IS NULL\n             ORDER BY created_at DESC",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,17 @@
       },
       {
         "ordinal": 5,
+        "name": "role",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "api_keys",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "scopes",
         "type_info": "TextArray",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "last_used_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "expires_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -116,10 +127,11 @@
       false,
       false,
       false,
+      false,
       true,
       true,
       false
     ]
   },
-  "hash": "d96ba4419d0be242f2341fd0769f076d3e6463e7407e57feb526f0d23ce55c8f"
+  "hash": "9242e1b5919e80d6273f7f3ad6d4a70d182869f868615b1ce857bc4b60bba2b9"
 }

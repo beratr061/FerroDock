@@ -10,7 +10,8 @@
     "label": "Ana menü",
     "projects": "Projeler",
     "servers": "Sunucular",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "organization": "Organizasyon"
   },
   "actions": {
     "cancel": "Vazgeç",
@@ -26,7 +27,7 @@
     "UNAUTHORIZED": "Oturumunuz sona erdi. Tekrar giriş yapın.",
     "FORBIDDEN": "Bu işlem için yetkiniz yok.",
     "CSRF_ORIGIN_MISMATCH": "İstek güvenilmeyen bir kaynaktan geldiği için engellendi.",
-    "ROLE_EXCEEDS_MEMBERSHIP": "Bir anahtar kendi rolünüzden fazla yetkiye sahip olamaz.",
+    "ROLE_EXCEEDS_MEMBERSHIP": "Kendi rolünüzden yüksek bir rolü veremez veya değiştiremezsiniz.",
     "PASSWORD_TOO_SHORT": "Parola en az {{min}} karakter olmalı.",
     "PASSWORD_TOO_LONG": "Parola en fazla {{max}} karakter olabilir.",
     "EMAIL_INVALID": "Geçerli bir e-posta adresi girin.",
@@ -292,7 +293,22 @@
     "PREVIEW_NOT_APPLICABLE": "Bu işlem bir önizleme için yapılamaz.",
     "PREVIEW_NOT_FOUND": "Bu önizleme artık yok.",
     "WEBHOOK_NOT_FOUND": "Böyle bir webhook yok.",
-    "GIT_TAG_AMBIGUOUS": "Bu etiketle aynı adda bir dal var. Birinin adını değiştirin."
+    "GIT_TAG_AMBIGUOUS": "Bu etiketle aynı adda bir dal var. Birinin adını değiştirin.",
+    "CONFIRMATION_REQUIRED": "Bu işlemi tamamlamak için parolanızı girin.",
+    "SESSION_REQUIRED": "API anahtarları bunu yapamaz. Panele giriş yapın.",
+    "API_KEY_SCOPE_MISSING": "Bu API anahtarının {{scope}} izni yok.",
+    "API_KEY_SCOPES_REQUIRED": "En az bir izin seçin.",
+    "PROJECT_ACCESS_DENIED": "Bu projeye erişiminiz yok.",
+    "PANEL_ORGANIZATION_ONLY": "Panelin kendi sunucusu ilk organizasyona aittir. Bu organizasyona bir sunucu ekleyin.",
+    "MEMBER_NOT_FOUND": "Bu kişi artık üye değil.",
+    "LAST_OWNER": "Organizasyonun en az bir sahibi olmalı. Önce başka birini sahip yapın.",
+    "MEMBER_PROJECTS_TOO_MANY": "Çok fazla proje seçildi. Bunun yerine tüm projelere erişim verin.",
+    "ALREADY_A_MEMBER": "Bu kişi zaten üye.",
+    "INVITATION_NOT_FOUND": "Bu davet kullanılmış, geri çekilmiş veya süresi dolmuş. Yenisini isteyin.",
+    "NO_ORGANIZATION": "Hesabınız hiçbir organizasyonun üyesi değil. Davet isteyin.",
+    "ORGANIZATION_NOT_FOUND": "Bu organizasyonun üyesi değilsiniz.",
+    "ORGANIZATION_EXISTS": "Bu adda bir organizasyon var.",
+    "ORGANIZATION_NOT_EMPTY": "Önce bu organizasyonun projelerini, sunucularını ve yedek hedeflerini silin. İlk organizasyon her zaman kalır."
   },
   "terminal": {
     "workspace": "Terminaller",
@@ -384,7 +400,8 @@
       "appearance": "Görünüm",
       "notifications": "Bildirimler",
       "cleanup": "Disk ve temizlik",
-      "git": "Git"
+      "git": "Git",
+      "team": "Ekip"
     },
     "kinds": {
       "page": "Sayfa",
@@ -423,5 +440,11 @@
     "traffic": "Ağ",
     "perSecond": "{{size}}/sn",
     "nothingRuns": "Şu anda çalışan bir şey yok."
+  },
+  "confirm": {
+    "title": "Siz olduğunuzu doğrulayın",
+    "description": "Bu işlem parolanızı ister. Beş dakika boyunca tekrar sorulmaz.",
+    "password": "Parolanız",
+    "submit": "Doğrula"
   }
 }

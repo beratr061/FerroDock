@@ -55,6 +55,7 @@ impl ProjectService {
         }
         Ok(records
             .into_iter()
+            .filter(|record| principal.projects.allows(Some(record.id)))
             .map(|record| {
                 let environments = grouped.remove(&record.id).unwrap_or_default();
                 Project::assemble(record, environments)

@@ -4,6 +4,9 @@ import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
 
 export type ApiKey = Schemas["ApiKeyDto"];
 export type Role = Schemas["RoleDto"];
+export type KeyScope = Schemas["KeyScopeDto"];
+
+export const KEY_SCOPES: KeyScope[] = ["read", "read:sensitive", "deploy", "write", "delete"];
 
 export const apiKeysQuery = queryOptions({
   queryKey: ["api-keys"],
