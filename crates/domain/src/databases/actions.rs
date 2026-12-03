@@ -1,7 +1,7 @@
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::databases::{DatabaseRecord, ResourceLimits};
 use ferrodock_infra::deploy_log::LogChunk;
-use ferrodock_infra::docker::{LogQuery, LogStream};
+use ferrodock_infra::docker::{ContainerStats, LogQuery, LogStream};
 use serde_json::json;
 
 use super::drivers::{connection_url, driver};
@@ -30,6 +30,16 @@ fn port_taken(error: AppError) -> AppError {
 }
 
 impl DatabaseService {
+    pub async fn stats(&self, principal: &Principal, id: Id) -> AppResult<Vec<ContainerStats>> {
+        let record = self.owned(principal, id).await?;
+        let (host, containers) = self.containers(&record).await?;
+        let running = containers
+            .into_iter()
+            .filter(|container| container.running)
+            .map(|container| (container.id, record.name.clone()));
+        Ok(host.docker.container_stats(running).await)
+    }
+
     pub async fn act(
         &self,
         actor: Actor<'_>,

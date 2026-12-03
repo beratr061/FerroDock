@@ -12,6 +12,7 @@ const application: Application = {
   description: "",
   strategy: "recreate",
   compose_trusted: false,
+  request_log: false,
   created_at: "",
   updated_at: "",
   source: {

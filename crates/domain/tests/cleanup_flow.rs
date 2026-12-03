@@ -96,6 +96,7 @@ async fn cleanups_run_on_schedule_by_hand_and_when_the_disk_fills(pool: PgPool) 
 
     let usage = |used_percent| DiskUsage {
         total_bytes: 100,
+        used_bytes: 90,
         available_bytes: 10,
         used_percent,
     };

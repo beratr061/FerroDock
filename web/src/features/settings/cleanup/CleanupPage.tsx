@@ -2,13 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
+import { formatBytes } from "@/shared/lib/formatBytes";
 import { InlineAlert } from "@/shared/ui";
 
 import { cleanupQuery, isRunning, type CleanupOverview } from "./api";
 import { CleanupActions } from "./CleanupActions";
 import { CleanupForm } from "./CleanupForm";
 import { CleanupHistory } from "./CleanupHistory";
-import { formatBytes } from "./formatBytes";
 
 function DiskUsage({ disk }: { disk: NonNullable<CleanupOverview["disk"]> }) {
   const { t, i18n } = useTranslation("settings");

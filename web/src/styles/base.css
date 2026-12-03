@@ -8,6 +8,7 @@
 @import "@fontsource/jetbrains-mono/latin-400.css";
 @import "./tokens.css";
 @import "./motion.css";
+@import "./charts.css";
 
 html {
   background: var(--bg);

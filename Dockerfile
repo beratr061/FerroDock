@@ -38,7 +38,8 @@ COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 COPY --from=backend /usr/local/bin/ferrodock /usr/local/bin/ferrodock
 USER ferrodock
-ENV FERRODOCK_BIND_ADDR=0.0.0.0:3000
+ENV FERRODOCK_BIND_ADDR=0.0.0.0:3000 \
+    MIMALLOC_ALLOW_THP=0
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
     CMD ["ferrodock", "healthcheck"]

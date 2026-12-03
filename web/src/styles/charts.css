@@ -1,0 +1,11 @@
+.chart .uplot {
+  font-family: var(--font-sans);
+}
+
+.chart .u-cursor-x {
+  border-right: 1px solid var(--border-strong);
+}
+
+.chart .u-cursor-pt {
+  border-color: var(--surface);
+}

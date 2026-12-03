@@ -10,6 +10,7 @@ docker run -d \
     --label com.docker.compose.project=ferrodock \
     --label com.docker.compose.service=traefik \
     --security-opt no-new-privileges:true \
+    --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 \
     -p 80:80 -p 443:443 -p 443:443/udp \
     -v /etc/ferrodock/traefik:/etc/traefik \
     traefik:v3.8.0 --configFile=/etc/traefik/traefik.yml

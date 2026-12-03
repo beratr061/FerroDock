@@ -51,6 +51,7 @@ services:
       - /etc/ferrodock/traefik/dynamic:/etc/ferrodock/proxy
       - /var/lib/ferrodock:/var/lib/ferrodock
       - /var/run/docker.sock:/var/run/docker.sock
+      - /proc/1/net/dev:/host/net/dev:ro
     group_add:
       - "${FERRODOCK_DOCKER_GID:?run deploy/install.sh to generate /etc/ferrodock/.env}"
     ports:
@@ -82,6 +83,11 @@ services:
       - ferrodock-network
     security_opt:
       - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
 
 secrets:
   postgres_password:

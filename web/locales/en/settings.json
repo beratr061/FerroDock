@@ -250,7 +250,9 @@
       "disk_high": "Disk is filling up",
       "cleanup_finished": "Cleanup finished",
       "update_available": "Panel update available",
-      "server_unreachable": "Server unreachable"
+      "server_unreachable": "Server unreachable",
+      "cpu_high": "CPU is busy",
+      "memory_high": "Memory is almost full"
     }
   },
   "cleanup": {

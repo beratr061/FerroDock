@@ -47,6 +47,7 @@ pub struct Application {
     pub deploy_key: Option<String>,
     pub strategy: Strategy,
     pub compose_trusted: bool,
+    pub request_log: bool,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
 }

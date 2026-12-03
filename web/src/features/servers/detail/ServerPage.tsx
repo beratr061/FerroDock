@@ -12,6 +12,7 @@ import { Button, InlineAlert, StatusBadge } from "@/shared/ui";
 import { panelTerminalQuery } from "../api";
 import { sshKeysQuery, type SshKey } from "../keys/api";
 import { serverAddress, STATUS_TONES } from "../presentation";
+import { UsagePanel } from "../usage/UsagePanel";
 import { ConnectionPanel } from "./ConnectionPanel";
 import { ContainersPanel } from "./ContainersPanel";
 import { SecurityPanel } from "./SecurityPanel";
@@ -54,7 +55,7 @@ function Header({ subject, owner }: { subject: Subject; owner: boolean }) {
   );
 }
 
-function TabContent({ tab, subject }: { tab: ServerTab; subject: Subject }) {
+function TabContent({ tab, subject, owner }: { tab: ServerTab; subject: Subject; owner: boolean }) {
   const { t } = useTranslation("servers");
   const { id, server, keys, terminalAllowed } = subject;
   if (tab === "settings") {
@@ -70,6 +71,9 @@ function TabContent({ tab, subject }: { tab: ServerTab; subject: Subject }) {
   }
   if (server && !server.host_key_fingerprint) {
     return <p className="text-muted">{t("notConnected")}</p>;
+  }
+  if (tab === "usage") {
+    return <UsagePanel server={id} owner={owner} />;
   }
   return tab === "security" ? <SecurityPanel server={id} /> : <ContainersPanel server={id} />;
 }
@@ -98,15 +102,16 @@ function useSubject(id: string): { subject: Subject | null; owner: boolean; erro
 }
 
 function SubjectView({ subject, owner }: { subject: Subject; owner: boolean }) {
+  const { t } = useTranslation("servers");
   const tabParam = useRouterState({ select: (state) => state.location.search.tab });
-  const tab = owner ? serverTab(tabParam) : "containers";
+  const tab = serverTab(tabParam, owner);
   return (
     <>
       <Header subject={subject} owner={owner} />
       {owner && subject.server ? <ConnectionPanel server={subject.server} keys={subject.keys} /> : null}
-      {owner ? <ServerTabs serverId={subject.id} active={tab} /> : null}
-      <div role={owner ? "tabpanel" : undefined} className="flex flex-col gap-6">
-        <TabContent tab={tab} subject={subject} />
+      <ServerTabs serverId={subject.id} active={tab} owner={owner} />
+      <div role="tabpanel" aria-label={t(`tabs.${tab}`)} className="flex flex-col gap-6">
+        <TabContent tab={tab} subject={subject} owner={owner} />
       </div>
     </>
   );

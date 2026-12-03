@@ -113,7 +113,7 @@ impl Runtime {
                 docker.remove_volume(&volume).await?;
             }
         }
-        host.proxy.publish(&application_key(id), &[]).await
+        host.proxy.publish(&application_key(id), &[], false).await
     }
 
     async fn remove_stack(&self, host: &Host, id: Id, remove_data: bool) -> AppResult<()> {

@@ -26,7 +26,8 @@
     "containers": "Konteynerler",
     "tasks": "Görevler",
     "security": "Güvenlik",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "usage": "Kullanım"
   },
   "wizard": {
     "key": "Adım 1/3: FerroDock'un giriş yapacağı SSH anahtarı",
@@ -188,5 +189,38 @@
     "removing": "Kaldırılıyor"
   },
   "protected": "Panel",
-  "protectedHint": "FerroDock kontrol düzleminin parçası; kurulum betiğiyle yönetilir."
+  "protectedHint": "FerroDock kontrol düzleminin parçası; kurulum betiğiyle yönetilir.",
+  "usage": {
+    "title": "Sunucu kullanımı",
+    "description": "Dakikada bir ölçülür, 24 saat saklanır.",
+    "span": "Zaman aralığı",
+    "spans": {
+      "1h": "1 saat",
+      "6h": "6 saat",
+      "24h": "24 saat"
+    },
+    "empty": "Bu aralıkta henüz ölçüm yok. İlki iki dakika içinde gelir.",
+    "off": "Bu sunucu için ölçüm kapalı.",
+    "cpu": "CPU",
+    "memory": "Bellek",
+    "disk": "Disk",
+    "received": "Gelen",
+    "sent": "Giden",
+    "memoryOf": "Bellek (toplam {{total}})",
+    "diskOf": "Disk (toplam {{total}})",
+    "traffic": "Ağ",
+    "perSecond": "{{size}}/sn",
+    "limits": {
+      "title": "Ölçüm ve uyarılar",
+      "description": "CPU veya bellek beş dakika sınırın üstünde kalırsa ya da disk sınırı aşarsa bu olayları izleyen kanallara mesaj gider. Altı saatte bir hatırlatılır.",
+      "enabled": "Bu sunucuyu ölç",
+      "cpu": "CPU sınırı (%)",
+      "memory": "Bellek sınırı (%)",
+      "disk": "Disk sınırı (%)",
+      "invalid": "{{min}} ile {{max}} arasında bir sayı girin ya da boş bırakın.",
+      "hint": "Uyarı istemiyorsanız alanı boş bırakın.",
+      "panelDisk": "Uyarı istemiyorsanız alanı boş bırakın. Bu sunucunun disk sınırı Ayarlar, Temizlik altında.",
+      "save": "Kaydet"
+    }
+  }
 }

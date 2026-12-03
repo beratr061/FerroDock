@@ -7,6 +7,7 @@ import { errorMessage } from "@/shared/lib/errors";
 import { ServerLabel } from "@/shared/servers";
 import { TasksPanel } from "@/shared/tasks";
 import { InlineAlert } from "@/shared/ui";
+import { LiveUsage } from "@/shared/usage";
 
 import { applicationQuery, type Application } from "./api";
 import { ApplicationSettings } from "./ApplicationSettings";
@@ -21,6 +22,7 @@ import { DeployKeyPanel } from "./DeployKeyPanel";
 import { DomainsPanel } from "./domains/DomainsPanel";
 import { FilesPanel } from "./files/FilesPanel";
 import { LogsPanel } from "./logs/LogsPanel";
+import { RequestsPanel } from "./requests/RequestsPanel";
 import { RuntimePanel } from "./runtime/RuntimePanel";
 import { VolumeBackups } from "./runtime/VolumeBackups";
 import { defaultPort, isCompose, sourceSummary, usesHttpsGit } from "./sourceForm";
@@ -29,12 +31,49 @@ import { GitCredentialPanel } from "./credentials/GitCredentialPanel";
 import { applicationTab, type ApplicationTab } from "./tabs";
 import { VariablesPanel } from "./variables/VariablesPanel";
 
+function StorageTab({ application }: { application: Application }) {
+  return (
+    <>
+      <RuntimePanel application={application} />
+      {isCompose(application) ? null : (
+        <>
+          <FilesPanel applicationId={application.id} />
+          <WorkloadPanel applicationId={application.id} />
+        </>
+      )}
+      <VolumeBackups application={application} />
+    </>
+  );
+}
+
+function SettingsTab({ application }: { application: Application }) {
+  return (
+    <>
+      <ApplicationSettings application={application} />
+      <DeliveryPanel application={application} />
+      {application.source.kind === "git" ? <WebhookPanel application={application} /> : null}
+      {isCompose(application) ? (
+        <>
+          <ComposeTrustPanel application={application} />
+          <ComposePreviewPanel applicationId={application.id} />
+        </>
+      ) : null}
+      <DeployKeyPanel application={application} />
+      {usesHttpsGit(application) ? <GitCredentialPanel applicationId={application.id} /> : null}
+    </>
+  );
+}
+
 function TabContent({ tab, application }: { tab: ApplicationTab; application: Application }) {
   switch (tab) {
     case "deployments":
       return <DeploymentsPanel application={application} />;
     case "logs":
       return <LogsPanel applicationId={application.id} />;
+    case "usage":
+      return <LiveUsage owner={{ kind: "application", id: application.id }} />;
+    case "requests":
+      return <RequestsPanel applicationId={application.id} />;
     case "environment":
       return <VariablesPanel application={application} />;
     case "domains":
@@ -46,36 +85,11 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
         />
       );
     case "storage":
-      return (
-        <>
-          <RuntimePanel application={application} />
-          {isCompose(application) ? null : (
-            <>
-              <FilesPanel applicationId={application.id} />
-              <WorkloadPanel applicationId={application.id} />
-            </>
-          )}
-          <VolumeBackups application={application} />
-        </>
-      );
+      return <StorageTab application={application} />;
     case "tasks":
       return <TasksPanel owner={{ kind: "application", id: application.id, compose: isCompose(application) }} />;
     case "settings":
-      return (
-        <>
-          <ApplicationSettings application={application} />
-          <DeliveryPanel application={application} />
-          {application.source.kind === "git" ? <WebhookPanel application={application} /> : null}
-          {isCompose(application) ? (
-            <>
-              <ComposeTrustPanel application={application} />
-              <ComposePreviewPanel applicationId={application.id} />
-            </>
-          ) : null}
-          <DeployKeyPanel application={application} />
-          {usesHttpsGit(application) ? <GitCredentialPanel applicationId={application.id} /> : null}
-        </>
-      );
+      return <SettingsTab application={application} />;
   }
 }
 

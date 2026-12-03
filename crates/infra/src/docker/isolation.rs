@@ -83,7 +83,7 @@ impl DockerEngine {
         Ok(())
     }
 
-    async fn proxy_containers(&self) -> AppResult<Vec<(String, Vec<String>)>> {
+    pub(super) async fn proxy_containers(&self) -> AppResult<Vec<(String, Vec<String>)>> {
         let labels = vec![
             format!("{COMPOSE_PROJECT_LABEL}={CONTROL_PLANE_PROJECT}"),
             format!("{COMPOSE_SERVICE_LABEL}={PROXY_SERVICE}"),

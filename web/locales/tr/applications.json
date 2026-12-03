@@ -223,7 +223,9 @@
     "domains": "Domainler",
     "storage": "Depolama",
     "tasks": "Görevler",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "usage": "Kullanım",
+    "requests": "İstekler"
   },
   "composeTrust": {
     "title": "Güvenilir stack",
@@ -346,5 +348,26 @@
       "empty": "Henüz görev yok. Günlük döndürme ya da dosya kopyalama gibi işler için bir tane ekleyin.",
       "commandHint": "Konteynerde değil, sunucunun kendisinde sh ile çalışır."
     }
+  },
+  "requests": {
+    "title": "İstekler",
+    "description": "Bu uygulamanın domainlerine gelen ziyaretler, proxy logundan okunur. Adreslerin sorgu kısmı saklanmaz. Log dolunca eski kayıtlar silinir.",
+    "turnOn": "Aç",
+    "turnOff": "Kapat",
+    "outcome": "Sonuç",
+    "all": "Tümü",
+    "outcomes": {
+      "successful": "Başarılı",
+      "redirected": "Yönlendirildi",
+      "refused": "İstemci hatası",
+      "failed": "Sunucu hatası"
+    },
+    "search": "Ara",
+    "searchHint": "Yol, host veya adres",
+    "typical": "Tipik süre",
+    "slow": "En yavaş %5",
+    "milliseconds": "{{value}} ms",
+    "empty": "Henüz istek yok. Ziyaretler görünmüyorsa proxy'yi güncellemek için panel sunucusunda install.sh'ı, uzak sunucuda Kurulum'u yeniden çalıştırın.",
+    "noMatch": "Bu filtreye uyan istek yok."
   }
 }

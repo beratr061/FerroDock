@@ -22,6 +22,10 @@ pub enum NoticeKind {
     TaskFailed,
     #[serde(rename = "container.crash_loop")]
     CrashLoop,
+    #[serde(rename = "cpu.high")]
+    CpuHigh,
+    #[serde(rename = "memory.high")]
+    MemoryHigh,
     #[serde(rename = "disk.high")]
     DiskHigh,
     #[serde(rename = "cleanup.finished")]
@@ -33,7 +37,7 @@ pub enum NoticeKind {
 }
 
 impl NoticeKind {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 14] = [
         Self::DeploymentSucceeded,
         Self::DeploymentFailed,
         Self::BackupSucceeded,
@@ -42,6 +46,8 @@ impl NoticeKind {
         Self::TaskSucceeded,
         Self::TaskFailed,
         Self::CrashLoop,
+        Self::CpuHigh,
+        Self::MemoryHigh,
         Self::DiskHigh,
         Self::CleanupFinished,
         Self::ServerUnreachable,
@@ -58,6 +64,8 @@ impl NoticeKind {
             Self::TaskSucceeded => "task.succeeded",
             Self::TaskFailed => "task.failed",
             Self::CrashLoop => "container.crash_loop",
+            Self::CpuHigh => "cpu.high",
+            Self::MemoryHigh => "memory.high",
             Self::DiskHigh => "disk.high",
             Self::CleanupFinished => "cleanup.finished",
             Self::ServerUnreachable => "server.unreachable",
@@ -77,6 +85,8 @@ impl NoticeKind {
                 | Self::BackupMissed
                 | Self::TaskFailed
                 | Self::CrashLoop
+                | Self::CpuHigh
+                | Self::MemoryHigh
                 | Self::DiskHigh
                 | Self::ServerUnreachable
         )

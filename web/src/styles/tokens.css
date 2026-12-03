@@ -22,6 +22,10 @@
   --status-danger-border: #e09a9a;
   --status-info: #124c96;
   --status-info-border: #99bbe8;
+  --chart-1: #5e6ad2;
+  --chart-2: #c2571a;
+  --chart-line: 2;
+  --chart-font: 11px "Inter", system-ui, sans-serif;
   --shadow-overlay: 0 12px 32px #0f10111f;
   --qr-module: #0f1011;
   --qr-quiet: #ffffff;
@@ -61,6 +65,8 @@
   --status-danger-border: #6f4141;
   --status-info: #7dbdff;
   --status-info-border: #3b5570;
+  --chart-1: #6f7bdc;
+  --chart-2: #c9803a;
   --shadow-overlay: 0 12px 32px #000000b3;
 }
 
@@ -87,6 +93,8 @@
   --color-danger-border: var(--status-danger-border);
   --color-info: var(--status-info);
   --color-info-border: var(--status-info-border);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
   --color-qr-module: var(--qr-module);
   --color-qr-quiet: var(--qr-quiet);
   --radius-control: var(--radius-control);

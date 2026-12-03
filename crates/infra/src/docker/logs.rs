@@ -47,23 +47,36 @@ fn to_line(output: LogOutput) -> Option<LogLine> {
 
 impl DockerEngine {
     pub fn container_logs(&self, reference: &str, query: LogQuery) -> AppResult<LogStream> {
-        let reference = validate_reference(reference)?.to_owned();
-        let tail = query.tail.min(MAX_TAIL_LINES).to_string();
+        let reference = validate_reference(reference)?;
+        let tail = query.tail.min(MAX_TAIL_LINES);
+        Ok(self.open_logs(reference, LogQuery { tail, ..query }))
+    }
+
+    pub async fn proxy_logs(&self, tail: u32) -> AppResult<Option<LogStream>> {
+        let proxy = self.proxy_containers().await?.into_iter().next();
+        let query = LogQuery {
+            tail,
+            follow: false,
+        };
+        Ok(proxy.map(|(id, _)| self.open_logs(&id, query)))
+    }
+
+    fn open_logs(&self, reference: &str, query: LogQuery) -> LogStream {
         let options = LogsOptionsBuilder::new()
             .stdout(true)
             .stderr(true)
             .follow(query.follow)
-            .tail(&tail)
+            .tail(&query.tail.to_string())
             .build();
         let stream = self
             .client
-            .logs(&reference, Some(options))
+            .logs(reference, Some(options))
             .filter_map(|item| async move {
                 match item {
                     Ok(output) => to_line(output).map(Ok),
                     Err(error) => Some(Err(docker_error(error))),
                 }
             });
-        Ok(Box::pin(stream))
+        Box::pin(stream)
     }
 }

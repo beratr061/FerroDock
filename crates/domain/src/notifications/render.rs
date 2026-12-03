@@ -19,6 +19,8 @@ fn heading(kind: NoticeKind, language: Language) -> &'static str {
             "Container keeps restarting",
             "Container sürekli yeniden başlıyor",
         ),
+        NoticeKind::CpuHigh => ("Processor is busy", "İşlemci çok meşgul"),
+        NoticeKind::MemoryHigh => ("Memory is running out", "Bellek azalıyor"),
         NoticeKind::DiskHigh => ("Disk is filling up", "Disk doluyor"),
         NoticeKind::CleanupFinished => ("Docker cleanup finished", "Docker temizliği bitti"),
         NoticeKind::ServerUnreachable => ("Server unreachable", "Sunucuya ulaşılamıyor"),
@@ -36,7 +38,7 @@ fn label(field: NoticeField, language: Language) -> &'static str {
         NoticeField::Reclaimed => ("Space freed", "Açılan alan"),
         NoticeField::Restarts => ("Restarts", "Yeniden başlama"),
         NoticeField::Size => ("Size", "Boyut"),
-        NoticeField::Usage => ("Usage", "Doluluk"),
+        NoticeField::Usage => ("Usage", "Kullanım"),
         NoticeField::Version => ("Version", "Sürüm"),
     };
     pick(language, en, tr)

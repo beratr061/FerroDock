@@ -47,6 +47,7 @@ pub struct ApplicationRecord {
     pub strategy: String,
     pub active_container: Option<String>,
     pub compose_trusted: bool,
+    pub request_log: bool,
     pub server_id: Option<Id>,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
@@ -93,6 +94,7 @@ pub trait ApplicationRepo: Send + Sync + 'static {
     async fn update(&self, id: Id, fields: ApplicationFields) -> AppResult<ApplicationRecord>;
     async fn set_active_container(&self, id: Id, container: Option<&str>) -> AppResult<()>;
     async fn set_compose_trusted(&self, id: Id, trusted: bool) -> AppResult<()>;
+    async fn set_request_log(&self, id: Id, enabled: bool) -> AppResult<()>;
     async fn delete(&self, id: Id) -> AppResult<bool>;
     async fn git_credential(&self, id: Id) -> AppResult<Option<GitCredentialRecord>>;
     async fn set_git_credential(

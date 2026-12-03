@@ -16,13 +16,15 @@ FerroDock deploys applications, Docker Compose stacks and managed databases on y
 - **Scheduled tasks:** commands inside an application container, or on a server if its owner allows it, on a cron schedule with a time zone and a time limit, with a log for every run.
 - **Notifications** to Slack, Discord, Telegram, email, ntfy, Gotify or a signed webhook. Each channel chooses its events, such as failed deployments, overdue backups, crashing containers or a full disk or an unreachable server.
 - **Docker cleanup** by hand, on a schedule or when the disk fills up. It keeps rollback images and named volumes, and waits for running deployments.
+- **Metrics without an agent**: processor, memory, disk and network of every server for the last 24 hours, live container usage while you watch, and alerts when a limit is passed.
+- **Request log** per application, read from the proxy: outcomes, response times and the latest requests, without query strings. Off by default. After updating from an older version, run `install.sh` again, and Setup again on remote servers.
 - **Web terminal** into containers and, if allowed, servers: WebGL rendering, reconnect after a network drop, a mobile key bar.
 - **Live view:** container status, logs and stats over a single WebSocket.
 - **Security:** first-owner setup token, Argon2id passwords, lockout, scoped API keys, roles (owner, admin, developer, viewer), audit log, rate limiting and strict security headers.
 - **Self-update:** signed release manifest, a backup before every update, a health-gated switch and automatic rollback.
 - **Interface:** English and Turkish, light and dark themes, works down to phone width, and a Ctrl/Cmd+K command palette.
 
-Not yet: inviting team members, building on a separate server, moving workloads between servers, metrics charts and preview deployments. The roadmap is in `docs/adr/0001-architecture.md`.
+Not yet: inviting team members, building on a separate server, moving workloads between servers and preview deployments. The roadmap is in `docs/adr/0001-architecture.md`.
 
 ## Install on a server
 

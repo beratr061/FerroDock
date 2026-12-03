@@ -13,8 +13,8 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    backups, cleanup, container_events, databases, jobs, log_sweep, monitors, scheduled_tasks,
-    servers, wiring,
+    backups, cleanup, container_events, databases, jobs, log_sweep, monitoring, monitors,
+    scheduled_tasks, servers, wiring,
 };
 
 const SESSION_PURGE_INTERVAL: Duration = Duration::from_secs(3600);
@@ -86,6 +86,7 @@ fn schedule_upkeep(
     );
     scheduled_tasks::schedule(state.scheduled_tasks.clone(), background.clone());
     cleanup::schedule(state.cleanup.clone(), background.clone());
+    monitoring::schedule(state.monitoring.clone(), background.clone());
     monitors::watch_updates(
         state.updates.clone(),
         state.notifications.clone(),

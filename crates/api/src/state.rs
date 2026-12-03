@@ -10,6 +10,7 @@ use ferrodock_domain::cleanup::CleanupService;
 use ferrodock_domain::databases::DatabaseService;
 use ferrodock_domain::deployments::DeploymentService;
 use ferrodock_domain::domains::DomainService;
+use ferrodock_domain::monitoring::MonitoringService;
 use ferrodock_domain::notifications::NotificationService;
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::runtime_config::RuntimeConfigService;
@@ -54,6 +55,7 @@ pub struct AppState {
     pub scheduled_backups: ScheduledBackupService,
     pub scheduled_tasks: ScheduledTaskService,
     pub cleanup: CleanupService,
+    pub monitoring: MonitoringService,
     pub notifications: NotificationService,
     pub terminal: TerminalService,
     pub backups: BackupService,

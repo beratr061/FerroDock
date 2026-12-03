@@ -7,6 +7,7 @@ import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { ServerLabel } from "@/shared/servers";
 import { Button, InlineAlert, StatusBadge } from "@/shared/ui";
+import { LiveUsage } from "@/shared/usage";
 
 import { ActivityPanel } from "./ActivityPanel";
 import { databaseQuery, useDatabaseAction, type Database } from "./api";
@@ -95,6 +96,7 @@ export function DatabasePage() {
           ) : null}
           <ConnectionPanel database={data} />
           <ActivityPanel database={data} />
+          {data.status === "running" ? <LiveUsage owner={{ kind: "database", id: data.id }} /> : null}
           <BackupsPanel target={{ kind: "database", id: data.id }} title={t("backups.title")} description={t("backups.description")} />
           <ExternalPortPanel key={data.external_port ?? "none"} database={data} />
           <LimitsPanel key={`${data.memory_limit_mb ?? "-"}:${data.cpu_limit_millis ?? "-"}`} database={data} />

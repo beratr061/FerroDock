@@ -14,6 +14,7 @@ mod git_credentials;
 mod health;
 mod identity;
 mod logs;
+mod monitoring;
 mod operations;
 mod projects;
 mod realtime;
@@ -64,6 +65,7 @@ pub(crate) use environments::{__path_create_environment, __path_delete_environme
 pub(crate) use git_credentials::GitCredentialApi;
 pub(crate) use health::__path_check;
 pub(crate) use logs::__path_container_logs;
+pub(crate) use monitoring::monitoring_document;
 pub(crate) use operations::operations_document;
 pub(crate) use projects::{
     __path_create_project, __path_delete_project, __path_get_project, __path_list_projects,
@@ -233,4 +235,5 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .merge(scheduled_backups::scheduled_backup_routes())
         .merge(operations::operations_routes())
         .merge(servers::server_routes())
+        .merge(monitoring::monitoring_routes())
 }

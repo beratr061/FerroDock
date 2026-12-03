@@ -31,10 +31,10 @@ pub struct Routing {
 #[derive(Clone)]
 pub struct DomainService {
     domains: Arc<dyn DomainRepo>,
-    applications: Arc<dyn ApplicationRepo>,
-    fleet: Fleet,
+    pub(super) applications: Arc<dyn ApplicationRepo>,
+    pub(super) fleet: Fleet,
     settings: DomainSettings,
-    audit: AuditLog,
+    pub(super) audit: AuditLog,
 }
 
 impl std::fmt::Debug for DomainService {
@@ -213,7 +213,7 @@ impl DomainService {
             .ok_or_else(|| AppError::not_found("DOMAIN_NOT_FOUND"))
     }
 
-    async fn sync(&self, application: &ApplicationRecord) -> AppResult<()> {
+    pub(super) async fn sync(&self, application: &ApplicationRecord) -> AppResult<()> {
         let domains = self.domains.list(application.id).await?;
         let host = self.fleet.host(application.server_id).await?;
         publish_routes(&host.proxy, application, domains)
@@ -221,7 +221,11 @@ impl DomainService {
             .map_err(|error| AppError::validation("PROXY_WRITE_FAILED").with_source(error))
     }
 
-    async fn owned(&self, principal: &Principal, id: Id) -> AppResult<ApplicationRecord> {
+    pub(super) async fn owned(
+        &self,
+        principal: &Principal,
+        id: Id,
+    ) -> AppResult<ApplicationRecord> {
         self.applications
             .find(principal.organization_id, id)
             .await?

@@ -6,6 +6,7 @@ mod delivery;
 mod healthcheck;
 mod jobs;
 mod log_sweep;
+mod monitoring;
 mod monitors;
 mod notifications;
 mod scheduled_tasks;

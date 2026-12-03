@@ -55,6 +55,8 @@ const RULES: Rule[] = [
   { foreground: "focus-ring", backgrounds: SURFACES, minimum: UI },
   { foreground: "on-primary", backgrounds: ["primary"], minimum: AA },
   { foreground: "on-primary", backgrounds: ["primary-hover"], minimum: AA },
+  { foreground: "chart-1", backgrounds: ["surface"], minimum: UI },
+  { foreground: "chart-2", backgrounds: ["surface"], minimum: UI },
   ...STATUSES.map((status) => ({
     foreground: `status-${status}`,
     backgrounds: ["surface", "surface-raised"],

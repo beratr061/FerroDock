@@ -14,9 +14,11 @@ mod docker;
 mod domain_options;
 mod domains;
 mod git_credentials;
+mod monitoring;
 mod notifications;
 mod password;
 mod projects;
+mod request_log;
 mod runtime_config;
 mod scheduled_backups;
 mod scheduled_tasks;
@@ -67,6 +69,9 @@ pub use domains::{
     UpdateDomainRequest,
 };
 pub use git_credentials::{GitCredentialDto, GitCredentialRequest};
+pub use monitoring::{
+    ContainerStatsDto, MonitoringDto, MonitoringQuery, MonitoringSettingsDto, ReadingDto, SpanDto,
+};
 pub use notifications::{
     ChannelSettingsDto, EmailSecurityDto, EmailSettingsDto, NotificationChannelDto,
     NotificationChannelRequest, NotificationLanguageDto,
@@ -75,6 +80,9 @@ pub use password::Password;
 pub use projects::{
     CreateEnvironmentRequest, CreateProjectRequest, EnvironmentDto, ProjectDto,
     UpdateProjectRequest,
+};
+pub use request_log::{
+    LoggedRequestDto, RequestLogDto, RequestLogQuery, RequestLogRequest, StatusCountsDto,
 };
 pub use runtime_config::{MountDto, MountKindDto, PortDto, ProtocolDto, RuntimeConfigDto};
 pub use scheduled_backups::{

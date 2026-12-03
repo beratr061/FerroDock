@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 import type { Icon } from "@phosphor-icons/react";
 import {
+  ArrowsLeftRightIcon,
   BracketsCurlyIcon,
+  ChartLineIcon,
   ClockIcon,
   GearSixIcon,
   GlobeIcon,
@@ -19,6 +21,8 @@ import { APPLICATION_TABS, type ApplicationTab } from "./tabs";
 const ICONS: Record<ApplicationTab, Icon> = {
   deployments: RocketLaunchIcon,
   logs: ScrollIcon,
+  usage: ChartLineIcon,
+  requests: ArrowsLeftRightIcon,
   environment: BracketsCurlyIcon,
   domains: GlobeIcon,
   storage: HardDrivesIcon,

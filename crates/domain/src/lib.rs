@@ -6,6 +6,7 @@ pub mod cleanup;
 pub mod databases;
 pub mod deployments;
 pub mod domains;
+pub mod monitoring;
 pub mod notifications;
 pub mod projects;
 pub mod resources;

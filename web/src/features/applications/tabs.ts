@@ -1,4 +1,4 @@
-export const APPLICATION_TABS = ["deployments", "logs", "environment", "domains", "storage", "tasks", "settings"] as const;
+export const APPLICATION_TABS = ["deployments", "logs", "usage", "requests", "environment", "domains", "storage", "tasks", "settings"] as const;
 
 export type ApplicationTab = (typeof APPLICATION_TABS)[number];
 

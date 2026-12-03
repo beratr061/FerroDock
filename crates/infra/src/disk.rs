@@ -3,6 +3,7 @@ use std::path::Path;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DiskUsage {
     pub total_bytes: u64,
+    pub used_bytes: u64,
     pub available_bytes: u64,
     pub used_percent: u8,
 }
@@ -18,6 +19,7 @@ impl DiskUsage {
         let percent = (u128::from(used) * 100).div_ceil(u128::from(usable));
         Some(Self {
             total_bytes: total * size,
+            used_bytes: used * size,
             available_bytes: available * size,
             used_percent: u8::try_from(percent).unwrap_or(100),
         })

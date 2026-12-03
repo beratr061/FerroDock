@@ -250,7 +250,9 @@
       "disk_high": "Disk doluyor",
       "cleanup_finished": "Temizlik bitti",
       "update_available": "Panel güncellemesi var",
-      "server_unreachable": "Sunucuya ulaşılamıyor"
+      "server_unreachable": "Sunucuya ulaşılamıyor",
+      "cpu_high": "CPU yoğun",
+      "memory_high": "Bellek doluyor"
     }
   },
   "cleanup": {

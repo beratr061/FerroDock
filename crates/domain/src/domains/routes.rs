@@ -60,6 +60,10 @@ pub async fn publish_routes(
 ) -> AppResult<()> {
     let routes = routes_for(application, domains);
     proxy
-        .publish(&application_key(application.id), &routes)
+        .publish(
+            &application_key(application.id),
+            &routes,
+            application.request_log,
+        )
         .await
 }

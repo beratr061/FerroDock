@@ -1,8 +1,8 @@
 import { useTranslation } from "@/shared/i18n";
+import { formatBytes } from "@/shared/lib/formatBytes";
 import { StatusBadge, type StatusTone } from "@/shared/ui";
 
 import type { CleanupRun } from "./api";
-import { formatBytes } from "./formatBytes";
 
 const TONES: Record<CleanupRun["status"], StatusTone> = {
   queued: "info",

@@ -259,7 +259,8 @@
     "SSH_KEY_LIMIT": "En fazla {{max}} anahtar kaydedebilirsiniz.",
     "SSH_KEY_NAME_INVALID": "En fazla 100 karakterlik bir ad girin.",
     "SSH_KEY_NOT_FOUND": "Bu anahtar artık yok.",
-    "SSH_KEY_UNSUPPORTED": "Ed25519 ya da ECDSA anahtarı kullanın."
+    "SSH_KEY_UNSUPPORTED": "Ed25519 ya da ECDSA anahtarı kullanın.",
+    "MONITORING_LIMIT_INVALID": "Sınırlar yüzde {{min}} ile {{max}} arasında olmalı."
   },
   "terminal": {
     "workspace": "Terminaller",
@@ -371,5 +372,23 @@
       "weekly": "Her pazar 04:00",
       "custom": "Özel (cron)"
     }
+  },
+  "charts": {
+    "now": "Şimdi",
+    "summary": "{{label}}: şu an {{now}}, en yüksek {{top}}."
+  },
+  "usage": {
+    "live": "Canlı kullanım",
+    "liveDescription": "Bu sayfa açıkken birkaç saniyede bir Docker'dan okunur. Hiçbir şey saklanmaz.",
+    "containers": "Konteynerler",
+    "cpu": "CPU",
+    "memory": "Bellek",
+    "received": "Gelen",
+    "sent": "Giden",
+    "cpuOfCore": "CPU (%100 = bir çekirdek)",
+    "memoryOf": "Bellek (sınır {{limit}})",
+    "traffic": "Ağ",
+    "perSecond": "{{size}}/sn",
+    "nothingRuns": "Şu anda çalışan bir şey yok."
   }
 }

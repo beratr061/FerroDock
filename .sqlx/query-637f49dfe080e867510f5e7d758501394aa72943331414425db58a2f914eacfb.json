@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT date_bin($3, taken_at, 'epoch') AS \"taken_at!\",\n             avg(cpu_percent)::real AS \"cpu_percent!\",\n             avg(memory_used)::bigint AS \"memory_used!\",\n             max(memory_total) AS \"memory_total!\",\n             max(disk_used) AS \"disk_used!\",\n             max(disk_total) AS \"disk_total!\",\n             avg(received_per_second)::bigint AS received_per_second,\n             avg(sent_per_second)::bigint AS sent_per_second\n             FROM server_readings\n             WHERE server_id IS NOT DISTINCT FROM $1 AND taken_at >= $2\n             GROUP BY 1 ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "taken_at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "cpu_percent!",
+        "type_info": "Float4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "memory_used!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "memory_total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "disk_used!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "disk_total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "received_per_second",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "sent_per_second",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Interval"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "637f49dfe080e867510f5e7d758501394aa72943331414425db58a2f914eacfb"
+}

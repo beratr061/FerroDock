@@ -62,6 +62,7 @@ pub struct ApplicationDto {
     pub deploy_key: Option<String>,
     pub strategy: StrategyDto,
     pub compose_trusted: bool,
+    pub request_log: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
     pub created_at: OffsetDateTime,
@@ -163,6 +164,7 @@ impl From<Application> for ApplicationDto {
             deploy_key: application.deploy_key,
             strategy: application.strategy.into(),
             compose_trusted: application.compose_trusted,
+            request_log: application.request_log,
             created_at: application.created_at,
             updated_at: application.updated_at,
         }

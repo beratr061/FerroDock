@@ -259,7 +259,8 @@
     "SSH_KEY_LIMIT": "You can save at most {{max}} keys.",
     "SSH_KEY_NAME_INVALID": "Enter a name of at most 100 characters.",
     "SSH_KEY_NOT_FOUND": "That key no longer exists.",
-    "SSH_KEY_UNSUPPORTED": "Use an Ed25519 or ECDSA key."
+    "SSH_KEY_UNSUPPORTED": "Use an Ed25519 or ECDSA key.",
+    "MONITORING_LIMIT_INVALID": "Limits must be between {{min}} and {{max}} percent."
   },
   "terminal": {
     "workspace": "Terminals",
@@ -371,5 +372,23 @@
       "weekly": "Every Sunday at 04:00",
       "custom": "Custom (cron)"
     }
+  },
+  "charts": {
+    "now": "Now",
+    "summary": "{{label}}: now {{now}}, highest {{top}}."
+  },
+  "usage": {
+    "live": "Live usage",
+    "liveDescription": "Read from Docker every few seconds while this page is open. Nothing is stored.",
+    "containers": "Containers",
+    "cpu": "CPU",
+    "memory": "Memory",
+    "received": "Received",
+    "sent": "Sent",
+    "cpuOfCore": "CPU (100% = one core)",
+    "memoryOf": "Memory (limit {{limit}})",
+    "traffic": "Network",
+    "perSecond": "{{size}}/s",
+    "nothingRuns": "Nothing is running right now."
   }
 }

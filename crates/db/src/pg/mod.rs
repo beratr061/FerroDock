@@ -18,6 +18,7 @@ mod git_credentials;
 mod identity;
 mod jobs;
 mod login_attempts;
+mod monitoring;
 mod notifications;
 mod owners;
 mod projects;

@@ -72,7 +72,7 @@ impl ApplicationRepo for PgStore {
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
-             a.active_container, a.compose_trusted, a.server_id, a.created_at, a.updated_at
+             a.active_container, a.compose_trusted, a.request_log, a.server_id, a.created_at, a.updated_at
              FROM applications a
              JOIN environments e ON e.id = a.environment_id
              JOIN projects p ON p.id = e.project_id
@@ -94,7 +94,7 @@ impl ApplicationRepo for PgStore {
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
-             a.active_container, a.compose_trusted, a.server_id, a.created_at, a.updated_at
+             a.active_container, a.compose_trusted, a.request_log, a.server_id, a.created_at, a.updated_at
              FROM applications a
              JOIN environments e ON e.id = a.environment_id
              JOIN projects p ON p.id = e.project_id
@@ -163,6 +163,18 @@ impl ApplicationRepo for PgStore {
         .map_err(db_error)
     }
 
+    async fn set_request_log(&self, id: Id, enabled: bool) -> AppResult<()> {
+        sqlx::query!(
+            "UPDATE applications SET request_log = $2, updated_at = now() WHERE id = $1",
+            id.as_uuid(),
+            enabled
+        )
+        .execute(&self.pool)
+        .await
+        .map(|_| ())
+        .map_err(db_error)
+    }
+
     async fn delete(&self, id: Id) -> AppResult<bool> {
         sqlx::query!("DELETE FROM applications WHERE id = $1", id.as_uuid())
             .execute(&self.pool)
@@ -192,7 +204,7 @@ impl PgStore {
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
              a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
-             a.active_container, a.compose_trusted, a.server_id, a.created_at, a.updated_at
+             a.active_container, a.compose_trusted, a.request_log, a.server_id, a.created_at, a.updated_at
              FROM applications a JOIN environments e ON e.id = a.environment_id
              WHERE a.id = $1",
             id.as_uuid()

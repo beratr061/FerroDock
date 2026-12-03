@@ -56,7 +56,7 @@ impl ProxyRoutes {
         !matches!(self, Self::Disabled)
     }
 
-    pub async fn publish(&self, app: &str, routes: &[Route]) -> AppResult<()> {
+    pub async fn publish(&self, app: &str, routes: &[Route], request_log: bool) -> AppResult<()> {
         let name = format!("app-{app}.yml");
         let remote_path = format!("{REMOTE_PROXY_DIR}/{name}");
         if routes.is_empty() {
@@ -66,7 +66,8 @@ impl ProxyRoutes {
                 Self::Remote(host) => host.remove_path(&remote_path).await,
             };
         }
-        let body = serde_json::to_vec_pretty(&render(app, routes)).map_err(AppError::internal)?;
+        let body = serde_json::to_vec_pretty(&render(app, routes, request_log))
+            .map_err(AppError::internal)?;
         match self {
             Self::Disabled => Ok(()),
             Self::Local(dir) => write_local(dir, &name, body).await,

@@ -171,6 +171,7 @@ impl TryFrom<ApplicationRecord> for Application {
             slug: record.slug,
             description: record.description,
             compose_trusted: record.compose_trusted,
+            request_log: record.request_log,
             created_at: record.created_at,
             updated_at: record.updated_at,
         })

@@ -223,7 +223,9 @@
     "domains": "Domains",
     "storage": "Storage",
     "tasks": "Tasks",
-    "settings": "Settings"
+    "settings": "Settings",
+    "usage": "Usage",
+    "requests": "Requests"
   },
   "composeTrust": {
     "title": "Trusted stack",
@@ -346,5 +348,26 @@
       "empty": "No tasks yet. Add one for jobs such as rotating logs or copying files.",
       "commandHint": "Runs with sh on the server, not in a container."
     }
+  },
+  "requests": {
+    "title": "Requests",
+    "description": "Visits to this application's domains, read from the proxy log. Addresses are kept without their query part. Old entries are dropped when the log is full.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "outcome": "Outcome",
+    "all": "All",
+    "outcomes": {
+      "successful": "Successful",
+      "redirected": "Redirected",
+      "refused": "Client error",
+      "failed": "Server error"
+    },
+    "search": "Search",
+    "searchHint": "Path, host or address",
+    "typical": "Typical time",
+    "slow": "Slowest 5%",
+    "milliseconds": "{{value}} ms",
+    "empty": "No requests yet. If visits do not show up, run install.sh again on the panel server, or Setup on a remote server, to update the proxy.",
+    "noMatch": "No request matches this filter."
   }
 }

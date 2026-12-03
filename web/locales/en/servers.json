@@ -26,7 +26,8 @@
     "containers": "Containers",
     "tasks": "Tasks",
     "security": "Security",
-    "settings": "Settings"
+    "settings": "Settings",
+    "usage": "Usage"
   },
   "wizard": {
     "key": "Step 1 of 3: the SSH key FerroDock signs in with",
@@ -188,5 +189,38 @@
     "removing": "Removing"
   },
   "protected": "Panel",
-  "protectedHint": "Part of the FerroDock control plane; manage it with the installer."
+  "protectedHint": "Part of the FerroDock control plane; manage it with the installer.",
+  "usage": {
+    "title": "Server usage",
+    "description": "Measured once a minute and kept for 24 hours.",
+    "span": "Time range",
+    "spans": {
+      "1h": "1 hour",
+      "6h": "6 hours",
+      "24h": "24 hours"
+    },
+    "empty": "No measurements in this time range yet. The first one arrives within two minutes.",
+    "off": "Measuring is turned off for this server.",
+    "cpu": "CPU",
+    "memory": "Memory",
+    "disk": "Disk",
+    "received": "Received",
+    "sent": "Sent",
+    "memoryOf": "Memory (of {{total}})",
+    "diskOf": "Disk (of {{total}})",
+    "traffic": "Network",
+    "perSecond": "{{size}}/s",
+    "limits": {
+      "title": "Measuring and alerts",
+      "description": "Channels that follow these events get a message when CPU or memory stays above its limit for five minutes or the disk passes its limit. A reminder follows every six hours.",
+      "enabled": "Measure this server",
+      "cpu": "CPU limit (%)",
+      "memory": "Memory limit (%)",
+      "disk": "Disk limit (%)",
+      "invalid": "Enter a number between {{min}} and {{max}}, or leave it empty.",
+      "hint": "Leave a field empty for no alert.",
+      "panelDisk": "Leave a field empty for no alert. The disk limit of this server is under Settings, Cleanup.",
+      "save": "Save"
+    }
+  }
 }

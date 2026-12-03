@@ -18,7 +18,8 @@ use ferrodock_engine::updater::UpdateLauncher;
 
 use crate::delivery::{deployment_services, domain_service, proxy_routes};
 use crate::{
-    backups, cleanup, databases as database_wiring, notifications, scheduled_tasks, servers,
+    backups, cleanup, databases as database_wiring, monitoring, notifications, scheduled_tasks,
+    servers,
 };
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::servers::Fleet;
@@ -171,6 +172,7 @@ fn app_state(
             audit.clone(),
         ),
         cleanup: cleanup::service(config, store, deploy, audit.clone()),
+        monitoring: monitoring::service(config, store, deploy, audit.clone()),
         notifications: notifications::service(config, store, deploy.secrets.clone())?,
         deployments,
         webhooks,

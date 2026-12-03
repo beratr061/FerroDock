@@ -1,5 +1,6 @@
 use serde_json::{Map, Value, json};
 
+use super::access_log::router_prefix;
 use super::middlewares;
 use super::traefik::Route;
 
@@ -25,7 +26,12 @@ fn tls(route: &Route) -> Value {
 }
 
 fn router(rule: &str, entrypoint: &str, middlewares: &[String], service: &str) -> Value {
-    json!({ "rule": rule, "entryPoints": [entrypoint], "middlewares": middlewares, "service": service })
+    json!({
+        "rule": rule,
+        "entryPoints": [entrypoint],
+        "middlewares": middlewares,
+        "service": service,
+    })
 }
 
 fn secured(mut router: Value, route: &Route) -> Value {
@@ -79,11 +85,11 @@ fn insert_alias(routers: &mut Map<String, Value>, name: &str, ctx: (&str, &Route
     );
 }
 
-pub fn render(app: &str, entries: &[Route]) -> Value {
+pub fn render(app: &str, entries: &[Route], request_log: bool) -> Value {
     let mut routers = Map::new();
     let mut services = Map::new();
     for route in entries {
-        let name = format!("fd-{app}-{}", route.key);
+        let name = router_prefix(app) + &route.key;
         let url = format!("http://{}:{}", route.target, route.port);
         services.insert(
             name.clone(),
@@ -93,6 +99,9 @@ pub fn render(app: &str, entries: &[Route]) -> Value {
         let main_rule = rule(&route.host, &route.path_prefix);
         insert_pair(&mut routers, &name, &main_rule, &chain, (app, route, &name));
         insert_alias(&mut routers, &name, (app, route, &name));
+    }
+    for router in routers.values_mut() {
+        router["observability"] = json!({ "accessLogs": request_log });
     }
     json!({ "http": { "routers": routers, "services": services, "middlewares": middlewares::all(app, entries) } })
 }
@@ -118,7 +127,7 @@ mod tests {
 
     #[test]
     fn renders_https_with_redirect() {
-        let config = render("abc", &[route(true, "/api")]);
+        let config = render("abc", &[route(true, "/api")], false);
         let router = &config["http"]["routers"]["fd-abc-d1"];
         assert_eq!(
             router["rule"],
@@ -135,7 +144,7 @@ mod tests {
 
     #[test]
     fn renders_plain_http_and_external_certificates() {
-        let config = render("abc", &[route(false, "/")]);
+        let config = render("abc", &[route(false, "/")], false);
         let router = &config["http"]["routers"]["fd-abc-d1"];
         assert_eq!(router["entryPoints"][0], "web");
         assert!(router.get("tls").is_none());
@@ -143,7 +152,7 @@ mod tests {
             lets_encrypt: false,
             ..route(true, "/")
         };
-        let config = render("abc", &[external]);
+        let config = render("abc", &[external], false);
         assert_eq!(config["http"]["routers"]["fd-abc-d1"]["tls"], json!({}));
     }
 
@@ -154,7 +163,7 @@ mod tests {
             strip_prefix: true,
             ..route(false, "/api")
         };
-        let config = render("abc", &[guarded]);
+        let config = render("abc", &[guarded], false);
         let chain = &config["http"]["routers"]["fd-abc-d1"]["middlewares"];
         assert_eq!(chain, &json!(["fd-abc-d1-auth", "fd-abc-d1-strip"]));
         let strip = &config["http"]["middlewares"]["fd-abc-d1-strip"]["stripPrefix"]["prefixes"];
@@ -163,7 +172,7 @@ mod tests {
             strip_prefix: true,
             ..route(true, "/")
         };
-        let open = render("abc", &[root]);
+        let open = render("abc", &[root], false);
         assert_eq!(
             open["http"]["routers"]["fd-abc-d1"]["middlewares"],
             json!([])
@@ -176,12 +185,23 @@ mod tests {
             redirect_from: Some("www.app.example.com".to_owned()),
             ..route(true, "/")
         };
-        let config = render("abc", &[aliased]);
+        let config = render("abc", &[aliased], false);
         let alias = &config["http"]["routers"]["fd-abc-d1-alias"];
         assert_eq!(alias["rule"], "Host(`www.app.example.com`)");
         assert_eq!(alias["middlewares"][0], "fd-abc-d1-canonical");
         let redirect = &config["http"]["middlewares"]["fd-abc-d1-canonical"]["redirectRegex"];
         assert_eq!(redirect["regex"], "^https?://www\\.app\\.example\\.com(.*)");
         assert_eq!(redirect["replacement"], "https://app.example.com${1}");
+    }
+
+    #[test]
+    fn requests_are_logged_only_when_asked() {
+        for wanted in [true, false] {
+            let config = render("abc", &[route(true, "/")], wanted);
+            for router in ["fd-abc-d1", "fd-abc-d1-http"] {
+                let logged = &config["http"]["routers"][router]["observability"]["accessLogs"];
+                assert_eq!(logged, wanted);
+            }
+        }
     }
 }

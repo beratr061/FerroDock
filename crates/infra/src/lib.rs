@@ -4,6 +4,7 @@ pub mod deploy_log;
 pub mod disk;
 pub mod docker;
 pub mod git;
+pub mod host_metrics;
 pub mod notify;
 pub mod object_storage;
 pub mod partial_uploads;

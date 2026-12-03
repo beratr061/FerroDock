@@ -1550,6 +1550,143 @@
         }
       }
     },
+    "/api/v1/applications/{id}/requests": {
+      "get": {
+        "tags": [
+          "monitoring"
+        ],
+        "description": "Recent requests the proxy handled for the domains of an application, newest first. Totals cover the kept log; the filters apply to the list only. Query strings are never recorded",
+        "operationId": "list_requests",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status_class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "maximum": 5,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestLogDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "monitoring"
+        ],
+        "description": "Starts or stops recording the requests to the domains of an application",
+        "operationId": "set_request_log",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/applications/{id}/runtime": {
       "get": {
         "tags": [
@@ -1653,6 +1790,52 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/stats": {
+      "get": {
+        "tags": [
+          "monitoring"
+        ],
+        "description": "Current use of the running containers of an application, as in the server-wide list",
+        "operationId": "application_stats",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerStatsDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
@@ -4075,6 +4258,52 @@
         }
       }
     },
+    "/api/v1/databases/{id}/stats": {
+      "get": {
+        "tags": [
+          "monitoring"
+        ],
+        "description": "Current use of the container of a database, as in the server-wide list",
+        "operationId": "database_stats",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Database id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerStatsDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/deployments/{id}": {
       "get": {
         "tags": [
@@ -4436,6 +4665,51 @@
           },
           "503": {
             "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/docker/stats": {
+      "get": {
+        "tags": [
+          "monitoring"
+        ],
+        "description": "Current use of every running container on the panel's server or on server_id. 100 percent is one processor core; traffic counts from the start of the container. Takes about a second; requires the admin role",
+        "operationId": "server_container_stats",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerStatsDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -5973,6 +6247,129 @@
           },
           "503": {
             "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/servers/{server}/monitoring": {
+      "get": {
+        "tags": [
+          "monitoring"
+        ],
+        "description": "Processor, memory, disk and network use of a server over the last 1h, 6h or 24h with the warning limits; values are averaged over step_seconds and kept for 24 hours",
+        "operationId": "get_monitoring",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "path",
+            "description": "Server id, or panel for the panel's own server",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SpanDto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "monitoring"
+        ],
+        "description": "Turns measuring on or off and sets the warning limits in percent; null turns a warning off. The disk limit of the panel's own server belongs to the cleanup settings. Requires the owner role",
+        "operationId": "set_monitoring",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "path",
+            "description": "Server id, or panel for the panel's own server",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringSettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -7593,6 +7990,7 @@
           "source",
           "strategy",
           "compose_trusted",
+          "request_log",
           "created_at",
           "updated_at"
         ],
@@ -7627,6 +8025,9 @@
           "project_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "request_log": {
+            "type": "boolean"
           },
           "server_id": {
             "type": [
@@ -8541,6 +8942,50 @@
             ],
             "format": "int32",
             "default": null,
+            "minimum": 0
+          }
+        }
+      },
+      "ContainerStatsDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "cpu_percent",
+          "memory_bytes",
+          "memory_limit_bytes",
+          "received_bytes",
+          "sent_bytes"
+        ],
+        "properties": {
+          "cpu_percent": {
+            "type": "number",
+            "format": "double"
+          },
+          "id": {
+            "type": "string"
+          },
+          "memory_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "memory_limit_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "received_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "sent_bytes": {
+            "type": "integer",
+            "format": "int64",
             "minimum": 0
           }
         }
@@ -9619,6 +10064,52 @@
           }
         }
       },
+      "LoggedRequestDto": {
+        "type": "object",
+        "required": [
+          "at",
+          "method",
+          "host",
+          "path",
+          "status",
+          "duration_ms",
+          "size_bytes",
+          "client"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "client": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "host": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "MasterKeyDto": {
         "type": "object",
         "required": [
@@ -9703,6 +10194,64 @@
           },
           "role": {
             "$ref": "#/components/schemas/RoleDto"
+          }
+        }
+      },
+      "MonitoringDto": {
+        "type": "object",
+        "required": [
+          "settings",
+          "step_seconds",
+          "readings"
+        ],
+        "properties": {
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingDto"
+            }
+          },
+          "settings": {
+            "$ref": "#/components/schemas/MonitoringSettingsDto"
+          },
+          "step_seconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MonitoringSettingsDto": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "cpu_percent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "disk_percent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "memory_percent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -9960,6 +10509,57 @@
           "udp"
         ]
       },
+      "ReadingDto": {
+        "type": "object",
+        "required": [
+          "taken_at",
+          "cpu_percent",
+          "memory_used",
+          "memory_total",
+          "disk_used",
+          "disk_total"
+        ],
+        "properties": {
+          "cpu_percent": {
+            "type": "number",
+            "format": "float"
+          },
+          "disk_total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "disk_used": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memory_total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memory_used": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "received_per_second": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "sent_per_second": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "taken_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RecoveryCodesDto": {
         "type": "object",
         "required": [
@@ -9985,6 +10585,55 @@
             "items": {
               "$ref": "#/components/schemas/VariableInputDto"
             }
+          }
+        }
+      },
+      "RequestLogDto": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "counts",
+          "entries"
+        ],
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/StatusCountsDto"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoggedRequestDto"
+            }
+          },
+          "slow_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "typical_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "RequestLogRequest": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
           }
         }
       },
@@ -10685,6 +11334,14 @@
           }
         ]
       },
+      "SpanDto": {
+        "type": "string",
+        "enum": [
+          "1h",
+          "6h",
+          "24h"
+        ]
+      },
       "SshKeyDto": {
         "type": "object",
         "required": [
@@ -10743,6 +11400,37 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "StatusCountsDto": {
+        "type": "object",
+        "required": [
+          "successful",
+          "redirected",
+          "refused",
+          "failed"
+        ],
+        "properties": {
+          "failed": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "redirected": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "refused": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "successful": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },

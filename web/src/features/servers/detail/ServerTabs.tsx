@@ -1,25 +1,32 @@
 import type { Icon } from "@phosphor-icons/react";
-import { ClockIcon, CubeIcon, GearSixIcon, ShieldCheckIcon } from "@phosphor-icons/react";
+import { ChartLineIcon, ClockIcon, CubeIcon, GearSixIcon, ShieldCheckIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 import { useTranslation } from "@/shared/i18n";
 import { cx } from "@/shared/lib/cx";
 
-import { SERVER_TABS, type ServerTab } from "./tabs";
+import { visibleTabs, type ServerTab } from "./tabs";
 
 const ICONS: Record<ServerTab, Icon> = {
   containers: CubeIcon,
+  usage: ChartLineIcon,
   tasks: ClockIcon,
   security: ShieldCheckIcon,
   settings: GearSixIcon,
 };
 
-export function ServerTabs({ serverId, active }: { serverId: string; active: ServerTab }) {
+interface ServerTabsProps {
+  serverId: string;
+  active: ServerTab;
+  owner: boolean;
+}
+
+export function ServerTabs({ serverId, active, owner }: ServerTabsProps) {
   const { t } = useTranslation("servers");
   return (
     <nav aria-label={t("tabs.label")} className="-mx-1 overflow-x-auto overflow-y-hidden border-b border-border">
       <div role="tablist" className="flex w-max gap-1 px-1 pb-3">
-        {SERVER_TABS.map((tab) => {
+        {visibleTabs(owner).map((tab) => {
           const TabIcon = ICONS[tab];
           return (
             <Link
