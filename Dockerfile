@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked -p ferrodock \
     && cp target/release/ferrodock /usr/local/bin/ferrodock
 
-FROM docker:29.8-cli AS docker-cli
+FROM docker:29.10-cli AS docker-cli
 
 FROM debian:bookworm-slim AS runtime
 RUN apt-get update \
