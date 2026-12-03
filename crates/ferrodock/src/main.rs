@@ -3,6 +3,7 @@ mod cleanup;
 mod container_events;
 mod databases;
 mod delivery;
+mod git;
 mod healthcheck;
 mod jobs;
 mod log_sweep;

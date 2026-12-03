@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT git_tag AS \"git_tag!\" FROM deployments\n             WHERE application_id = $1 AND git_tag IS NOT NULL AND image_id IS NOT NULL\n             ORDER BY created_at DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "git_tag!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "deployments",
+            "name": "git_tag"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "c21bed523f135d4699a8e42e85530b6c25365e24100799650592fc316bc0f2cd"
+}

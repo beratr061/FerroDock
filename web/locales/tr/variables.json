@@ -32,5 +32,9 @@
     "organization": "Organizasyondaki her uygulama {{reference}} ile kullanabilir.",
     "project": "Bu projedeki her uygulama {{reference}} ile kullanabilir.",
     "environment": "Bu ortamdaki uygulamalar {{reference}} ile kullanabilir."
+  },
+  "preview": {
+    "title": "Önizleme değişkenleri",
+    "description": "Yalnızca pull request önizlemelerinde kullanılır; önizlemeler yukarıdaki değişkenleri görmez. Depoda pull request açabilen herkes bunları okuyabilir, canlı sırları buraya yazmayın."
   }
 }

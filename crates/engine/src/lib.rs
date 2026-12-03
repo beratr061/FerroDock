@@ -3,6 +3,7 @@ pub mod cleanup;
 pub mod databases;
 pub mod deploy;
 pub mod jobs;
+pub mod previews;
 pub mod scheduled_backups;
 pub mod scheduled_tasks;
 pub mod units;

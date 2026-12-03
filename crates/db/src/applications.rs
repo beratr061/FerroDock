@@ -20,6 +20,7 @@ pub struct GitSourceRecord {
     pub build_path: String,
     pub build_context: String,
     pub options: BuildOptions,
+    pub connection_id: Option<Id>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,8 +50,15 @@ pub struct ApplicationRecord {
     pub compose_trusted: bool,
     pub request_log: bool,
     pub server_id: Option<Id>,
+    pub preview_of: Option<Id>,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
+}
+
+impl ApplicationRecord {
+    pub fn settings_id(&self) -> Id {
+        self.preview_of.unwrap_or(self.id)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -89,6 +97,11 @@ pub trait ApplicationRepo: Send + Sync + 'static {
         &self,
         organization_id: Id,
         project_id: Id,
+    ) -> AppResult<Vec<ApplicationRecord>>;
+    async fn list_previews(
+        &self,
+        organization_id: Id,
+        parent_id: Id,
     ) -> AppResult<Vec<ApplicationRecord>>;
     async fn find(&self, organization_id: Id, id: Id) -> AppResult<Option<ApplicationRecord>>;
     async fn update(&self, id: Id, fields: ApplicationFields) -> AppResult<ApplicationRecord>;

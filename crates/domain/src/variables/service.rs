@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::{AppError, AppResult, Id};
+use ferrodock_db::variables::VariableSet;
 use ferrodock_db::{ApplicationRepo, VariableRepo};
 use serde_json::json;
 
@@ -38,50 +39,41 @@ impl VariableService {
         }
     }
 
-    pub async fn list(
-        &self,
-        principal: &Principal,
-        application_id: Id,
-    ) -> AppResult<Vec<Variable>> {
-        self.owned(principal, application_id).await?;
-        let records = self.variables.list(application_id).await?;
+    pub async fn list(&self, principal: &Principal, set: VariableSet) -> AppResult<Vec<Variable>> {
+        self.owned(principal, set.application_id).await?;
+        let records = self.variables.list(set).await?;
         self.vault.present_all(records)
     }
 
     pub async fn replace(
         &self,
         actor: Actor<'_>,
-        application_id: Id,
+        set: VariableSet,
         inputs: Vec<VariableInput>,
     ) -> AppResult<Vec<Variable>> {
         actor.principal.require(Role::Developer)?;
-        self.owned(actor.principal, application_id).await?;
-        let current = self.variables.list(application_id).await?;
+        self.owned(actor.principal, set.application_id).await?;
+        let current = self.variables.list(set).await?;
         let rows = self.vault.seal_all(&inputs, current)?;
-        self.variables.replace(application_id, rows).await?;
+        self.variables.replace(set, rows).await?;
         let keys: Vec<&str> = inputs.iter().map(|input| input.key.as_str()).collect();
         self.audit
             .change(
                 actor,
                 "variables.updated",
-                application_id,
-                json!({ "keys": keys }),
+                set.application_id,
+                json!({ "keys": keys, "preview": set.preview }),
             )
             .await;
-        self.list(actor.principal, application_id).await
+        self.list(actor.principal, set).await
     }
 
-    pub async fn reveal(
-        &self,
-        actor: Actor<'_>,
-        application_id: Id,
-        key: &str,
-    ) -> AppResult<String> {
+    pub async fn reveal(&self, actor: Actor<'_>, set: VariableSet, key: &str) -> AppResult<String> {
         actor.principal.require(Role::Developer)?;
-        self.owned(actor.principal, application_id).await?;
+        self.owned(actor.principal, set.application_id).await?;
         let record = self
             .variables
-            .list(application_id)
+            .list(set)
             .await?
             .into_iter()
             .find(|record| record.key == key)
@@ -91,8 +83,8 @@ impl VariableService {
             .change(
                 actor,
                 "variables.revealed",
-                application_id,
-                json!({ "key": key }),
+                set.application_id,
+                json!({ "key": key, "preview": set.preview }),
             )
             .await;
         Ok(value)

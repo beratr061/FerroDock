@@ -14,6 +14,7 @@ pub struct DetectionInput {
     pub branch: String,
     pub directory: String,
     pub application_id: Option<Id>,
+    pub connection_id: Option<Id>,
 }
 
 fn clones_from(record: &ApplicationRecord, url: &str) -> bool {
@@ -55,12 +56,24 @@ impl ApplicationService {
         principal: &Principal,
         input: &DetectionInput,
     ) -> AppResult<GitSecrets> {
+        if let Some(id) = input.connection_id {
+            let organization_id = principal.organization_id;
+            self.connections
+                .check_source(organization_id, id, &input.url)
+                .await?;
+            return GitSecrets::connected(&self.connections, id, &input.url).await;
+        }
         let Some(id) = input.application_id else {
             return Ok(GitSecrets::default());
         };
         let record = self.owned(principal, id).await?;
         if clones_from(&record, &input.url) {
-            GitSecrets::open(self.repo.as_ref(), &self.secrets, &record).await
+            GitSecrets::open(
+                (self.repo.as_ref(), &self.secrets),
+                &self.connections,
+                &record,
+            )
+            .await
         } else {
             Ok(GitSecrets::default())
         }

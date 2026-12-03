@@ -13,10 +13,12 @@ mod deployments;
 mod docker;
 mod domain_options;
 mod domains;
+mod git_connections;
 mod git_credentials;
 mod monitoring;
 mod notifications;
 mod password;
+mod previews;
 mod projects;
 mod request_log;
 mod runtime_config;
@@ -68,6 +70,11 @@ pub use domains::{
     BasicAuthRequest, CreateDomainRequest, DnsCheckDto, DnsVerdictDto, DomainDto, DomainListDto,
     UpdateDomainRequest,
 };
+pub use git_connections::{
+    ConnectGitHostRequest, FinishGithubAppRequest, GitConnectionDto, GitRepositoryDto,
+    GitRepositoryQuery, GitTokenRequest, GithubAppStartDto, RepositoryHookDto,
+    RepositoryHookStateDto, StartGithubAppRequest,
+};
 pub use git_credentials::{GitCredentialDto, GitCredentialRequest};
 pub use monitoring::{
     ContainerStatsDto, MonitoringDto, MonitoringQuery, MonitoringSettingsDto, ReadingDto, SpanDto,
@@ -77,6 +84,7 @@ pub use notifications::{
     NotificationChannelRequest, NotificationLanguageDto,
 };
 pub use password::Password;
+pub use previews::{PreviewDto, PreviewSettingsDto, VariableSetQuery};
 pub use projects::{
     CreateEnvironmentRequest, CreateProjectRequest, EnvironmentDto, ProjectDto,
     UpdateProjectRequest,
@@ -103,6 +111,6 @@ pub use updates::{UpdateCheckDto, UpdateOverviewDto, UpdateRecordDto, UpdateStat
 pub use variables::{
     ReplaceVariablesRequest, RevealedVariableDto, VariableDto, VariableInputDto, VariableScopeDto,
 };
-pub use webhooks::{CreatedWebhookDto, WebhookDeliveryDto, WebhookDto};
+pub use webhooks::{ConnectedDeliveryDto, CreatedWebhookDto, WebhookDeliveryDto, WebhookDto};
 pub use workload_settings::{HealthCheckDto, HealthKindDto, WorkloadSettingsDto};
 pub use workloads::WorkloadDto;

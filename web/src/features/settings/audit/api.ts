@@ -15,6 +15,8 @@ export const RESOURCE_TYPES = [
   "runtime",
   "workload",
   "webhook",
+  "git_connection",
+  "preview",
   "database",
   "backup",
   "backup_policy",

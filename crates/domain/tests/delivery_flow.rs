@@ -13,7 +13,7 @@ use ferrodock_domain::auth::{Principal, Role};
 use ferrodock_domain::runtime_config::{ContainerOptions, RuntimeConfigService, WorkloadInput};
 use ferrodock_domain::variables::{
     SharedRepos, SharedScope, SharedVariableService, VariableInput, VariableScope, VariableService,
-    effective_variables,
+    VariableSet, effective_variables,
 };
 use sqlx::PgPool;
 
@@ -70,7 +70,11 @@ async fn shared_variables_reach_the_deployment(pool: PgPool) -> AppResult<()> {
         input("MODE", "prod", false, VariableScope::Build),
         input("URL", "pg://${{project.PASS}}", false, VariableScope::All),
     ];
-    variables.replace(actor, app, rows).await?;
+    let set = VariableSet {
+        application_id: app,
+        preview: false,
+    };
+    variables.replace(actor, set, rows).await?;
     let secrets = common::secrets()?;
     let resolve = || effective_variables(store.as_ref(), &secrets, owner.organization_id, &record);
     let effective = resolve().await?;

@@ -12,6 +12,8 @@ FerroDock deploys applications, Docker Compose stacks and managed databases on y
 - **Domains** routed through Traefik, with Let's Encrypt certificates, an HTTP to HTTPS redirect, basic auth and a DNS pre-check.
 - **Encrypted environment variables**, published ports and volumes per application.
 - **Managed databases:** PostgreSQL, MySQL, MariaDB, MongoDB, Redis and Valkey, with generated credentials, CPU and memory limits and an optional public port.
+- **Git connections** to GitHub (as a private app), GitLab, Gitea and Forgejo: pick a repository, deploy on push or on matching tags, and skip with `[skip ci]`. Image applications deploy when a registry reports a new version. Needs `FERRODOCK_PUBLIC_URL`.
+- **Preview deployments:** every pull request gets its own container, address and variables, with one comment on the pull request, and is deleted when it closes. Pull requests from forks are never deployed.
 - **Backups:** scheduled database and volume backups to local disk or S3-compatible storage, streamed and encrypted, with restore. The panel also backs itself up daily.
 - **Scheduled tasks:** commands inside an application container, or on a server if its owner allows it, on a cron schedule with a time zone and a time limit, with a log for every run.
 - **Notifications** to Slack, Discord, Telegram, email, ntfy, Gotify or a signed webhook. Each channel chooses its events, such as failed deployments, overdue backups, crashing containers or a full disk or an unreachable server.
@@ -24,7 +26,7 @@ FerroDock deploys applications, Docker Compose stacks and managed databases on y
 - **Self-update:** signed release manifest, a backup before every update, a health-gated switch and automatic rollback.
 - **Interface:** English and Turkish, light and dark themes, works down to phone width, and a Ctrl/Cmd+K command palette.
 
-Not yet: inviting team members, building on a separate server, moving workloads between servers and preview deployments. The roadmap is in `docs/adr/0001-architecture.md`.
+Not yet: inviting team members, building on a separate server and moving workloads between servers. The roadmap is in `docs/adr/0001-architecture.md`.
 
 ## Install on a server
 

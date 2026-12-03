@@ -71,7 +71,9 @@
       "ssh_key": "SSH keys",
       "scheduled_task": "Scheduled tasks",
       "notification_channel": "Notifications",
-      "cleanup": "Cleanup"
+      "cleanup": "Cleanup",
+      "git_connection": "Git connections",
+      "preview": "Previews"
     }
   },
   "backups": {
@@ -300,5 +302,34 @@
       "failed": "Failed",
       "cancelled": "Skipped"
     }
+  },
+  "git": {
+    "title": "Git",
+    "description": "Connect your Git host once and everyone in the organization can pick repositories, deploy on push and preview pull requests.",
+    "new": "Connect a host",
+    "host": "Git host",
+    "empty": "No Git host connected yet.",
+    "organization": "GitHub organization",
+    "organizationHint": "Leave empty to create the app under your own account.",
+    "githubNote": "GitHub creates a private app that belongs to you. Afterwards you choose the repositories it can see.",
+    "continueGithub": "Continue on GitHub",
+    "finishing": "Finishing the GitHub connection…",
+    "finished": "GitHub is connected. Now choose the repositories the app can see.",
+    "name": "Name",
+    "baseUrl": "Address",
+    "token": "Access token",
+    "tokenNote": {
+      "gitlab": "Create a personal, group or project access token with the api and read_repository scopes and the Maintainer role.",
+      "gitea": "Create an access token with read and write permission for repository and issue, and read permission for user. Works with Gitea and Forgejo."
+    },
+    "connect": "Connect",
+    "chooseRepositories": "Choose repositories",
+    "replaceToken": "Replace token",
+    "newToken": "New access token",
+    "saveToken": "Save token",
+    "remove": "Remove",
+    "confirmRemove": "Remove the connection",
+    "lastDelivery": "Last event {{when}}",
+    "noDelivery": "No event received yet"
   }
 }

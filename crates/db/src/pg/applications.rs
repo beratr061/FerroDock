@@ -2,7 +2,8 @@ use async_trait::async_trait;
 use ferrodock_core::{AppError, AppResult, Id};
 use sqlx::types::Json;
 
-use super::application_rows::{ApplicationRow, into_records, source_columns};
+use super::application_rows::{ApplicationRow, into_records};
+use super::application_writes::{insert_application, update_application};
 use super::{PgStore, db_error, git_credentials};
 use crate::applications::{
     ApplicationFields, ApplicationRecord, ApplicationRepo, BuildOptions, GitCredentialRecord,
@@ -29,35 +30,9 @@ impl ApplicationRepo for PgStore {
     }
 
     async fn create(&self, application: NewApplication) -> AppResult<ApplicationRecord> {
-        let fields = &application.fields;
-        let source = source_columns(&fields.source);
-        let key = fields.deploy_key.as_ref();
-        sqlx::query!(
-            "INSERT INTO applications (id, environment_id, name, slug, description, source_kind,
-             git_url, git_branch, build_kind, build_path, build_context, image,
-             deploy_key_public, deploy_key_private_enc, strategy, build_options, server_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)",
-            application.id.as_uuid(),
-            application.environment_id.as_uuid(),
-            fields.name,
-            application.slug,
-            fields.description,
-            source.kind,
-            source.git_url,
-            source.git_branch,
-            source.build_kind,
-            source.build_path,
-            source.build_context,
-            source.image,
-            key.map(|key| key.public.as_str()),
-            key.map(|key| key.private_enc.as_str()),
-            fields.strategy,
-            source.build_options as _,
-            application.server_id.map(|id| id.as_uuid())
-        )
-        .execute(&self.pool)
-        .await
-        .map_err(db_error)?;
+        let mut tx = self.pool.begin().await.map_err(db_error)?;
+        insert_application(&mut tx, &application).await?;
+        tx.commit().await.map_err(db_error)?;
         self.load(application.id).await
     }
 
@@ -70,16 +45,46 @@ impl ApplicationRepo for PgStore {
             ApplicationRow,
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
-             a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
+             a.build_options AS \"build_options: Json<BuildOptions>\",
+             a.git_connection_id, a.image,
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
-             a.active_container, a.compose_trusted, a.request_log, a.server_id, a.created_at, a.updated_at
+             a.active_container, a.compose_trusted, a.request_log, a.server_id,
+             a.preview_of, a.created_at, a.updated_at
              FROM applications a
              JOIN environments e ON e.id = a.environment_id
              JOIN projects p ON p.id = e.project_id
-             WHERE p.organization_id = $1 AND p.id = $2
+             WHERE p.organization_id = $1 AND p.id = $2 AND a.preview_of IS NULL
              ORDER BY lower(a.name), a.id",
             organization_id.as_uuid(),
             project_id.as_uuid()
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db_error)?;
+        into_records(rows)
+    }
+
+    async fn list_previews(
+        &self,
+        organization_id: Id,
+        parent_id: Id,
+    ) -> AppResult<Vec<ApplicationRecord>> {
+        let rows = sqlx::query_as!(
+            ApplicationRow,
+            "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
+             a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
+             a.build_options AS \"build_options: Json<BuildOptions>\",
+             a.git_connection_id, a.image,
+             a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
+             a.active_container, a.compose_trusted, a.request_log, a.server_id,
+             a.preview_of, a.created_at, a.updated_at
+             FROM applications a
+             JOIN environments e ON e.id = a.environment_id
+             JOIN projects p ON p.id = e.project_id
+             WHERE p.organization_id = $1 AND a.preview_of = $2
+             ORDER BY a.id",
+            organization_id.as_uuid(),
+            parent_id.as_uuid()
         )
         .fetch_all(&self.pool)
         .await
@@ -92,9 +97,11 @@ impl ApplicationRepo for PgStore {
             ApplicationRow,
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
-             a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
+             a.build_options AS \"build_options: Json<BuildOptions>\",
+             a.git_connection_id, a.image,
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
-             a.active_container, a.compose_trusted, a.request_log, a.server_id, a.created_at, a.updated_at
+             a.active_container, a.compose_trusted, a.request_log, a.server_id,
+             a.preview_of, a.created_at, a.updated_at
              FROM applications a
              JOIN environments e ON e.id = a.environment_id
              JOIN projects p ON p.id = e.project_id
@@ -109,33 +116,9 @@ impl ApplicationRepo for PgStore {
     }
 
     async fn update(&self, id: Id, fields: ApplicationFields) -> AppResult<ApplicationRecord> {
-        let source = source_columns(&fields.source);
-        let key = fields.deploy_key.as_ref();
-        sqlx::query!(
-            "UPDATE applications SET name = $2, description = $3, source_kind = $4, git_url = $5,
-             git_branch = $6, build_kind = $7, build_path = $8, build_context = $9, image = $10,
-             deploy_key_public = $11, deploy_key_private_enc = $12, strategy = $13,
-             build_options = $14,
-             updated_at = now()
-             WHERE id = $1",
-            id.as_uuid(),
-            fields.name,
-            fields.description,
-            source.kind,
-            source.git_url,
-            source.git_branch,
-            source.build_kind,
-            source.build_path,
-            source.build_context,
-            source.image,
-            key.map(|key| key.public.as_str()),
-            key.map(|key| key.private_enc.as_str()),
-            fields.strategy,
-            source.build_options as _
-        )
-        .execute(&self.pool)
-        .await
-        .map_err(db_error)?;
+        let mut tx = self.pool.begin().await.map_err(db_error)?;
+        update_application(&mut tx, id, &fields).await?;
+        tx.commit().await.map_err(db_error)?;
         self.load(id).await
     }
 
@@ -202,9 +185,11 @@ impl PgStore {
             ApplicationRow,
             "SELECT a.id, a.environment_id, e.project_id, a.name, a.slug, a.description,
              a.source_kind, a.git_url, a.git_branch, a.build_kind, a.build_path, a.build_context,
-             a.build_options AS \"build_options: Json<BuildOptions>\", a.image,
+             a.build_options AS \"build_options: Json<BuildOptions>\",
+             a.git_connection_id, a.image,
              a.deploy_key_public, a.deploy_key_private_enc, a.strategy,
-             a.active_container, a.compose_trusted, a.request_log, a.server_id, a.created_at, a.updated_at
+             a.active_container, a.compose_trusted, a.request_log, a.server_id,
+             a.preview_of, a.created_at, a.updated_at
              FROM applications a JOIN environments e ON e.id = a.environment_id
              WHERE a.id = $1",
             id.as_uuid()

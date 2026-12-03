@@ -9,10 +9,11 @@ use serde_json::{Value, json};
 use super::keys::{needs_deploy_key, new_deploy_key, settle_deploy_key};
 use super::model::{Application, ApplicationUpdate, NewApplicationInput};
 use super::runtime::Runtime;
-use super::source::{parse_strategy, to_record, validate_source};
+use super::source::{parse_strategy, to_record};
 use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
 use crate::domains::is_compose;
+use crate::git_connections::GitConnections;
 use crate::text::{clean_description, clean_name, slugify};
 
 #[derive(Clone)]
@@ -21,6 +22,7 @@ pub struct ApplicationService {
     pub(super) secrets: SecretBox,
     audit: AuditLog,
     pub(super) runtime: Runtime,
+    pub(super) connections: GitConnections,
 }
 
 impl std::fmt::Debug for ApplicationService {
@@ -43,12 +45,14 @@ impl ApplicationService {
         secrets: SecretBox,
         audit: AuditLog,
         runtime: Runtime,
+        connections: GitConnections,
     ) -> Self {
         Self {
             repo,
             secrets,
             audit,
             runtime,
+            connections,
         }
     }
 
@@ -77,7 +81,7 @@ impl ApplicationService {
             .ok_or_else(|| AppError::not_found("ENVIRONMENT_NOT_FOUND"))?;
         let name = clean_name(&input.name, "APPLICATION_NAME_INVALID")?;
         let slug = slugify(&name);
-        let source = validate_source(&input.source)?;
+        let source = self.checked_source(actor.principal, &input.source).await?;
         let fields = ApplicationFields {
             description: clean_description(input.description.as_deref().unwrap_or_default())?,
             deploy_key: settle_deploy_key(&self.secrets, &source, &slug, None)?,
@@ -102,6 +106,7 @@ impl ApplicationService {
             .await
             .map_err(already_exists)?;
         self.changed(actor, "application.created", &record).await;
+        self.connect_pushes(&record).await;
         record.try_into()
     }
 
@@ -114,7 +119,7 @@ impl ApplicationService {
         actor.principal.require(Role::Developer)?;
         let current = self.owned(actor.principal, id).await?;
         let source = match &update.source {
-            Some(input) => validate_source(input)?,
+            Some(input) => self.checked_source(actor.principal, input).await?,
             None => Application::try_from(current.clone())?.source,
         };
         let fields = ApplicationFields {
@@ -141,6 +146,9 @@ impl ApplicationService {
         let source_changed = fields.source != current.source;
         let record = self.repo.update(id, fields).await?;
         self.changed(actor, "application.updated", &record).await;
+        if source_changed {
+            self.connect_pushes(&record).await;
+        }
         if source_changed && record.compose_trusted && actor.principal.role != Role::Owner {
             return self.set_compose_trusted(actor, id, false).await;
         }
@@ -195,6 +203,7 @@ impl ApplicationService {
     pub async fn delete(&self, actor: Actor<'_>, id: Id, remove_data: bool) -> AppResult<()> {
         actor.principal.require(Role::Admin)?;
         let current = self.owned(actor.principal, id).await?;
+        self.remove_previews(actor.principal, id).await?;
         self.runtime.teardown(&current, remove_data).await?;
         if !self.repo.delete(id).await? {
             return Err(AppError::not_found("APPLICATION_NOT_FOUND"));

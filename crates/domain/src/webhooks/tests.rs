@@ -70,7 +70,17 @@ fn push_payloads_are_read() {
     );
     assert_eq!(
         push(r#"{"ref":"refs/tags/v1","after":"abc"}"#),
-        Some(Push::Tag)
+        Some(Push::Tag {
+            name: "v1".to_owned(),
+            commit: "abc".to_owned()
+        })
+    );
+    assert_eq!(
+        push(r#"{"ref":"refs/tags/v1","after":"7a90","checkout_sha":"c0117"}"#),
+        Some(Push::Tag {
+            name: "v1".to_owned(),
+            commit: "c0117".to_owned()
+        })
     );
     assert_eq!(
         push(r#"{"ref":"refs/heads/main","after":"0000000000000000000000000000000000000000"}"#),
@@ -88,7 +98,10 @@ fn events_are_named_per_provider() {
     assert_eq!(named("push").event(), Event::Push);
     assert_eq!(named("Push Hook").event(), Event::Push);
     assert_eq!(named("ping").event(), Event::Ping);
-    assert_eq!(named("pull_request").event(), Event::Other);
+    assert_eq!(named("Tag Push Hook").event(), Event::Push);
+    assert_eq!(named("pull_request").event(), Event::PullRequest);
+    assert_eq!(named("Merge Request Hook").event(), Event::PullRequest);
+    assert_eq!(named("pull_request_review").event(), Event::Other);
 }
 
 #[test]
@@ -102,7 +115,13 @@ fn bitbucket_pushes_are_read() {
         })
     );
     let tag = r#"{"push":{"changes":[{"new":{"type":"tag","name":"v1"}}]}}"#;
-    assert_eq!(push(tag), Some(Push::Tag));
+    assert_eq!(
+        push(tag),
+        Some(Push::Tag {
+            name: "v1".to_owned(),
+            commit: String::new()
+        })
+    );
     let deleted = r#"{"push":{"changes":[{"new":null,"old":{"type":"branch","name":"main"}}]}}"#;
     assert_eq!(push(deleted), Some(Push::Deleted));
     let named = Delivery {

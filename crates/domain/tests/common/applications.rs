@@ -6,6 +6,7 @@ use ferrodock_domain::applications::{
     ApplicationService, NewApplicationInput, Runtime, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
+use ferrodock_domain::git_connections::{GitConnections, GitHosts};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
 use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::docker::DockerEngine;
@@ -30,7 +31,8 @@ pub async fn application_in(
         Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
         std::env::temp_dir(),
     );
-    let service = ApplicationService::new(store.clone(), secrets()?, audit, runtime);
+    let connections = GitConnections::new(store.clone(), secrets()?, GitHosts::new("test")?, None);
+    let service = ApplicationService::new(store.clone(), secrets()?, audit, runtime, connections);
     let input = NewApplicationInput {
         name: "web".to_owned(),
         description: None,

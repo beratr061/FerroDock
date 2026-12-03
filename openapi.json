@@ -1550,6 +1550,280 @@
         }
       }
     },
+    "/api/v1/applications/{id}/preview-settings": {
+      "get": {
+        "tags": [
+          "previews"
+        ],
+        "description": "Shows how pull requests of this application are previewed",
+        "operationId": "get_preview_settings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewSettingsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "previews"
+        ],
+        "description": "Changes how pull requests are previewed. The host pattern must contain {{pr}} and may contain {{app}}; without a pattern an sslip.io address is used. Pull requests from forks are never deployed",
+        "operationId": "replace_preview_settings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewSettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewSettingsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/previews": {
+      "get": {
+        "tags": [
+          "previews"
+        ],
+        "description": "Lists the running previews of pull requests, newest first",
+        "operationId": "list_previews",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreviewDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/repository-hook": {
+      "get": {
+        "tags": [
+          "git"
+        ],
+        "description": "Asks the Git host whether it reports pushes of the connected repository to this panel",
+        "operationId": "get_repository_hook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryHookStateDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "git"
+        ],
+        "description": "Adds the webhook to the connected repository if it is missing",
+        "operationId": "add_repository_hook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryHookStateDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/applications/{id}/requests": {
       "get": {
         "tags": [
@@ -1979,7 +2253,7 @@
         "tags": [
           "variables"
         ],
-        "description": "Lists environment variables; secret values are omitted",
+        "description": "Lists environment variables; secret values are omitted. Previews of pull requests have their own set",
         "operationId": "list_variables",
         "parameters": [
           {
@@ -1990,6 +2264,14 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -2034,6 +2316,14 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -2109,6 +2399,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -2468,7 +2766,7 @@
         "tags": [
           "webhooks"
         ],
-        "description": "Shows whether push-to-deploy is on for a Git application and how its last delivery went",
+        "description": "Shows whether push-to-deploy is on for an application and how its last delivery went",
         "operationId": "get_webhook",
         "parameters": [
           {
@@ -4887,6 +5185,473 @@
         }
       }
     },
+    "/api/v1/git-connections": {
+      "get": {
+        "tags": [
+          "git"
+        ],
+        "description": "Lists the Git hosts the organization is connected to; credentials are never returned",
+        "operationId": "list_git_connections",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GitConnectionDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "git"
+        ],
+        "description": "Connects a GitLab, Gitea or Forgejo server with an access token. The token is checked against the server and stored encrypted",
+        "operationId": "connect_git_host",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectGitHostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitConnectionDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git-connections/github": {
+      "post": {
+        "tags": [
+          "git"
+        ],
+        "description": "Prepares a private GitHub App. Post the manifest as a form field to the returned address; GitHub sends the browser back with a code and the state",
+        "operationId": "start_github_app",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartGithubAppRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubAppStartDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git-connections/github/finish": {
+      "post": {
+        "tags": [
+          "git"
+        ],
+        "description": "Exchanges the code GitHub returned for the credentials of the new app. The state works once and only for the user who started",
+        "operationId": "finish_github_app",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishGithubAppRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitConnectionDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git-connections/{id}": {
+      "delete": {
+        "tags": [
+          "git"
+        ],
+        "description": "Forgets a connection. Refused while applications still use it",
+        "operationId": "delete_git_connection",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Connection id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git-connections/{id}/branches": {
+      "get": {
+        "tags": [
+          "git"
+        ],
+        "description": "Lists the branches of one repository",
+        "operationId": "list_git_branches",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Connection id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git-connections/{id}/repositories": {
+      "get": {
+        "tags": [
+          "git"
+        ],
+        "description": "Lists the repositories the connection can read",
+        "operationId": "list_git_repositories",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Connection id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GitRepositoryDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git-connections/{id}/token": {
+      "put": {
+        "tags": [
+          "git"
+        ],
+        "description": "Replaces the access token of a GitLab, Gitea or Forgejo connection",
+        "operationId": "replace_git_token",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Connection id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -5246,6 +6011,52 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/previews/{id}": {
+      "delete": {
+        "tags": [
+          "previews"
+        ],
+        "description": "Stops a preview and deletes its containers and volumes in the background",
+        "operationId": "remove_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id of the preview",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
@@ -7835,12 +8646,150 @@
         }
       }
     },
+    "/api/v1/webhooks/git/{id}": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "description": "Receives push and pull request events of every repository behind a Git connection, signed with the connection's own secret",
+        "operationId": "receive_connected_webhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Connection id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectedDeliveryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/images/{id}/{token}": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "description": "Receives image push events from Docker Hub, GitHub Container Registry or any registry that can call a URL. The secret is part of the address because registries cannot sign their requests. When the event names a tag, only the application's own tag queues a deployment",
+        "operationId": "receive_image_webhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "description": "Webhook secret",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/webhooks/{id}": {
       "post": {
         "tags": [
           "webhooks"
         ],
-        "description": "Receives push events from GitHub, GitLab, Bitbucket, Gitea or Forgejo. GitHub, Bitbucket, Gitea and Forgejo sign the body with the secret (X-Hub-Signature-256, X-Hub-Signature with sha256= or X-Gitea-Signature); GitLab sends it as X-Gitlab-Token. A push to the application's branch queues a deployment; other events are acknowledged and ignored",
+        "description": "Receives push events from GitHub, GitLab, Bitbucket, Gitea or Forgejo. GitHub, Bitbucket, Gitea and Forgejo sign the body with the secret (X-Hub-Signature-256, X-Hub-Signature with sha256= or X-Gitea-Signature); GitLab sends it as X-Gitlab-Token. A push of the branch or tag the application follows queues a deployment; other events are acknowledged and ignored",
         "operationId": "receive_webhook",
         "parameters": [
           {
@@ -8021,6 +8970,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "preview_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           },
           "project_id": {
             "type": "string",
@@ -8818,6 +9774,52 @@
           }
         }
       },
+      "ConnectGitHostRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "base_url",
+          "token"
+        ],
+        "properties": {
+          "base_url": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TokenHostDto"
+          },
+          "name": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "ConnectedDeliveryDto": {
+        "type": "object",
+        "required": [
+          "application_id",
+          "outcome"
+        ],
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string"
+          }
+        }
+      },
       "ContainerActionDto": {
         "type": "string",
         "enum": [
@@ -9515,6 +10517,15 @@
               "null"
             ]
           },
+          "tag_pattern": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/DeployTriggerDto"
+          },
           "watch_paths": {
             "type": "array",
             "items": {
@@ -9522,6 +10533,14 @@
             }
           }
         }
+      },
+      "DeployTriggerDto": {
+        "type": "string",
+        "enum": [
+          "push",
+          "tag",
+          "manual"
+        ]
       },
       "DeploymentDto": {
         "type": "object",
@@ -9559,6 +10578,12 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "git_tag": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
             "type": "string",
@@ -9655,6 +10680,13 @@
               "string",
               "null"
             ]
+          },
+          "connection_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           },
           "directory": {
             "type": [
@@ -9956,6 +10988,63 @@
           }
         }
       },
+      "FinishGithubAppRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "state"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "GitConnectionDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "base_url",
+          "created_at"
+        ],
+        "properties": {
+          "app_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last_delivery_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "GitCredentialDto": {
         "type": "object",
         "required": [
@@ -9987,6 +11076,51 @@
           "username": {
             "type": "string",
             "example": "x-access-token"
+          }
+        }
+      },
+      "GitRepositoryDto": {
+        "type": "object",
+        "required": [
+          "path",
+          "default_branch",
+          "private"
+        ],
+        "properties": {
+          "default_branch": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "private": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GitTokenRequest": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "GithubAppStartDto": {
+        "type": "object",
+        "required": [
+          "action",
+          "manifest"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "manifest": {
+            "type": "string"
           }
         }
       },
@@ -10461,6 +11595,109 @@
           }
         }
       },
+      "PreviewDto": {
+        "type": "object",
+        "required": [
+          "application_id",
+          "number",
+          "title",
+          "web_url",
+          "branch",
+          "commit_sha",
+          "removing",
+          "created_at"
+        ],
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "commit_sha": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "removing": {
+            "type": "boolean"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DeploymentStatusDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "web_url": {
+            "type": "string"
+          }
+        }
+      },
+      "PreviewSettingsDto": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "container_port",
+          "https",
+          "max_previews"
+        ],
+        "properties": {
+          "container_port": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "host_pattern": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "https": {
+            "type": "boolean"
+          },
+          "max_previews": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "required_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "ProjectDto": {
         "type": "object",
         "required": [
@@ -10585,6 +11822,25 @@
             "items": {
               "$ref": "#/components/schemas/VariableInputDto"
             }
+          }
+        }
+      },
+      "RepositoryHookDto": {
+        "type": "string",
+        "enum": [
+          "managed",
+          "installed",
+          "missing"
+        ]
+      },
+      "RepositoryHookStateDto": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/RepositoryHookDto"
           }
         }
       },
@@ -11235,6 +12491,13 @@
               "build_path": {
                 "type": "string"
               },
+              "connection_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
               "kind": {
                 "type": "string",
                 "enum": [
@@ -11299,6 +12562,13 @@
                   "string",
                   "null"
                 ]
+              },
+              "connection_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
               },
               "kind": {
                 "type": "string",
@@ -11403,6 +12673,17 @@
           }
         }
       },
+      "StartGithubAppRequest": {
+        "type": "object",
+        "properties": {
+          "organization": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "StatusCountsDto": {
         "type": "object",
         "required": [
@@ -11497,6 +12778,13 @@
             "format": "uuid"
           }
         }
+      },
+      "TokenHostDto": {
+        "type": "string",
+        "enum": [
+          "gitlab",
+          "gitea"
+        ]
       },
       "TotpChallengeDto": {
         "type": "object",

@@ -1,4 +1,5 @@
 use ferrodock_core::{AppResult, Id};
+use ferrodock_db::applications::ApplicationRecord;
 use ferrodock_db::deployments::DeploymentArtifact;
 
 use ferrodock_infra::docker::DockerEngine;
@@ -23,13 +24,13 @@ impl DeployHandler {
     pub(super) async fn clean_up(
         &self,
         docker: &DockerEngine,
-        application_id: Id,
+        application: &ApplicationRecord,
         current: Option<&String>,
     ) {
-        let Ok(kept) = self.kept_images(application_id, current).await else {
+        let Ok(kept) = self.kept_images(application, current).await else {
             return;
         };
-        let Ok(built) = docker.built_images(&application_id.to_string()).await else {
+        let Ok(built) = docker.built_images(&application.id.to_string()).await else {
             return;
         };
         for image in built.iter().filter(|image| !kept.contains(image)) {
@@ -43,12 +44,12 @@ impl DeployHandler {
 
     async fn kept_images(
         &self,
-        application_id: Id,
+        application: &ApplicationRecord,
         current: Option<&String>,
     ) -> AppResult<Vec<String>> {
         let deployments = &self.ctx.deployments;
-        let successful = deployments.successful(application_id).await?;
-        let limit = deployments.settings(application_id).await?.kept_images;
+        let successful = deployments.successful(application.id).await?;
+        let rules = deployments.settings(application.settings_id()).await?;
         let references = successful
             .into_iter()
             .filter_map(|deployment| deployment.image_ref);
@@ -56,7 +57,7 @@ impl DeployHandler {
             .cloned()
             .into_iter()
             .chain(references)
-            .take(usize::from(limit))
+            .take(usize::from(rules.kept_images))
             .collect())
     }
 }

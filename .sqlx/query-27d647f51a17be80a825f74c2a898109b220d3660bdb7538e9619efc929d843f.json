@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE applications SET description = $2, strategy = $3, deploy_key_public = $4,\n         deploy_key_private_enc = $5, build_options = $6, git_connection_id = $7\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "27d647f51a17be80a825f74c2a898109b220d3660bdb7538e9619efc929d843f"
+}

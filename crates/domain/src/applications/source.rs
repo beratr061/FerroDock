@@ -118,6 +118,7 @@ pub(super) fn validate_source(input: &SourceInput) -> AppResult<Source> {
                 build_path,
                 build_context,
                 options: applicable_options(git.build_kind, &git.options)?,
+                connection_id: git.connection_id,
             }))
         }
     }
@@ -133,6 +134,7 @@ pub(super) fn to_record(source: &Source) -> SourceRecord {
             build_path: git.build_path.clone(),
             build_context: git.build_context.clone(),
             options: git.options.clone(),
+            connection_id: git.connection_id,
         }),
     }
 }
@@ -147,6 +149,7 @@ fn from_record(source: SourceRecord) -> AppResult<Source> {
             build_path: git.build_path,
             build_context: git.build_context,
             options: git.options,
+            connection_id: git.connection_id,
         }),
     })
 }
@@ -172,6 +175,7 @@ impl TryFrom<ApplicationRecord> for Application {
             description: record.description,
             compose_trusted: record.compose_trusted,
             request_log: record.request_log,
+            preview_of: record.preview_of,
             created_at: record.created_at,
             updated_at: record.updated_at,
         })

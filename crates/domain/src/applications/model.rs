@@ -26,6 +26,7 @@ pub struct GitSource {
     pub build_path: String,
     pub build_context: String,
     pub options: BuildOptions,
+    pub connection_id: Option<Id>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,6 +49,7 @@ pub struct Application {
     pub strategy: Strategy,
     pub compose_trusted: bool,
     pub request_log: bool,
+    pub preview_of: Option<Id>,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
 }
@@ -60,6 +62,7 @@ pub struct GitSourceInput {
     pub build_path: Option<String>,
     pub build_context: Option<String>,
     pub options: BuildOptions,
+    pub connection_id: Option<Id>,
 }
 
 #[derive(Debug, Clone)]

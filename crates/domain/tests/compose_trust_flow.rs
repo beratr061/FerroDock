@@ -12,6 +12,7 @@ use ferrodock_domain::applications::{
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{Principal, Role};
+use ferrodock_domain::git_connections::{GitConnections, GitHosts};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
 use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::docker::DockerEngine;
@@ -26,6 +27,7 @@ fn compose(branch: &str) -> SourceInput {
         build_path: Some("compose.yaml".to_owned()),
         build_context: None,
         options: BuildOptions::default(),
+        connection_id: None,
     })
 }
 
@@ -58,7 +60,19 @@ async fn only_the_owner_trusts_a_stack_and_new_sources_lose_it(pool: PgPool) -> 
         Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
         std::env::temp_dir(),
     );
-    let applications = ApplicationService::new(store.clone(), common::secrets()?, audit, runtime);
+    let connections = GitConnections::new(
+        store.clone(),
+        common::secrets()?,
+        GitHosts::new("test")?,
+        None,
+    );
+    let applications = ApplicationService::new(
+        store.clone(),
+        common::secrets()?,
+        audit,
+        runtime,
+        connections,
+    );
     let input = NewApplicationInput {
         name: "stack".to_owned(),
         description: None,

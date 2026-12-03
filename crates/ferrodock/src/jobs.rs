@@ -9,6 +9,7 @@ use ferrodock_engine::cleanup::{CleanupContext, CleanupHandler};
 use ferrodock_engine::databases::{DatabaseContext, DatabaseHandler};
 use ferrodock_engine::deploy::{DeployContext, DeployHandler};
 use ferrodock_engine::jobs::{JobRunner, JobSignal, RunnerConfig};
+use ferrodock_engine::previews::PreviewRemovalHandler;
 use ferrodock_engine::scheduled_backups::{BackupJobContext, ScheduledBackupHandler};
 use ferrodock_engine::scheduled_tasks::{TaskContext, TaskHandler};
 use tokio::task::JoinHandle;
@@ -51,9 +52,11 @@ pub fn start(
     let backups = ScheduledBackupHandler::backups(contexts.backup_jobs);
     let panel_backups = BackupHandler::new(contexts.backup, contexts.events);
     let concurrency = i64::from(concurrency.max(1));
+    let previews = PreviewRemovalHandler(crate::git::remover(store, &contexts.deploy));
     let work = runner(store, LOCAL_QUEUE, concurrency, &signals[0])
         .reporting_to(contexts.cleanup.activity.clone())
         .register(Arc::new(DeployHandler::new(contexts.deploy)))
+        .register(Arc::new(previews))
         .register(Arc::new(panel_backups))
         .register(Arc::new(DatabaseHandler::new(contexts.databases)))
         .register(Arc::new(backups.restores()))

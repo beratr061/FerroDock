@@ -4,6 +4,7 @@ import { Checkbox, SelectField, TextField } from "@/shared/ui";
 import type { BuildKind } from "../api";
 import { DETECTING_BUILDERS, type SourceForm } from "../sourceForm";
 import { BuildDetection } from "./BuildDetection";
+import { RepositoryFields } from "./RepositoryFields";
 
 const BUILD_KINDS: BuildKind[] = ["dockerfile", "railpack", "nixpacks", "static", "compose"];
 const PATH_PLACEHOLDERS: Partial<Record<BuildKind, string>> = {
@@ -64,22 +65,9 @@ function BuildFields({ form }: { form: SourceForm }) {
 }
 
 export function GitFields({ form, applicationId }: { form: SourceForm; applicationId: string | undefined }) {
-  const { t } = useTranslation("applications");
-  const { register, formState } = form;
-
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
-        <TextField
-          label={t("fields.url")}
-          placeholder="git@github.com:acme/web.git"
-          hint={t("fields.urlHint")}
-          spellCheck={false}
-          error={formState.errors.url ? t("validation.required", { ns: "auth" }) : undefined}
-          {...register("url", { required: true })}
-        />
-        <TextField label={t("fields.branch")} placeholder="main" spellCheck={false} {...register("branch")} />
-      </div>
+      <RepositoryFields form={form} />
       <BuildDetection form={form} applicationId={applicationId} />
       <BuildFields form={form} />
     </>

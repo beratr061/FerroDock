@@ -11,6 +11,7 @@ use ferrodock_domain::applications::{
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{AuthRepos, AuthService, Principal, SetupInput};
+use ferrodock_domain::git_connections::{GitConnections, GitHosts};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
 use sqlx::PgPool;
 use time::Duration;
@@ -73,7 +74,15 @@ async fn fixture(pool: PgPool) -> AppResult<Fixture> {
         )
         .await?;
     let secrets = SecretBox::from_key(&[7u8; 32])?;
-    let applications = ApplicationService::new(store.clone(), secrets.clone(), audit, runtime()?);
+    let connections =
+        GitConnections::new(store.clone(), secrets.clone(), GitHosts::new("test")?, None);
+    let applications = ApplicationService::new(
+        store.clone(),
+        secrets.clone(),
+        audit,
+        runtime()?,
+        connections,
+    );
     Ok(Fixture {
         environment_id: project.environments[0].id,
         owner,
@@ -91,6 +100,7 @@ fn git(url: &str) -> SourceInput {
         build_path: None,
         build_context: None,
         options: BuildOptions::default(),
+        connection_id: None,
     })
 }
 

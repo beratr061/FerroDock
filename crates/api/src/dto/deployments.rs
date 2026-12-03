@@ -30,6 +30,7 @@ pub struct DeploymentDto {
     pub error_code: Option<String>,
     pub rollback_of: Option<Uuid>,
     pub commit_sha: Option<String>,
+    pub git_tag: Option<String>,
     pub image_ref: Option<String>,
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
@@ -80,6 +81,7 @@ impl From<Deployment> for DeploymentDto {
             error_code: deployment.error_code,
             rollback_of: deployment.rollback_of.map(|id| id.as_uuid()),
             commit_sha: deployment.commit_sha,
+            git_tag: deployment.git_tag,
             image_ref: deployment.image_ref,
             created_at: deployment.created_at,
             started_at: deployment.started_at,

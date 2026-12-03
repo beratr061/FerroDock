@@ -71,7 +71,9 @@
       "ssh_key": "SSH anahtarları",
       "scheduled_task": "Zamanlanmış görevler",
       "notification_channel": "Bildirimler",
-      "cleanup": "Temizlik"
+      "cleanup": "Temizlik",
+      "git_connection": "Git bağlantıları",
+      "preview": "Önizlemeler"
     }
   },
   "backups": {
@@ -300,5 +302,34 @@
       "failed": "Başarısız",
       "cancelled": "Atlandı"
     }
+  },
+  "git": {
+    "title": "Git",
+    "description": "Git sunucunuzu bir kez bağlayın; organizasyondaki herkes depo seçebilsin, push ile dağıtabilsin ve pull request'leri önizleyebilsin.",
+    "new": "Sunucu bağla",
+    "host": "Git sunucusu",
+    "empty": "Henüz bağlı bir Git sunucusu yok.",
+    "organization": "GitHub organizasyonu",
+    "organizationHint": "Uygulamayı kendi hesabınızda oluşturmak için boş bırakın.",
+    "githubNote": "GitHub size ait özel bir uygulama oluşturur. Ardından görebileceği depoları siz seçersiniz.",
+    "continueGithub": "GitHub'da devam et",
+    "finishing": "GitHub bağlantısı tamamlanıyor…",
+    "finished": "GitHub bağlandı. Şimdi uygulamanın görebileceği depoları seçin.",
+    "name": "Ad",
+    "baseUrl": "Adres",
+    "token": "Erişim token'ı",
+    "tokenNote": {
+      "gitlab": "api ve read_repository yetkileri ile Maintainer rolü olan bir kişisel, grup veya proje erişim token'ı oluşturun.",
+      "gitea": "repository ve issue için okuma-yazma, user için okuma izni olan bir erişim token'ı oluşturun. Gitea ve Forgejo ile çalışır."
+    },
+    "connect": "Bağla",
+    "chooseRepositories": "Depoları seç",
+    "replaceToken": "Token'ı değiştir",
+    "newToken": "Yeni erişim token'ı",
+    "saveToken": "Token'ı kaydet",
+    "remove": "Kaldır",
+    "confirmRemove": "Bağlantıyı kaldır",
+    "lastDelivery": "Son olay {{when}}",
+    "noDelivery": "Henüz olay alınmadı"
   }
 }

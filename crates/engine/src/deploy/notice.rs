@@ -3,6 +3,7 @@ use ferrodock_core::events::DomainEvent;
 use ferrodock_core::notice::{Notice, NoticeField, NoticeKind};
 use ferrodock_db::deployments::DeploymentRecord;
 use ferrodock_db::jobs::{JobRecord, JobStatus};
+use ferrodock_domain::previews::PreviewState;
 
 use super::DeployHandler;
 
@@ -16,13 +17,22 @@ fn kind(status: JobStatus) -> Option<NoticeKind> {
     }
 }
 
+fn preview_state(deployment: &DeploymentRecord) -> Option<PreviewState> {
+    match deployment.status {
+        JobStatus::Succeeded => Some(PreviewState::Ready),
+        JobStatus::Failed => Some(PreviewState::Failed),
+        JobStatus::Cancelled if deployment.started_at.is_some() => Some(PreviewState::Failed),
+        _ => None,
+    }
+}
+
 impl DeployHandler {
     pub(super) async fn notify(
         &self,
         job: &JobRecord,
         deployment: DeploymentRecord,
     ) -> AppResult<()> {
-        let Some((kind, organization_id)) = kind(deployment.status).zip(job.organization_id) else {
+        let Some(organization_id) = job.organization_id else {
             return Ok(());
         };
         let application = self
@@ -31,6 +41,12 @@ impl DeployHandler {
             .find(organization_id, deployment.application_id)
             .await?;
         let Some(application) = application else {
+            return Ok(());
+        };
+        if let Some(state) = preview_state(&deployment) {
+            self.ctx.reporter.report(&application, state).await;
+        }
+        let Some(kind) = kind(deployment.status) else {
             return Ok(());
         };
         let mut notice = Notice::new(kind, Some(organization_id), application.name)

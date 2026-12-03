@@ -16,13 +16,14 @@ pub struct Delivery<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Push {
     Branch { name: String, commit: String },
+    Tag { name: String, commit: String },
     Deleted,
-    Tag,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Event {
     Push,
+    PullRequest,
     Ping,
     Other,
 }
@@ -50,22 +51,28 @@ fn files_of(commit: &Value) -> Option<Vec<String>> {
     Some(files)
 }
 
+fn tagged_commit(payload: &Value) -> Option<&str> {
+    ["/head_commit/id", "/checkout_sha"]
+        .iter()
+        .find_map(|pointer| payload.pointer(pointer)?.as_str())
+}
+
 fn bitbucket_push(changes: &Value) -> Option<Push> {
     let change = changes.get(0)?;
     let Some(new) = change.get("new").filter(|new| !new.is_null()) else {
         return Some(Push::Deleted);
     };
-    if new.get("type").and_then(Value::as_str) != Some("branch") {
-        return Some(Push::Tag);
+    let name = new.get("name")?.as_str()?.to_owned();
+    let commit = new
+        .pointer("/target/hash")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    if new.get("type").and_then(Value::as_str) == Some("branch") {
+        Some(Push::Branch { name, commit })
+    } else {
+        Some(Push::Tag { name, commit })
     }
-    Some(Push::Branch {
-        name: new.get("name")?.as_str()?.to_owned(),
-        commit: new
-            .pointer("/target/hash")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned(),
-    })
 }
 
 impl Delivery<'_> {
@@ -82,7 +89,10 @@ impl Delivery<'_> {
 
     pub fn event(&self) -> Event {
         match self.event.map(str::trim) {
-            Some("push" | "Push Hook" | "repo:push") => Event::Push,
+            Some("push" | "Push Hook" | "Tag Push Hook" | "repo:push") => Event::Push,
+            Some(
+                "pull_request" | "pull_request_sync" | "pull_request_label" | "Merge Request Hook",
+            ) => Event::PullRequest,
             Some("ping") => Event::Ping,
             _ => Event::Other,
         }
@@ -128,11 +138,14 @@ impl Delivery<'_> {
         if deleted {
             return Some(Push::Deleted);
         }
-        let Some(name) = reference.strip_prefix("refs/heads/") else {
-            return Some(Push::Tag);
-        };
+        if let Some(name) = reference.strip_prefix("refs/tags/") {
+            return Some(Push::Tag {
+                name: name.to_owned(),
+                commit: tagged_commit(&payload).unwrap_or(commit).to_owned(),
+            });
+        }
         Some(Push::Branch {
-            name: name.to_owned(),
+            name: reference.strip_prefix("refs/heads/")?.to_owned(),
             commit: commit.to_owned(),
         })
     }

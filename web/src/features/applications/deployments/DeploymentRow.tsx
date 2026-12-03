@@ -7,7 +7,8 @@ import { useCancelDeployment, useRollback, type Deployment } from "./api";
 
 function revision(deployment: Deployment): string {
   if (deployment.commit_sha) {
-    return deployment.commit_sha.slice(0, 7);
+    const commit = deployment.commit_sha.slice(0, 7);
+    return deployment.git_tag ? `${deployment.git_tag} · ${commit}` : commit;
   }
   return deployment.image_ref ?? "";
 }

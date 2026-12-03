@@ -10,6 +10,7 @@ mod deployments;
 mod docker;
 mod domains;
 mod environments;
+mod git;
 mod git_credentials;
 mod health;
 mod identity;
@@ -26,7 +27,6 @@ mod terminal;
 mod two_factor;
 mod updates;
 mod variables;
-mod webhooks;
 
 use axum::Router;
 use axum::routing::{MethodRouter, delete, get, post};
@@ -62,6 +62,7 @@ pub(crate) use domains::{
     __path_update_domain,
 };
 pub(crate) use environments::{__path_create_environment, __path_delete_environment};
+pub(crate) use git::git_document;
 pub(crate) use git_credentials::GitCredentialApi;
 pub(crate) use health::__path_check;
 pub(crate) use logs::__path_container_logs;
@@ -87,7 +88,6 @@ pub(crate) use updates::{
 pub(crate) use variables::{
     __path_list_variables, __path_replace_variables, __path_reveal_variable,
 };
-pub(crate) use webhooks::WebhookApi;
 
 pub(crate) fn actor<'a>(principal: &'a Principal, client: &'a ClientMeta) -> Actor<'a> {
     Actor {
@@ -228,7 +228,7 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .merge(domain_routes())
         .merge(variable_routes())
         .merge(docker::docker_routes())
-        .merge(webhooks::webhook_routes(trust_forwarded))
+        .merge(git::git_routes(trust_forwarded))
         .merge(databases::database_routes())
         .merge(delivery::delivery_routes())
         .merge(git_credentials::git_credential_routes())

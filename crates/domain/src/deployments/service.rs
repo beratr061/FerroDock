@@ -20,6 +20,7 @@ pub(super) struct Trigger {
     pub application_id: Id,
     pub server_id: Option<Id>,
     pub commit: Option<String>,
+    pub tag: Option<String>,
     pub rebuild: bool,
 }
 
@@ -40,6 +41,7 @@ impl Trigger {
             rollback_of,
             created_by: self.created_by,
             commit_sha: self.commit,
+            git_tag: self.tag,
             job,
         }
     }
@@ -137,6 +139,7 @@ impl DeploymentService {
             application_id,
             server_id: application.server_id,
             commit: None,
+            tag: self.tag_to_redeploy(application_id).await?,
             rebuild,
         };
         self.enqueue(actor, trigger, DeploymentKind::Deploy, None)
@@ -164,6 +167,7 @@ impl DeploymentService {
             application_id: target.application_id,
             server_id: application.server_id,
             commit: target.commit_sha,
+            tag: target.git_tag,
             rebuild: false,
         };
         self.enqueue(actor, trigger, DeploymentKind::Rollback, Some(target.id))

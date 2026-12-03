@@ -4,7 +4,7 @@ import { useForm, type UseFormReturn } from "react-hook-form";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
-import { Button, InlineAlert, TextAreaField, TextField } from "@/shared/ui";
+import { Button, InlineAlert, SelectField, TextAreaField, TextField } from "@/shared/ui";
 
 import type { Application } from "../api";
 import { isCompose } from "../sourceForm";
@@ -17,7 +17,10 @@ import {
   validDrain,
   validKeptImages,
   type DeliveryForm,
+  type DeployTrigger,
 } from "./deliveryForm";
+
+const TRIGGERS: DeployTrigger[] = ["push", "tag", "manual"];
 
 function CommandFields({ form }: { form: UseFormReturn<DeliveryForm> }) {
   const { t } = useTranslation("applications");
@@ -57,6 +60,40 @@ function CommandFields({ form }: { form: UseFormReturn<DeliveryForm> }) {
   );
 }
 
+function TriggerFields({ form }: { form: UseFormReturn<DeliveryForm> }) {
+  const { t } = useTranslation("applications");
+  const trigger = form.watch("trigger");
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-2">
+        <SelectField
+          label={t("delivery.trigger")}
+          options={TRIGGERS.map((value) => ({ value, label: t(`delivery.triggers.${value}`) }))}
+          {...form.register("trigger")}
+        />
+        {trigger === "tag" ? (
+          <TextField
+            label={t("delivery.tagPattern")}
+            hint={t("delivery.tagPatternHint")}
+            placeholder="v*"
+            spellCheck={false}
+            {...form.register("tagPattern")}
+          />
+        ) : null}
+      </div>
+      {trigger === "push" ? (
+        <TextAreaField
+          label={t("delivery.watchPaths")}
+          hint={t("delivery.watchPathsHint")}
+          placeholder={"apps/web/**\n!**/*.md"}
+          rows={3}
+          {...form.register("watchPaths")}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function Editor({ application, settings }: { application: Application; settings: DeploySettings }) {
   const { t } = useTranslation("applications");
   const save = useSaveDeploySettings(application.id);
@@ -68,15 +105,7 @@ function Editor({ application, settings }: { application: Application; settings:
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4 rounded-panel border border-border bg-surface p-4">
       {save.isError ? <InlineAlert tone="danger">{errorMessage(save.error, t)}</InlineAlert> : null}
-      {application.source.kind === "git" ? (
-        <TextAreaField
-          label={t("delivery.watchPaths")}
-          hint={t("delivery.watchPathsHint")}
-          placeholder={"apps/web/**\n!**/*.md"}
-          rows={3}
-          {...form.register("watchPaths")}
-        />
-      ) : null}
+      {application.source.kind === "git" ? <TriggerFields form={form} /> : null}
       {isCompose(application) ? null : <CommandFields form={form} />}
       <div className="flex justify-end">
         <Button type="submit" busy={save.isPending} disabled={!form.formState.isDirty}>

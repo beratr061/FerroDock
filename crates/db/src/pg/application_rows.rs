@@ -21,6 +21,7 @@ pub(super) struct ApplicationRow {
     pub(super) build_path: Option<String>,
     pub(super) build_context: Option<String>,
     pub(super) build_options: Json<BuildOptions>,
+    pub(super) git_connection_id: Option<Uuid>,
     pub(super) image: Option<String>,
     pub(super) deploy_key_public: Option<String>,
     pub(super) deploy_key_private_enc: Option<String>,
@@ -29,6 +30,7 @@ pub(super) struct ApplicationRow {
     pub(super) compose_trusted: bool,
     pub(super) request_log: bool,
     pub(super) server_id: Option<Uuid>,
+    pub(super) preview_of: Option<Uuid>,
     pub(super) created_at: OffsetDateTime,
     pub(super) updated_at: OffsetDateTime,
 }
@@ -42,6 +44,7 @@ pub(super) struct SourceColumns<'a> {
     pub(super) build_path: Option<&'a str>,
     pub(super) build_context: Option<&'a str>,
     pub(super) build_options: Json<BuildOptions>,
+    pub(super) connection_id: Option<Uuid>,
     pub(super) image: Option<&'a str>,
 }
 
@@ -55,6 +58,7 @@ pub(super) fn source_columns(source: &SourceRecord) -> SourceColumns<'_> {
             build_path: Some(&git.build_path),
             build_context: Some(&git.build_context),
             build_options: Json(git.options.clone()),
+            connection_id: git.connection_id.map(|id| id.as_uuid()),
             image: None,
         },
         SourceRecord::Image(image) => SourceColumns {
@@ -77,6 +81,7 @@ fn git_source(row: &mut ApplicationRow) -> Option<SourceRecord> {
         build_path: row.build_path.take()?,
         build_context: row.build_context.take()?,
         options: std::mem::take(&mut row.build_options.0),
+        connection_id: row.git_connection_id.map(Id::from),
     }))
 }
 
@@ -111,6 +116,7 @@ impl TryFrom<ApplicationRow> for ApplicationRecord {
             compose_trusted: row.compose_trusted,
             request_log: row.request_log,
             server_id: row.server_id.map(Id::from),
+            preview_of: row.preview_of.map(Id::from),
             created_at: row.created_at,
             updated_at: row.updated_at,
         })

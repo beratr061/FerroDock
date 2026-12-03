@@ -27,6 +27,7 @@ pub enum SourceRequest {
         build_context: Option<String>,
         #[serde(default)]
         options: BuildOptionsDto,
+        connection_id: Option<Uuid>,
     },
     Image {
         image: String,
@@ -43,6 +44,7 @@ pub enum SourceDto {
         build_path: String,
         build_context: String,
         options: BuildOptionsDto,
+        connection_id: Option<Uuid>,
     },
     Image {
         image: String,
@@ -55,6 +57,7 @@ pub struct ApplicationDto {
     pub environment_id: Uuid,
     pub project_id: Uuid,
     pub server_id: Option<Uuid>,
+    pub preview_of: Option<Uuid>,
     pub name: String,
     pub slug: String,
     pub description: String,
@@ -122,6 +125,7 @@ impl From<SourceRequest> for SourceInput {
                 build_path,
                 build_context,
                 options,
+                connection_id,
             } => Self::Git(GitSourceInput {
                 url,
                 branch,
@@ -129,6 +133,7 @@ impl From<SourceRequest> for SourceInput {
                 build_path,
                 build_context,
                 options: options.into(),
+                connection_id: connection_id.map(Into::into),
             }),
         }
     }
@@ -145,6 +150,7 @@ impl From<Source> for SourceDto {
                 build_path: git.build_path,
                 build_context: git.build_context,
                 options: git.options.into(),
+                connection_id: git.connection_id.map(|id| id.as_uuid()),
             },
         }
     }
@@ -157,6 +163,7 @@ impl From<Application> for ApplicationDto {
             environment_id: application.environment_id.as_uuid(),
             project_id: application.project_id.as_uuid(),
             server_id: application.server_id.map(|id| id.as_uuid()),
+            preview_of: application.preview_of.map(|id| id.as_uuid()),
             name: application.name,
             slug: application.slug,
             description: application.description,

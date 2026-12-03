@@ -59,11 +59,16 @@ impl Storage {
 
 impl Job<'_> {
     pub async fn storage(&self) -> AppResult<Storage> {
-        let config = self
-            .ctx
-            .runtime_configs
-            .runtime_config(self.application.id)
-            .await?;
+        let configs = &self.ctx.runtime_configs;
+        let settings_id = self.application.settings_id();
+        let mut config = configs.runtime_config(settings_id).await?;
+        if self.application.preview_of.is_some() {
+            self.log
+                .step("Preview: host ports, host folders and container files are left out")
+                .await;
+            config.ports.clear();
+            config.mounts.retain(|mount| mount.kind == "volume");
+        }
         let mut mounts = Vec::with_capacity(config.mounts.len());
         for record in config.mounts {
             mounts.push(self.prepare_mount(record).await?);
@@ -77,11 +82,7 @@ impl Job<'_> {
                 protocol: port.protocol,
             })
             .collect();
-        let workload = self
-            .ctx
-            .runtime_configs
-            .workload(self.application.id)
-            .await?;
+        let workload = configs.workload(settings_id).await?;
         Ok(Storage {
             mounts,
             ports,
@@ -91,6 +92,9 @@ impl Job<'_> {
     }
 
     async fn files(&self) -> AppResult<Vec<WorkloadFile>> {
+        if self.application.preview_of.is_some() {
+            return Ok(Vec::new());
+        }
         let records = self.ctx.runtime_configs.files(self.application.id).await?;
         records
             .into_iter()

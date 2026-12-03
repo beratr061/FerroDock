@@ -3,32 +3,34 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { api, unwrap } from "@/shared/api/client";
 import type { VariableInput } from "@/shared/variables";
 
-export function variablesQuery(applicationId: string) {
+export function variablesQuery(applicationId: string, preview: boolean) {
   return queryOptions({
-    queryKey: ["variables", applicationId],
+    queryKey: ["variables", applicationId, { preview }],
     queryFn: () =>
-      unwrap(api.GET("/api/v1/applications/{id}/variables", { params: { path: { id: applicationId } } })),
+      unwrap(
+        api.GET("/api/v1/applications/{id}/variables", { params: { path: { id: applicationId }, query: { preview } } }),
+      ),
   });
 }
 
-export function useSaveVariables(applicationId: string) {
+export function useSaveVariables(applicationId: string, preview: boolean) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (variables: VariableInput[]) =>
       unwrap(
         api.PUT("/api/v1/applications/{id}/variables", {
-          params: { path: { id: applicationId } },
+          params: { path: { id: applicationId }, query: { preview } },
           body: { variables },
         }),
       ),
-    onSuccess: (saved) => queryClient.setQueryData(["variables", applicationId], saved),
+    onSuccess: (saved) => queryClient.setQueryData(variablesQuery(applicationId, preview).queryKey, saved),
   });
 }
 
-export async function revealVariable(applicationId: string, key: string): Promise<string> {
+export async function revealVariable(applicationId: string, preview: boolean, key: string): Promise<string> {
   const revealed = await unwrap(
     api.POST("/api/v1/applications/{id}/variables/{key}/reveal", {
-      params: { path: { id: applicationId, key } },
+      params: { path: { id: applicationId, key }, query: { preview } },
     }),
   );
   return revealed.value;

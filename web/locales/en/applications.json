@@ -21,7 +21,9 @@
     "buildContext": "Root directory",
     "buildContextHint": "Leave empty to use the repository root.",
     "target": "Build stage",
-    "targetHint": "Leave empty to build the last stage."
+    "targetHint": "Leave empty to build the last stage.",
+    "connection": "Git connection",
+    "repository": "Repository"
   },
   "source": {
     "label": "Source",
@@ -225,7 +227,8 @@
     "tasks": "Tasks",
     "settings": "Settings",
     "usage": "Usage",
-    "requests": "Requests"
+    "requests": "Requests",
+    "previews": "Previews"
   },
   "composeTrust": {
     "title": "Trusted stack",
@@ -252,12 +255,20 @@
       "deployed": "deployment started",
       "ping": "test ping received",
       "ignored_branch": "push to another branch, ignored",
-      "ignored_tag": "tag push, ignored",
+      "ignored_tag": "tag does not match, ignored",
       "ignored_deleted": "branch deleted, ignored",
       "ignored_event": "not a push event, ignored",
       "rejected": "rejected, the signature or secret did not match",
       "ignored_duplicate": "commit is already being deployed, ignored",
-      "ignored_paths": "no watched file changed, skipped"
+      "ignored_paths": "no watched file changed, skipped",
+      "ignored_manual": "automatic deployments are off, ignored",
+      "ignored_skip_ci": "commit message asks to skip, ignored",
+      "ignored_image_tag": "another image tag, ignored",
+      "ignored_previews_off": "previews are off, ignored",
+      "ignored_fork": "pull request from a fork, ignored",
+      "ignored_label": "pull request does not have the label, ignored",
+      "ignored_preview_limit": "preview limit reached, ignored",
+      "preview_removed": "preview removed"
     }
   },
   "gitCredential": {
@@ -284,7 +295,15 @@
     "drainHint": "How long the old container keeps serving open requests after traffic moves. Blue-green only.",
     "save": "Save deploy rules",
     "keptImages": "Images kept for rollback",
-    "keptImagesHint": "Older images are deleted after each successful deployment."
+    "keptImagesHint": "Older images are deleted after each successful deployment.",
+    "trigger": "Deploy automatically",
+    "triggers": {
+      "push": "On every push to the branch",
+      "tag": "When a tag is pushed",
+      "manual": "Never, only by hand"
+    },
+    "tagPattern": "Tag pattern",
+    "tagPatternHint": "A glob such as v* or release-*. Empty means every tag."
   },
   "files": {
     "title": "Files",
@@ -369,5 +388,56 @@
     "milliseconds": "{{value}} ms",
     "empty": "No requests yet. If visits do not show up, run install.sh again on the panel server, or Setup on a remote server, to update the proxy.",
     "noMatch": "No request matches this filter."
+  },
+  "git": {
+    "byAddress": "None, enter the address",
+    "loading": "Loading repositories…",
+    "chooseRepository": "Choose a repository",
+    "repositoryRequired": "Choose a repository.",
+    "noRepositories": "This connection has no repositories yet. For GitHub, choose which repositories the app can see under Settings, Git."
+  },
+  "imageWebhook": {
+    "title": "Deploy on image push",
+    "description": "Deploy again when a new version of {{image}} is pushed. Works with Docker Hub, GitHub Container Registry and anything that can send a POST request.",
+    "urlOnce": "Copy the address now. It contains the secret and is not shown again; create a new one if you lose it.",
+    "setup": "Docker Hub: add the address under the repository's Webhooks. GitHub: add a repository webhook with content type application/json and choose the Packages event. Elsewhere: send an empty POST after the push.",
+    "hidden": "The address contains a secret, so it is shown only when it is created."
+  },
+  "repositoryHook": {
+    "description": "The Git connection reports pushes, tags and pull requests to the panel.",
+    "states": {
+      "managed": "Handled by the GitHub App",
+      "installed": "Webhook installed",
+      "missing": "Webhook missing"
+    },
+    "install": "Add the webhook"
+  },
+  "previews": {
+    "title": "Previews",
+    "description": "Every open pull request runs in its own container with its own address. It is deleted when the pull request is closed.",
+    "empty": "No previews. Open a pull request against the branch of this application.",
+    "open": "Open preview",
+    "pullRequest": "Pull request",
+    "details": "Deployments and logs",
+    "remove": "Remove",
+    "confirmRemove": "Remove the preview",
+    "removing": "Removing",
+    "back": "Back to the application",
+    "settingsTitle": "Preview settings",
+    "settingsDescription": "Previews use the preview variables from the Environment tab, never the live ones. Volumes start empty; host ports, host folders and container files are left out. Pull requests from forks are never deployed.",
+    "enabled": "Deploy pull requests",
+    "hostPattern": "Address",
+    "hostPatternHint": "{{pr}} becomes the pull request number and {{app}} the application name. Point a wildcard DNS record at the server. Empty uses a free sslip.io address.",
+    "hostPatternInvalid": "The address must contain {{pr}}.",
+    "service": "Compose service",
+    "port": "Container port",
+    "limit": "Most previews at once",
+    "limitHint": "More pull requests are skipped until one is closed.",
+    "label": "Required label",
+    "labelHint": "Only pull requests with this label are deployed. Empty means all.",
+    "https": "HTTPS certificate from Let's Encrypt",
+    "save": "Save preview settings",
+    "connectionRequired": "Previews need a Git connection. Connect your Git host, then choose the repository in the Settings tab.",
+    "connect": "Connect a Git host"
   }
 }

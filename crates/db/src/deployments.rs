@@ -37,6 +37,7 @@ pub struct DeploymentRecord {
     pub kind: DeploymentKind,
     pub rollback_of: Option<Id>,
     pub commit_sha: Option<String>,
+    pub git_tag: Option<String>,
     pub image_ref: Option<String>,
     pub image_id: Option<String>,
     pub created_by: Option<Id>,
@@ -52,12 +53,20 @@ pub const DEFAULT_DRAIN_SECONDS: u16 = 5;
 const DEFAULT_KEPT_IMAGES: u8 = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DeployTrigger {
+    Push,
+    Tag(String),
+    Manual,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeploySettings {
     pub watch_paths: Vec<String>,
     pub pre_deploy_command: Option<String>,
     pub post_deploy_command: Option<String>,
     pub drain_seconds: u16,
     pub kept_images: u8,
+    pub trigger: DeployTrigger,
 }
 
 impl Default for DeploySettings {
@@ -68,6 +77,7 @@ impl Default for DeploySettings {
             post_deploy_command: None,
             drain_seconds: DEFAULT_DRAIN_SECONDS,
             kept_images: DEFAULT_KEPT_IMAGES,
+            trigger: DeployTrigger::Push,
         }
     }
 }
@@ -80,6 +90,7 @@ pub struct NewDeployment {
     pub rollback_of: Option<Id>,
     pub created_by: Option<Id>,
     pub commit_sha: Option<String>,
+    pub git_tag: Option<String>,
     pub job: NewJob,
 }
 
@@ -110,5 +121,6 @@ pub trait DeploymentRepo: Send + Sync + 'static {
         id: Id,
     ) -> AppResult<Option<DeploymentRecord>>;
     async fn record_artifact(&self, id: Id, artifact: DeploymentArtifact) -> AppResult<()>;
+    async fn last_tag(&self, application_id: Id) -> AppResult<Option<String>>;
     async fn successful(&self, application_id: Id) -> AppResult<Vec<DeploymentRecord>>;
 }

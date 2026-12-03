@@ -6,6 +6,7 @@ export type SourceKind = "git" | "image";
 
 export interface SourceFormValues {
   kind: SourceKind;
+  connectionId: string;
   url: string;
   branch: string;
   buildKind: BuildKind;
@@ -25,6 +26,7 @@ export const DETECTING_BUILDERS: BuildKind[] = ["railpack", "nixpacks"];
 
 export const EMPTY_SOURCE: SourceFormValues = {
   kind: "git",
+  connectionId: "",
   url: "",
   branch: "main",
   buildKind: "dockerfile",
@@ -49,6 +51,7 @@ export function toSourceRequest(values: SourceFormValues): SourceRequest {
   }
   return {
     kind: "git",
+    connection_id: values.connectionId || null,
     url: values.url.trim(),
     branch: optional(values.branch),
     build_kind: values.buildKind,
@@ -70,6 +73,7 @@ export function sourceValues(application: Application): SourceFormValues {
   }
   return {
     ...EMPTY_SOURCE,
+    connectionId: source.connection_id ?? "",
     url: source.url,
     branch: source.branch,
     buildKind: source.build_kind,
@@ -95,6 +99,10 @@ export function isCompose(application: Application): boolean {
 export function defaultPort(application: Application): string {
   const source = application.source;
   return source.kind === "git" && DETECTING_BUILDERS.includes(source.build_kind) ? "3000" : "80";
+}
+
+export function isConnected(application: Application): boolean {
+  return application.source.kind === "git" && Boolean(application.source.connection_id);
 }
 
 export function usesHttpsGit(application: Application): boolean {

@@ -126,6 +126,7 @@ async fn released(store: &PgStore, application_id: Id, image: &str) -> AppResult
         rollback_of: None,
         created_by: None,
         commit_sha: None,
+        git_tag: None,
         job: NewJob {
             organization_id: None,
             kind: "test".to_owned(),

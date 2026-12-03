@@ -12,19 +12,19 @@ function buildsImage(application: Application): boolean {
   return application.source.kind === "git" && application.source.build_kind === "dockerfile";
 }
 
-export function VariablesPanel({ application }: { application: Application }) {
+export function VariablesPanel({ application, preview = false }: { application: Application; preview?: boolean }) {
   const { t } = useTranslation("variables");
-  const variables = useQuery(variablesQuery(application.id));
-  const save = useSaveVariables(application.id);
+  const variables = useQuery(variablesQuery(application.id, preview));
+  const save = useSaveVariables(application.id, preview);
   const withScope = buildsImage(application);
 
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg text-text">{t("title")}</h2>
-        <p className="max-w-2xl text-muted">{t("description")}</p>
-        <p className="max-w-2xl text-[13px] text-subtle">{t("references")}</p>
-        {withScope ? <p className="max-w-2xl text-[13px] text-subtle">{t("scope.hint")}</p> : null}
+        <h2 className="text-lg text-text">{preview ? t("preview.title") : t("title")}</h2>
+        <p className="max-w-2xl text-muted">{preview ? t("preview.description") : t("description")}</p>
+        {preview ? null : <p className="max-w-2xl text-[13px] text-subtle">{t("references")}</p>}
+        {withScope && !preview ? <p className="max-w-2xl text-[13px] text-subtle">{t("scope.hint")}</p> : null}
       </div>
       {variables.isError ? <InlineAlert tone="danger">{errorMessage(variables.error, t)}</InlineAlert> : null}
       {variables.isPending ? <div aria-hidden className="skeleton h-24" /> : null}
@@ -35,7 +35,7 @@ export function VariablesPanel({ application }: { application: Application }) {
           isSaving={save.isPending}
           saveError={save.error}
           onSave={(inputs) => save.mutate(inputs)}
-          reveal={(key) => revealVariable(application.id, key)}
+          reveal={(key) => revealVariable(application.id, preview, key)}
         />
       ) : null}
     </section>

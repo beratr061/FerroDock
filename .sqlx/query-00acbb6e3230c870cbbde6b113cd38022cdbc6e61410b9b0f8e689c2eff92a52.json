@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE application_previews SET title = $2, web_url = $3, commit_sha = $4,\n             removing = false WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "00acbb6e3230c870cbbde6b113cd38022cdbc6e61410b9b0f8e689c2eff92a52"
+}

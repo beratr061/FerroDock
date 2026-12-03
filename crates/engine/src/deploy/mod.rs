@@ -12,9 +12,11 @@ mod traffic;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use ferrodock_core::{AppError, AppResult};
-
+use ferrodock_core::{AppError, AppResult, Id};
+use ferrodock_db::applications::ApplicationRecord;
+use ferrodock_db::deployments::DeploymentRecord;
 use ferrodock_db::jobs::JobRecord;
+use ferrodock_domain::previews::PreviewState;
 use ferrodock_domain::variables::effective_variables;
 use ferrodock_infra::deploy_log::DeployLog;
 use ferrodock_infra::realtime::LogSignal;
@@ -41,26 +43,36 @@ impl DeployHandler {
         Self { ctx: Arc::new(ctx) }
     }
 
+    async fn subject(
+        &self,
+        job: &JobRecord,
+    ) -> AppResult<(Id, DeploymentRecord, ApplicationRecord)> {
+        let not_found = || AppError::not_found("DEPLOYMENT_NOT_FOUND");
+        let id = payload_id(job, "deployment_id")?;
+        let deployment = self.ctx.deployments.find(id).await?;
+        let deployment = deployment.ok_or_else(not_found)?;
+        let organization_id = job.organization_id.ok_or_else(not_found)?;
+        let application = self
+            .ctx
+            .applications
+            .find(organization_id, deployment.application_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("APPLICATION_NOT_FOUND"))?;
+        Ok((organization_id, deployment, application))
+    }
+
     async fn deploy(
         &self,
         job: &JobRecord,
         log: &DeployLog,
         cancel: &CancellationToken,
     ) -> AppResult<()> {
+        let (organization_id, deployment, application) = self.subject(job).await?;
         let ctx = &self.ctx;
-        let not_found = || AppError::not_found("DEPLOYMENT_NOT_FOUND");
-        let deployment = ctx
-            .deployments
-            .find(payload_id(job, "deployment_id")?)
-            .await?
-            .ok_or_else(not_found)?;
-        let organization_id = job.organization_id.ok_or_else(not_found)?;
-        let application = ctx
-            .applications
-            .find(organization_id, deployment.application_id)
-            .await?
-            .ok_or_else(|| AppError::not_found("APPLICATION_NOT_FOUND"))?;
         ctx.announce(Some(organization_id), application.id, deployment.id);
+        ctx.reporter
+            .report(&application, PreviewState::Building)
+            .await;
         let ctx = &ctx.on(ctx.fleet.host(application.server_id).await?);
         let names = Names::new(application.id, deployment.id, &application.slug);
         let variables = effective_variables(
@@ -82,7 +94,7 @@ impl DeployHandler {
         };
         let delivered = run.deliver().await;
         let current = self.record(deployment.id, delivered).await;
-        self.clean_up(&ctx.docker, application.id, current.as_ref().ok())
+        self.clean_up(&ctx.docker, &application, current.as_ref().ok())
             .await;
         current.map(|_| ())
     }

@@ -149,6 +149,12 @@ const cleanupRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/settings"), "CleanupPage"),
 });
 
+const gitRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/git",
+  component: lazyRouteComponent(() => import("@/features/settings"), "GitPage"),
+});
+
 const notificationsRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/notifications",
@@ -190,7 +196,7 @@ const routeTree = rootRoute.addChildren([
     databaseRoute,
     serversRoute,
     serverRoute,
-    settingsRoute.addChildren([settingsIndexRoute, apiKeysRoute, appearanceRoute, auditRoute, backupsRoute, cleanupRoute, notificationsRoute, securityRoute, sharedVariablesRoute, storageRoute, updatesRoute]),
+    settingsRoute.addChildren([settingsIndexRoute, apiKeysRoute, appearanceRoute, auditRoute, backupsRoute, cleanupRoute, gitRoute, notificationsRoute, securityRoute, sharedVariablesRoute, storageRoute, updatesRoute]),
   ]),
 ]);
 

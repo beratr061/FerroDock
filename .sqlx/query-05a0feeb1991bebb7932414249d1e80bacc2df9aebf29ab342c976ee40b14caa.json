@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT watch_paths, pre_deploy_command, post_deploy_command, drain_seconds, kept_images,\n         trigger_on, tag_pattern\n         FROM application_deploy_settings WHERE application_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "watch_paths",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "watch_paths"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "pre_deploy_command",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "pre_deploy_command"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "post_deploy_command",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "post_deploy_command"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "drain_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "drain_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "kept_images",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "kept_images"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "trigger_on",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "trigger_on"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "tag_pattern",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "application_deploy_settings",
+            "name": "tag_pattern"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "05a0feeb1991bebb7932414249d1e80bacc2df9aebf29ab342c976ee40b14caa"
+}

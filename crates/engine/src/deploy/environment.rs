@@ -17,7 +17,7 @@ fn public_url(domain: &DomainRecord) -> String {
 }
 
 fn panel_values(
-    branch: Option<&str>,
+    (branch, tag): (Option<&str>, Option<&str>),
     commit: Option<&str>,
     domain: Option<&DomainRecord>,
 ) -> Pairs {
@@ -25,6 +25,7 @@ fn panel_values(
         ("FERRODOCK_FQDN", domain.map(|domain| domain.host.clone())),
         ("FERRODOCK_URL", domain.map(public_url)),
         ("FERRODOCK_BRANCH", branch.map(str::to_owned)),
+        ("FERRODOCK_TAG", tag.map(str::to_owned)),
         ("SOURCE_COMMIT", commit.map(str::to_owned)),
     ];
     values
@@ -66,7 +67,8 @@ impl Job<'_> {
             SourceRecord::Git(git) => Some(git.branch.as_str()),
             SourceRecord::Image(_) => None,
         };
-        let mut provided = panel_values(branch, artifact.commit_sha.as_deref(), domain);
+        let revision = (branch, self.deployment.git_tag.as_deref());
+        let mut provided = panel_values(revision, artifact.commit_sha.as_deref(), domain);
         provided.extend(assigned_port(&self.application.source, domain));
         Ok(merged(&self.variables.runtime, &provided))
     }
@@ -79,7 +81,7 @@ mod tests {
     #[test]
     fn user_variables_win_over_provided_ones() {
         let own = vec![("SOURCE_COMMIT".to_owned(), "mine".to_owned())];
-        let provided = panel_values(Some("main"), Some("abc"), None);
+        let provided = panel_values((Some("main"), None), Some("abc"), None);
         assert_eq!(
             merged(&own, &provided),
             ["SOURCE_COMMIT=mine", "FERRODOCK_BRANCH=main"]

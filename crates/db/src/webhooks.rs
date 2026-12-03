@@ -14,9 +14,7 @@ pub struct WebhookRecord {
 #[derive(Debug, Clone)]
 pub struct WebhookTarget {
     pub organization_id: Id,
-    pub application_id: Id,
     pub secret_enc: String,
-    pub git_branch: Option<String>,
 }
 
 #[async_trait]

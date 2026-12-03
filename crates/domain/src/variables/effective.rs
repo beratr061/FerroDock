@@ -4,7 +4,7 @@ use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::{AppResult, Id};
 use ferrodock_db::VariableRepo;
 use ferrodock_db::applications::ApplicationRecord;
-use ferrodock_db::variables::SharedOwner;
+use ferrodock_db::variables::{SharedOwner, VariableSet};
 
 use super::references::{SharedValues, resolve};
 use super::vault::{VariableScope, VariableVault};
@@ -50,7 +50,12 @@ pub async fn effective_variables(
     application: &ApplicationRecord,
 ) -> AppResult<EffectiveVariables> {
     let vault = VariableVault::new(secrets.clone());
-    let records = repo.list(application.id).await?;
+    let records = repo
+        .list(VariableSet {
+            application_id: application.settings_id(),
+            preview: application.preview_of.is_some(),
+        })
+        .await?;
     let shared = shared_values(repo, &vault, organization_id, application).await?;
     let scopes: HashMap<&str, VariableScope> = records
         .iter()

@@ -35,7 +35,7 @@ use crate::routes::{
     __path_sign_out, __path_start_update, __path_status, __path_terminal,
     __path_update_application, __path_update_domain, __path_update_overview, __path_update_project,
     AuditApi, DatabaseApi, DeliveryApi, GitCredentialApi, ScheduledBackupApi, TwoFactorApi,
-    WebhookApi, monitoring_document, operations_document, servers_document,
+    git_document, monitoring_document, operations_document, servers_document,
 };
 
 #[derive(OpenApi)]
@@ -210,7 +210,7 @@ fn document() -> utoipa::openapi::OpenApi {
         .merge_from(DeliveryApi::openapi())
         .merge_from(GitCredentialApi::openapi())
         .merge_from(TwoFactorApi::openapi())
-        .merge_from(WebhookApi::openapi())
+        .merge_from(git_document())
         .merge_from(ScheduledBackupApi::openapi())
         .merge_from(operations_document())
         .merge_from(servers_document())

@@ -30,7 +30,7 @@ pub struct Routing {
 
 #[derive(Clone)]
 pub struct DomainService {
-    domains: Arc<dyn DomainRepo>,
+    pub(super) domains: Arc<dyn DomainRepo>,
     pub(super) applications: Arc<dyn ApplicationRepo>,
     pub(super) fleet: Fleet,
     settings: DomainSettings,
@@ -43,7 +43,7 @@ impl std::fmt::Debug for DomainService {
     }
 }
 
-fn taken(error: AppError) -> AppError {
+pub(super) fn taken(error: AppError) -> AppError {
     if error.code() == "ALREADY_EXISTS" {
         AppError::conflict("DOMAIN_TAKEN")
     } else {
@@ -88,14 +88,21 @@ impl DomainService {
     pub async fn routing(&self, principal: &Principal, application_id: Id) -> AppResult<Routing> {
         let application = self.owned(principal, application_id).await?;
         let placement = self.fleet.placement(application.server_id).await?;
-        let suggested_host = match self.public_ip(application.server_id, &placement) {
-            Some(IpAddr::V4(ip)) => Some(format!("{}.{ip}.sslip.io", application.slug)),
-            _ => None,
-        };
         Ok(Routing {
             proxy_enabled: placement.proxy_enabled,
-            suggested_host,
+            suggested_host: self.host_on(&application, &placement),
         })
+    }
+
+    pub(super) fn host_on(
+        &self,
+        application: &ApplicationRecord,
+        placement: &Placement,
+    ) -> Option<String> {
+        match self.public_ip(application.server_id, placement) {
+            Some(IpAddr::V4(ip)) => Some(format!("{}.{ip}.sslip.io", application.slug)),
+            _ => None,
+        }
     }
 
     fn public_ip(&self, server_id: Option<Id>, placement: &Placement) -> Option<IpAddr> {
@@ -192,7 +199,7 @@ impl DomainService {
         Ok(check_dns(&domain.host, expected).await)
     }
 
-    fn ensure_allowed(&self, domain: &NewDomain) -> AppResult<()> {
+    pub(super) fn ensure_allowed(&self, domain: &NewDomain) -> AppResult<()> {
         let panel = self.settings.panel_host.as_deref();
         let alias = domain
             .options

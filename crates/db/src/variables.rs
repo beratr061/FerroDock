@@ -26,10 +26,16 @@ pub enum SharedOwner {
     Environment(Id),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VariableSet {
+    pub application_id: Id,
+    pub preview: bool,
+}
+
 #[async_trait]
 pub trait VariableRepo: Send + Sync + 'static {
-    async fn list(&self, application_id: Id) -> AppResult<Vec<VariableRecord>>;
-    async fn replace(&self, application_id: Id, variables: Vec<NewVariable>) -> AppResult<()>;
+    async fn list(&self, set: VariableSet) -> AppResult<Vec<VariableRecord>>;
+    async fn replace(&self, set: VariableSet, variables: Vec<NewVariable>) -> AppResult<()>;
     async fn shared(&self, owner: SharedOwner) -> AppResult<Vec<VariableRecord>>;
     async fn replace_shared(
         &self,

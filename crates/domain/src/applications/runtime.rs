@@ -93,11 +93,7 @@ impl ApplicationService {
 }
 
 impl Runtime {
-    pub(super) async fn teardown(
-        &self,
-        record: &ApplicationRecord,
-        remove_data: bool,
-    ) -> AppResult<()> {
+    pub async fn teardown(&self, record: &ApplicationRecord, remove_data: bool) -> AppResult<()> {
         let id = record.id;
         let host = self.fleet.host(record.server_id).await?;
         let docker = &host.docker;
@@ -112,6 +108,9 @@ impl Runtime {
             for volume in docker.labelled_volumes((APPLICATION_LABEL, &owner)).await? {
                 docker.remove_volume(&volume).await?;
             }
+        }
+        for image in docker.built_images(&id.to_string()).await? {
+            docker.remove_image(&image).await;
         }
         host.proxy.publish(&application_key(id), &[], false).await
     }

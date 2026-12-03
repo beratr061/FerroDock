@@ -12,7 +12,7 @@ use crate::session_cookie;
 use crate::state::AppState;
 
 const CSP_DIRECTIVES: &str = "img-src 'self' data:; font-src 'self'; connect-src 'self'; \
-    frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+    frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://github.com; object-src 'none'";
 
 pub(crate) fn content_security_policy(style_nonce: Option<&str>) -> String {
     let styles = style_nonce.map_or_else(

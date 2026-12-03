@@ -11,6 +11,7 @@ pub struct DetectBuildRequest {
     pub branch: Option<String>,
     pub directory: Option<String>,
     pub application_id: Option<Uuid>,
+    pub connection_id: Option<Uuid>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -40,6 +41,7 @@ impl From<DetectBuildRequest> for DetectionInput {
             branch: text_or(request.branch, "main"),
             directory: text_or(request.directory, "."),
             application_id: request.application_id.map(Into::into),
+            connection_id: request.connection_id.map(Into::into),
         }
     }
 }

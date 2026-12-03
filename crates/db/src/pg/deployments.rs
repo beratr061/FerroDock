@@ -18,6 +18,7 @@ struct DeploymentRow {
     kind: String,
     rollback_of: Option<Uuid>,
     commit_sha: Option<String>,
+    git_tag: Option<String>,
     image_ref: Option<String>,
     image_id: Option<String>,
     created_by: Option<Uuid>,
@@ -37,6 +38,7 @@ impl From<DeploymentRow> for DeploymentRecord {
             kind: DeploymentKind::parse(&row.kind),
             rollback_of: row.rollback_of.map(Id::from),
             commit_sha: row.commit_sha,
+            git_tag: row.git_tag,
             image_ref: row.image_ref,
             image_id: row.image_id,
             created_by: row.created_by.map(Id::from),
@@ -123,7 +125,7 @@ impl DeploymentRepo for PgStore {
         sqlx::query_as!(
             DeploymentRow,
             "SELECT d.id, d.application_id, d.job_id, d.kind, d.rollback_of, d.commit_sha,
-             d.image_ref, d.image_id, d.created_by, d.created_at, j.status, j.error_code,
+             d.git_tag, d.image_ref, d.image_id, d.created_by, d.created_at, j.status, j.error_code,
              j.started_at, j.finished_at
              FROM deployments d JOIN jobs j ON j.id = d.job_id
              WHERE d.application_id = $1 ORDER BY d.created_at DESC, d.id DESC LIMIT $2",
@@ -140,7 +142,7 @@ impl DeploymentRepo for PgStore {
         sqlx::query_as!(
             DeploymentRow,
             "SELECT d.id, d.application_id, d.job_id, d.kind, d.rollback_of, d.commit_sha,
-             d.image_ref, d.image_id, d.created_by, d.created_at, j.status, j.error_code,
+             d.git_tag, d.image_ref, d.image_id, d.created_by, d.created_at, j.status, j.error_code,
              j.started_at, j.finished_at
              FROM deployments d JOIN jobs j ON j.id = d.job_id WHERE d.id = $1",
             id.as_uuid()
@@ -159,7 +161,7 @@ impl DeploymentRepo for PgStore {
         sqlx::query_as!(
             DeploymentRow,
             "SELECT d.id, d.application_id, d.job_id, d.kind, d.rollback_of, d.commit_sha,
-             d.image_ref, d.image_id, d.created_by, d.created_at, j.status, j.error_code,
+             d.git_tag, d.image_ref, d.image_id, d.created_by, d.created_at, j.status, j.error_code,
              j.started_at, j.finished_at
              FROM deployments d
              JOIN jobs j ON j.id = d.job_id
@@ -190,11 +192,23 @@ impl DeploymentRepo for PgStore {
         .map_err(db_error)
     }
 
+    async fn last_tag(&self, application_id: Id) -> AppResult<Option<String>> {
+        sqlx::query_scalar!(
+            "SELECT git_tag AS \"git_tag!\" FROM deployments
+             WHERE application_id = $1 AND git_tag IS NOT NULL AND image_id IS NOT NULL
+             ORDER BY created_at DESC LIMIT 1",
+            application_id.as_uuid()
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(db_error)
+    }
+
     async fn successful(&self, application_id: Id) -> AppResult<Vec<DeploymentRecord>> {
         sqlx::query_as!(
             DeploymentRow,
             "SELECT d.id, d.application_id, d.job_id, d.kind, d.rollback_of, d.commit_sha,
-             d.image_ref, d.image_id, d.created_by, d.created_at, j.status, j.error_code,
+             d.git_tag, d.image_ref, d.image_id, d.created_by, d.created_at, j.status, j.error_code,
              j.started_at, j.finished_at
              FROM deployments d JOIN jobs j ON j.id = d.job_id
              WHERE d.application_id = $1 AND j.status = 'succeeded' AND d.image_id IS NOT NULL

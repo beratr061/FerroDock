@@ -17,6 +17,7 @@ const application: Application = {
   updated_at: "",
   source: {
     kind: "git",
+    connection_id: "c",
     url: "https://example.com/a.git",
     branch: "main",
     build_kind: "dockerfile",
@@ -33,7 +34,7 @@ describe("source form", () => {
 
   it("leaves empty fields to the server defaults", () => {
     const request = toSourceRequest({ ...EMPTY_SOURCE, url: "https://example.com/a.git", buildKind: "railpack" });
-    expect(request).toMatchObject({ build_path: null, build_context: null, options: { target: null } });
+    expect(request).toMatchObject({ connection_id: null, build_path: null, build_context: null, options: { target: null } });
   });
 
   it("suggests the port builders assign", () => {

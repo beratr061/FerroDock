@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO git_connections (id, organization_id, kind, name, base_url, app_url,\n             credentials_enc, webhook_secret_enc) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4dbaaac73727614fa0234e408193a69c9b77a801aa1ec7b2fd43e2193aba493d"
+}

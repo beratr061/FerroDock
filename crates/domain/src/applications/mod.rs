@@ -1,3 +1,4 @@
+mod connected;
 mod credentials;
 mod detection;
 mod git_access;

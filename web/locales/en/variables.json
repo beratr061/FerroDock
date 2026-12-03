@@ -32,5 +32,9 @@
     "organization": "Available to every application in the organization as {{reference}}.",
     "project": "Available to every application in this project as {{reference}}.",
     "environment": "Available to the applications of this environment as {{reference}}."
+  },
+  "preview": {
+    "title": "Preview variables",
+    "description": "Used only by pull request previews, which never see the variables above. Anyone who can open a pull request in the repository can read them, so do not put live secrets here."
   }
 }

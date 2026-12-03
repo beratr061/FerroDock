@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT enabled, host_pattern, container_port, service, https, max_previews,\n             required_label FROM preview_settings WHERE application_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "preview_settings",
+            "name": "enabled"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "host_pattern",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "preview_settings",
+            "name": "host_pattern"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "container_port",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "preview_settings",
+            "name": "container_port"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "service",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "preview_settings",
+            "name": "service"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "https",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "preview_settings",
+            "name": "https"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "max_previews",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "preview_settings",
+            "name": "max_previews"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "required_label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "preview_settings",
+            "name": "required_label"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "1e61b3e5e000185d155dbe5a9827d9d38c719c55bf44a6bcb00ff264c161e43d"
+}

@@ -3,7 +3,11 @@ import type { DeploySettings } from "./api";
 export const MAX_DRAIN_SECONDS = 300;
 export const MAX_KEPT_IMAGES = 50;
 
+export type DeployTrigger = NonNullable<DeploySettings["trigger"]>;
+
 export interface DeliveryForm {
+  trigger: DeployTrigger;
+  tagPattern: string;
   watchPaths: string;
   preDeploy: string;
   postDeploy: string;
@@ -13,6 +17,8 @@ export interface DeliveryForm {
 
 export function toForm(settings: DeploySettings): DeliveryForm {
   return {
+    trigger: settings.trigger ?? "push",
+    tagPattern: settings.tag_pattern ?? "",
     watchPaths: settings.watch_paths.join("\n"),
     preDeploy: settings.pre_deploy_command ?? "",
     postDeploy: settings.post_deploy_command ?? "",
@@ -25,6 +31,8 @@ const optional = (text: string): string | null => (text.trim() === "" ? null : t
 
 export function toRequest(form: DeliveryForm): DeploySettings {
   return {
+    trigger: form.trigger,
+    tag_pattern: form.trigger === "tag" ? optional(form.tagPattern) : null,
     watch_paths: form.watchPaths
       .split("\n")
       .map((line) => line.trim())

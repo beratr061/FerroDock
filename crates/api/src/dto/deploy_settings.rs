@@ -1,4 +1,4 @@
-use ferrodock_domain::deployments::DeploySettings;
+use ferrodock_domain::deployments::{DeploySettings, DeployTrigger};
 use ferrodock_domain::runtime_config::ApplicationFile;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -10,8 +10,20 @@ pub struct DeployRequest {
     pub rebuild: bool,
 }
 
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DeployTriggerDto {
+    #[default]
+    Push,
+    Tag,
+    Manual,
+}
+
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct DeploySettingsDto {
+    #[serde(default)]
+    pub trigger: DeployTriggerDto,
+    pub tag_pattern: Option<String>,
     pub watch_paths: Vec<String>,
     pub pre_deploy_command: Option<String>,
     pub post_deploy_command: Option<String>,
@@ -21,7 +33,14 @@ pub struct DeploySettingsDto {
 
 impl From<DeploySettings> for DeploySettingsDto {
     fn from(settings: DeploySettings) -> Self {
+        let (trigger, tag_pattern) = match settings.trigger {
+            DeployTrigger::Push => (DeployTriggerDto::Push, None),
+            DeployTrigger::Tag(pattern) => (DeployTriggerDto::Tag, Some(pattern)),
+            DeployTrigger::Manual => (DeployTriggerDto::Manual, None),
+        };
         Self {
+            trigger,
+            tag_pattern,
             watch_paths: settings.watch_paths,
             pre_deploy_command: settings.pre_deploy_command,
             post_deploy_command: settings.post_deploy_command,
@@ -34,6 +53,13 @@ impl From<DeploySettings> for DeploySettingsDto {
 impl From<DeploySettingsDto> for DeploySettings {
     fn from(settings: DeploySettingsDto) -> Self {
         Self {
+            trigger: match settings.trigger {
+                DeployTriggerDto::Push => DeployTrigger::Push,
+                DeployTriggerDto::Tag => {
+                    DeployTrigger::Tag(settings.tag_pattern.unwrap_or_default())
+                }
+                DeployTriggerDto::Manual => DeployTrigger::Manual,
+            },
             watch_paths: settings.watch_paths,
             pre_deploy_command: settings.pre_deploy_command,
             post_deploy_command: settings.post_deploy_command,

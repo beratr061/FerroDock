@@ -14,7 +14,6 @@ import { ApplicationSettings } from "./ApplicationSettings";
 import { ApplicationTabs } from "./ApplicationTabs";
 import { ComposePreviewPanel } from "./build/ComposePreviewPanel";
 import { ComposeTrustPanel } from "./ComposeTrustPanel";
-import { WebhookPanel } from "./WebhookPanel";
 import { ContainerTerminal } from "./ContainerTerminal";
 import { DeliveryPanel } from "./delivery/DeliveryPanel";
 import { DeploymentsPanel } from "./deployments/DeploymentsPanel";
@@ -22,14 +21,17 @@ import { DeployKeyPanel } from "./DeployKeyPanel";
 import { DomainsPanel } from "./domains/DomainsPanel";
 import { FilesPanel } from "./files/FilesPanel";
 import { LogsPanel } from "./logs/LogsPanel";
+import { PreviewsTab } from "./previews/PreviewsTab";
 import { RequestsPanel } from "./requests/RequestsPanel";
 import { RuntimePanel } from "./runtime/RuntimePanel";
 import { VolumeBackups } from "./runtime/VolumeBackups";
-import { defaultPort, isCompose, sourceSummary, usesHttpsGit } from "./sourceForm";
+import { defaultPort, isCompose, isConnected, sourceSummary, usesHttpsGit } from "./sourceForm";
 import { WorkloadPanel } from "./workload/WorkloadPanel";
 import { GitCredentialPanel } from "./credentials/GitCredentialPanel";
-import { applicationTab, type ApplicationTab } from "./tabs";
+import { applicationTab, tabsOf, type ApplicationTab } from "./tabs";
 import { VariablesPanel } from "./variables/VariablesPanel";
+import { RepositoryHookPanel } from "./webhooks/RepositoryHookPanel";
+import { WebhookPanel } from "./webhooks/WebhookPanel";
 
 function StorageTab({ application }: { application: Application }) {
   return (
@@ -47,19 +49,20 @@ function StorageTab({ application }: { application: Application }) {
 }
 
 function SettingsTab({ application }: { application: Application }) {
+  const connected = isConnected(application);
   return (
     <>
       <ApplicationSettings application={application} />
       <DeliveryPanel application={application} />
-      {application.source.kind === "git" ? <WebhookPanel application={application} /> : null}
+      {connected ? <RepositoryHookPanel applicationId={application.id} /> : <WebhookPanel application={application} />}
       {isCompose(application) ? (
         <>
           <ComposeTrustPanel application={application} />
           <ComposePreviewPanel applicationId={application.id} />
         </>
       ) : null}
-      <DeployKeyPanel application={application} />
-      {usesHttpsGit(application) ? <GitCredentialPanel applicationId={application.id} /> : null}
+      {connected ? null : <DeployKeyPanel application={application} />}
+      {usesHttpsGit(application) && !connected ? <GitCredentialPanel applicationId={application.id} /> : null}
     </>
   );
 }
@@ -75,7 +78,12 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
     case "requests":
       return <RequestsPanel applicationId={application.id} />;
     case "environment":
-      return <VariablesPanel application={application} />;
+      return (
+        <>
+          <VariablesPanel application={application} />
+          {isConnected(application) ? <VariablesPanel application={application} preview /> : null}
+        </>
+      );
     case "domains":
       return (
         <DomainsPanel
@@ -84,6 +92,8 @@ function TabContent({ tab, application }: { tab: ApplicationTab; application: Ap
           defaultPort={defaultPort(application)}
         />
       );
+    case "previews":
+      return <PreviewsTab application={application} />;
     case "storage":
       return <StorageTab application={application} />;
     case "tasks":
@@ -107,32 +117,48 @@ function Header({ application }: { application: Application }) {
   );
 }
 
+function BackLink({ application }: { application: Application }) {
+  const { t } = useTranslation("applications");
+  const className = "press inline-flex w-fit items-center gap-1.5 rounded-control text-muted hover:text-text";
+  if (application.preview_of) {
+    return (
+      <Link
+        to="/applications/$applicationId"
+        params={{ applicationId: application.preview_of }}
+        search={{ tab: "previews" }}
+        className={className}
+      >
+        <ArrowLeftIcon size={16} aria-hidden />
+        {t("previews.back")}
+      </Link>
+    );
+  }
+  return (
+    <Link to="/projects/$projectId" params={{ projectId: application.project_id }} className={className}>
+      <ArrowLeftIcon size={16} aria-hidden />
+      {t("back")}
+    </Link>
+  );
+}
+
 export function ApplicationPage() {
   const { t } = useTranslation("applications");
   const { applicationId } = useParams({ from: "/app/applications/$applicationId" });
   const tabParam = useRouterState({ select: (state) => state.location.search.tab });
   const application = useQuery(applicationQuery(applicationId));
   const data = application.data;
-  const tab = applicationTab(tabParam);
+  const tabs = data ? tabsOf(data) : [];
+  const tab = applicationTab(tabParam, tabs);
 
   return (
     <div className="flex flex-col gap-6">
-      {data ? (
-        <Link
-          to="/projects/$projectId"
-          params={{ projectId: data.project_id }}
-          className="press inline-flex w-fit items-center gap-1.5 rounded-control text-muted hover:text-text"
-        >
-          <ArrowLeftIcon size={16} aria-hidden />
-          {t("back")}
-        </Link>
-      ) : null}
+      {data ? <BackLink application={data} /> : null}
       {application.isPending ? <div aria-hidden className="skeleton h-24" /> : null}
       {application.isError ? <InlineAlert tone="danger">{errorMessage(application.error, t)}</InlineAlert> : null}
       {data ? (
         <>
           <Header application={data} />
-          <ApplicationTabs applicationId={data.id} active={tab} />
+          <ApplicationTabs applicationId={data.id} tabs={tabs} active={tab} />
           <div role="tabpanel" aria-label={t(`tabs.${tab}`)} className="flex flex-col gap-8">
             <TabContent tab={tab} application={data} />
           </div>

@@ -171,6 +171,7 @@ mod tests {
         GitSourceRecord {
             url: "https://example.com/a".to_owned(),
             branch: "main".to_owned(),
+            connection_id: None,
             build_kind: "dockerfile".to_owned(),
             build_path: path.to_owned(),
             build_context: ".".to_owned(),

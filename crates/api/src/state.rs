@@ -10,8 +10,10 @@ use ferrodock_domain::cleanup::CleanupService;
 use ferrodock_domain::databases::DatabaseService;
 use ferrodock_domain::deployments::DeploymentService;
 use ferrodock_domain::domains::DomainService;
+use ferrodock_domain::git_connections::GitConnectionService;
 use ferrodock_domain::monitoring::MonitoringService;
 use ferrodock_domain::notifications::NotificationService;
+use ferrodock_domain::previews::PreviewService;
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::runtime_config::RuntimeConfigService;
 use ferrodock_domain::scheduled_backups::ScheduledBackupService;
@@ -19,7 +21,7 @@ use ferrodock_domain::scheduled_tasks::ScheduledTaskService;
 use ferrodock_domain::servers::{Fleet, ServerService};
 use ferrodock_domain::terminal::TerminalService;
 use ferrodock_domain::variables::{SharedVariableService, VariableService};
-use ferrodock_domain::webhooks::WebhookService;
+use ferrodock_domain::webhooks::{ConnectedWebhooks, WebhookService};
 use ferrodock_engine::updater::UpdateLauncher;
 use ferrodock_infra::realtime::Hub;
 
@@ -50,6 +52,9 @@ pub struct AppState {
     pub variables: VariableService,
     pub shared_variables: SharedVariableService,
     pub webhooks: WebhookService,
+    pub connected_webhooks: ConnectedWebhooks,
+    pub git_connections: GitConnectionService,
+    pub previews: PreviewService,
     pub runtime_configs: RuntimeConfigService,
     pub databases: DatabaseService,
     pub scheduled_backups: ScheduledBackupService,

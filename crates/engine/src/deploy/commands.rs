@@ -10,7 +10,10 @@ const POST_DEPLOY_TIMEOUT: Duration = Duration::from_secs(600);
 
 impl Job<'_> {
     pub async fn deploy_settings(&self) -> AppResult<DeploySettings> {
-        self.ctx.deployments.settings(self.application.id).await
+        self.ctx
+            .deployments
+            .settings(self.application.settings_id())
+            .await
     }
 
     pub async fn run_pre_deploy(

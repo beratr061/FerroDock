@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE application_previews SET comment_id = $2 WHERE application_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "162d5336ce6be161e3cdccdc43aac6b0eb068d3f8377f085b8357e34f73bc199"
+}

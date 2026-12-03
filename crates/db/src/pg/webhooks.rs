@@ -28,7 +28,7 @@ impl WebhookRepo for PgStore {
 
     async fn target(&self, application_id: Id) -> AppResult<Option<WebhookTarget>> {
         sqlx::query!(
-            "SELECT p.organization_id, a.id, w.secret_enc, a.git_branch
+            "SELECT p.organization_id, w.secret_enc
              FROM application_webhooks w
              JOIN applications a ON a.id = w.application_id
              JOIN environments e ON e.id = a.environment_id
@@ -42,9 +42,7 @@ impl WebhookRepo for PgStore {
         .map(|row| {
             row.map(|row| WebhookTarget {
                 organization_id: row.organization_id.into(),
-                application_id: row.id.into(),
                 secret_enc: row.secret_enc,
-                git_branch: row.git_branch,
             })
         })
     }

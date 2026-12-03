@@ -1,6 +1,6 @@
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::SourceRecord;
-use ferrodock_db::deployments::DeploySettings;
+use ferrodock_db::deployments::{DeploySettings, DeployTrigger};
 use serde_json::json;
 
 use super::service::DeploymentService;
@@ -12,6 +12,7 @@ use crate::domains::is_compose;
 const MAX_COMMAND_CHARS: usize = 2000;
 const MAX_DRAIN_SECONDS: u16 = 300;
 const MAX_KEPT_IMAGES: u8 = 50;
+const MAX_TAG_PATTERN_CHARS: usize = 200;
 
 fn command(value: Option<String>) -> AppResult<Option<String>> {
     let Some(text) = value.map(|text| text.trim().to_owned()) else {
@@ -23,6 +24,29 @@ fn command(value: Option<String>) -> AppResult<Option<String>> {
         );
     }
     Ok(Some(text).filter(|text| !text.is_empty()))
+}
+
+fn clean_trigger(trigger: DeployTrigger) -> AppResult<DeployTrigger> {
+    let DeployTrigger::Tag(pattern) = trigger else {
+        return Ok(trigger);
+    };
+    let pattern = pattern.trim();
+    let valid = !pattern.is_empty()
+        && pattern.chars().count() <= MAX_TAG_PATTERN_CHARS
+        && !pattern.chars().any(|c| c.is_whitespace() || c.is_control());
+    if valid {
+        Ok(DeployTrigger::Tag(pattern.to_owned()))
+    } else {
+        Err(AppError::validation("DEPLOY_TAG_INVALID"))
+    }
+}
+
+fn trigger_name(trigger: &DeployTrigger) -> &'static str {
+    match trigger {
+        DeployTrigger::Push => "push",
+        DeployTrigger::Tag(_) => "tag",
+        DeployTrigger::Manual => "manual",
+    }
 }
 
 fn validated(settings: DeploySettings) -> AppResult<DeploySettings> {
@@ -42,6 +66,7 @@ fn validated(settings: DeploySettings) -> AppResult<DeploySettings> {
         post_deploy_command: command(settings.post_deploy_command)?,
         drain_seconds: settings.drain_seconds,
         kept_images: settings.kept_images,
+        trigger: clean_trigger(settings.trigger)?,
     })
 }
 
@@ -69,6 +94,11 @@ impl DeploymentService {
         {
             return Err(AppError::validation("WATCH_PATHS_NOT_APPLICABLE"));
         }
+        if matches!(settings.trigger, DeployTrigger::Tag(_))
+            && matches!(application.source, SourceRecord::Image(_))
+        {
+            return Err(AppError::validation("DEPLOY_TAG_NOT_APPLICABLE"));
+        }
         self.repos
             .deployments
             .replace_settings(id, settings.clone())
@@ -79,6 +109,7 @@ impl DeploymentService {
             "post_deploy": settings.post_deploy_command.is_some(),
             "drain_seconds": settings.drain_seconds,
             "kept_images": settings.kept_images,
+            "trigger": trigger_name(&settings.trigger),
         });
         self.audit
             .change(actor, "deployment.settings_changed", id, details)

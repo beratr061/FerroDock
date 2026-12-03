@@ -5,6 +5,8 @@ use ferrodock_core::Id;
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::events::EventBus;
 use ferrodock_db::{ApplicationRepo, DeploymentRepo, DomainRepo, RuntimeConfigRepo, VariableRepo};
+use ferrodock_domain::git_connections::GitConnections;
+use ferrodock_domain::previews::PreviewReporter;
 use ferrodock_domain::servers::{Fleet, Host};
 use ferrodock_infra::deploy_log::DeployLogs;
 use ferrodock_infra::docker::{
@@ -24,6 +26,8 @@ pub struct DeployContext {
     pub variables: Arc<dyn VariableRepo>,
     pub domains: Arc<dyn DomainRepo>,
     pub runtime_configs: Arc<dyn RuntimeConfigRepo>,
+    pub connections: GitConnections,
+    pub reporter: PreviewReporter,
     pub proxy: ProxyRoutes,
     pub secrets: SecretBox,
     pub logs: DeployLogs,

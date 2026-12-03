@@ -29,8 +29,14 @@ export function BuildDetection({ form, applicationId }: { form: SourceForm; appl
     form.setValue("buildPath", suggestion.build_path, { shouldDirty: true });
   };
   const onDetect = (): void => {
-    const { url, branch, buildContext } = form.getValues();
-    const body = { url, branch, directory: buildContext, application_id: applicationId ?? null };
+    const { url, branch, buildContext, connectionId } = form.getValues();
+    const body = {
+      url,
+      branch,
+      directory: buildContext,
+      application_id: applicationId ?? null,
+      connection_id: connectionId || null,
+    };
     detect.mutate(body, {
       onSuccess: ([best]) => {
         if (best) {

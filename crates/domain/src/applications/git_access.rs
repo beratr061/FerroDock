@@ -1,11 +1,13 @@
 use std::path::Path;
 
 use ferrodock_core::crypto::SecretBox;
-use ferrodock_core::{AppError, AppResult};
+use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::ApplicationRepo;
-use ferrodock_db::applications::ApplicationRecord;
+use ferrodock_db::applications::{ApplicationRecord, SourceRecord};
 use ferrodock_infra::git::{GitAccess, HttpsLogin};
 use zeroize::Zeroizing;
+
+use crate::git_connections::GitConnections;
 
 #[derive(Default)]
 pub struct GitSecrets {
@@ -21,12 +23,17 @@ impl std::fmt::Debug for GitSecrets {
 
 impl GitSecrets {
     pub async fn open(
-        repo: &dyn ApplicationRepo,
-        secrets: &SecretBox,
+        (repo, secrets): (&dyn ApplicationRepo, &SecretBox),
+        connections: &GitConnections,
         record: &ApplicationRecord,
     ) -> AppResult<Self> {
+        if let SourceRecord::Git(git) = &record.source
+            && let Some(id) = git.connection_id
+        {
+            return Self::connected(connections, id, &git.url).await;
+        }
         let key = record.deploy_key.as_ref();
-        let login = match repo.git_credential(record.id).await? {
+        let login = match repo.git_credential(record.settings_id()).await? {
             Some(credential) => {
                 let token = secrets.decrypt(&credential.token_enc)?;
                 let token = String::from_utf8(token.to_vec())
@@ -40,6 +47,14 @@ impl GitSecrets {
                 .map(|key| secrets.decrypt(&key.private_enc))
                 .transpose()?,
             login,
+        })
+    }
+
+    pub async fn connected(connections: &GitConnections, id: Id, url: &str) -> AppResult<Self> {
+        let login = connections.login(id, url).await?;
+        Ok(Self {
+            private_key: None,
+            login: Some((login.username.to_owned(), login.token)),
         })
     }
 

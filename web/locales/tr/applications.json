@@ -21,7 +21,9 @@
     "buildContext": "Kök klasör",
     "buildContextHint": "Depo kökünü kullanmak için boş bırakın.",
     "target": "Derleme aşaması",
-    "targetHint": "Son aşamayı derlemek için boş bırakın."
+    "targetHint": "Son aşamayı derlemek için boş bırakın.",
+    "connection": "Git bağlantısı",
+    "repository": "Depo"
   },
   "source": {
     "label": "Kaynak",
@@ -225,7 +227,8 @@
     "tasks": "Görevler",
     "settings": "Ayarlar",
     "usage": "Kullanım",
-    "requests": "İstekler"
+    "requests": "İstekler",
+    "previews": "Önizlemeler"
   },
   "composeTrust": {
     "title": "Güvenilir stack",
@@ -252,12 +255,20 @@
       "deployed": "deploy başlatıldı",
       "ping": "test isteği alındı",
       "ignored_branch": "başka bir branch'e push, yok sayıldı",
-      "ignored_tag": "tag push'u, yok sayıldı",
+      "ignored_tag": "etiket desene uymuyor, yok sayıldı",
       "ignored_deleted": "branch silindi, yok sayıldı",
       "ignored_event": "push olayı değil, yok sayıldı",
       "rejected": "reddedildi, imza veya secret eşleşmedi",
       "ignored_duplicate": "commit zaten deploy ediliyor, yok sayıldı",
-      "ignored_paths": "izlenen dosya değişmedi, atlandı"
+      "ignored_paths": "izlenen dosya değişmedi, atlandı",
+      "ignored_manual": "otomatik dağıtım kapalı, yok sayıldı",
+      "ignored_skip_ci": "commit mesajı atlanmasını istiyor, yok sayıldı",
+      "ignored_image_tag": "başka bir imaj etiketi, yok sayıldı",
+      "ignored_previews_off": "önizlemeler kapalı, yok sayıldı",
+      "ignored_fork": "fork'tan gelen pull request, yok sayıldı",
+      "ignored_label": "pull request'te gerekli etiket yok, yok sayıldı",
+      "ignored_preview_limit": "önizleme sınırına ulaşıldı, yok sayıldı",
+      "preview_removed": "önizleme kaldırıldı"
     }
   },
   "gitCredential": {
@@ -284,7 +295,15 @@
     "drainHint": "Trafik taşındıktan sonra eski konteynerin açık istekleri ne kadar süre karşılayacağı. Yalnızca blue-green.",
     "save": "Deploy kurallarını kaydet",
     "keptImages": "Geri dönüş için saklanan imaj",
-    "keptImagesHint": "Her başarılı deploy'dan sonra daha eski imajlar silinir."
+    "keptImagesHint": "Her başarılı deploy'dan sonra daha eski imajlar silinir.",
+    "trigger": "Otomatik dağıtım",
+    "triggers": {
+      "push": "Dala her push'ta",
+      "tag": "Etiket push edildiğinde",
+      "manual": "Hiçbir zaman, yalnızca elle"
+    },
+    "tagPattern": "Etiket deseni",
+    "tagPatternHint": "v* veya release-* gibi bir glob. Boşsa her etiket."
   },
   "files": {
     "title": "Dosyalar",
@@ -369,5 +388,56 @@
     "milliseconds": "{{value}} ms",
     "empty": "Henüz istek yok. Ziyaretler görünmüyorsa proxy'yi güncellemek için panel sunucusunda install.sh'ı, uzak sunucuda Kurulum'u yeniden çalıştırın.",
     "noMatch": "Bu filtreye uyan istek yok."
+  },
+  "git": {
+    "byAddress": "Yok, adresi elle gir",
+    "loading": "Depolar yükleniyor…",
+    "chooseRepository": "Depo seçin",
+    "repositoryRequired": "Bir depo seçin.",
+    "noRepositories": "Bu bağlantıda henüz depo yok. GitHub için uygulamanın görebileceği depoları Ayarlar, Git altından seçin."
+  },
+  "imageWebhook": {
+    "title": "İmaj push'unda dağıt",
+    "description": "{{image}} imajının yeni sürümü push edilince yeniden dağıtılır. Docker Hub, GitHub Container Registry ve POST isteği gönderebilen her şeyle çalışır.",
+    "urlOnce": "Adresi şimdi kopyalayın. İçinde gizli anahtar var ve bir daha gösterilmez; kaybederseniz yenisini oluşturun.",
+    "setup": "Docker Hub: adresi deponun Webhooks bölümüne ekleyin. GitHub: content type application/json olan bir depo webhook'u ekleyip Packages olayını seçin. Diğerleri: push'tan sonra boş bir POST gönderin.",
+    "hidden": "Adres gizli anahtar içerdiği için yalnızca oluşturulduğunda gösterilir."
+  },
+  "repositoryHook": {
+    "description": "Git bağlantısı push'ları, etiketleri ve pull request'leri panele bildirir.",
+    "states": {
+      "managed": "GitHub App yönetiyor",
+      "installed": "Webhook kurulu",
+      "missing": "Webhook yok"
+    },
+    "install": "Webhook'u ekle"
+  },
+  "previews": {
+    "title": "Önizlemeler",
+    "description": "Açık her pull request kendi adresiyle ayrı bir konteynerde çalışır. Pull request kapanınca silinir.",
+    "empty": "Önizleme yok. Bu uygulamanın dalına bir pull request açın.",
+    "open": "Önizlemeyi aç",
+    "pullRequest": "Pull request",
+    "details": "Dağıtımlar ve loglar",
+    "remove": "Kaldır",
+    "confirmRemove": "Önizlemeyi kaldır",
+    "removing": "Kaldırılıyor",
+    "back": "Uygulamaya dön",
+    "settingsTitle": "Önizleme ayarları",
+    "settingsDescription": "Önizlemeler canlı değişkenleri değil, Ortam sekmesindeki önizleme değişkenlerini kullanır. Volume'ler boş başlar; sunucu portları, sunucu klasörleri ve konteyner dosyaları aktarılmaz. Fork'lardan gelen pull request'ler hiçbir zaman dağıtılmaz.",
+    "enabled": "Pull request'leri dağıt",
+    "hostPattern": "Adres",
+    "hostPatternHint": "{{pr}} pull request numarası, {{app}} uygulama adı olur. Sunucuya giden bir wildcard DNS kaydı ekleyin. Boşsa ücretsiz sslip.io adresi kullanılır.",
+    "hostPatternInvalid": "Adres {{pr}} içermeli.",
+    "service": "Compose servisi",
+    "port": "Konteyner portu",
+    "limit": "Aynı anda en fazla önizleme",
+    "limitHint": "Fazlası, biri kapanana kadar atlanır.",
+    "label": "Gerekli etiket",
+    "labelHint": "Yalnızca bu etikete sahip pull request'ler dağıtılır. Boşsa hepsi.",
+    "https": "Let's Encrypt ile HTTPS sertifikası",
+    "save": "Önizleme ayarlarını kaydet",
+    "connectionRequired": "Önizlemeler için Git bağlantısı gerekir. Git sunucunuzu bağlayın, sonra Ayarlar sekmesinden depoyu seçin.",
+    "connect": "Git sunucusu bağla"
   }
 }

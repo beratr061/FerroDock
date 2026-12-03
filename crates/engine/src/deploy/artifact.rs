@@ -87,12 +87,13 @@ impl Job<'_> {
         git: &GitSourceRecord,
         destination: &std::path::Path,
     ) -> AppResult<String> {
-        let repo = self.ctx.applications.as_ref();
-        let secrets = GitSecrets::open(repo, &self.ctx.secrets, self.application).await?;
+        let vault = (self.ctx.applications.as_ref(), &self.ctx.secrets);
+        let secrets = GitSecrets::open(vault, &self.ctx.connections, self.application).await?;
         let known_hosts = self.ctx.known_hosts();
         let spec = CheckoutSpec {
             access: secrets.access(&git.url, &known_hosts),
-            branch: &git.branch,
+            branch: self.deployment.git_tag.as_ref().unwrap_or(&git.branch),
+            is_tag: self.deployment.git_tag.is_some(),
             destination,
             submodules: git.options.submodules,
         };

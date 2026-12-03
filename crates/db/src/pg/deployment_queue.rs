@@ -38,15 +38,16 @@ pub(super) async fn insert_deployment(
     let job = insert_job(&mut **tx, deployment.job).await?;
     sqlx::query!(
         "INSERT INTO deployments
-         (id, application_id, job_id, kind, rollback_of, created_by, commit_sha)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+         (id, application_id, job_id, kind, rollback_of, created_by, commit_sha, git_tag)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
         deployment.id.as_uuid(),
         deployment.application_id.as_uuid(),
         job.id.as_uuid(),
         deployment.kind.as_str(),
         deployment.rollback_of.map(|id| id.as_uuid()),
         deployment.created_by.map(|id| id.as_uuid()),
-        deployment.commit_sha
+        deployment.commit_sha,
+        deployment.git_tag
     )
     .execute(&mut **tx)
     .await

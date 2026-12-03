@@ -14,6 +14,7 @@ use ferrodock_domain::auth::{AuthRepos, AuthService, Principal, SetupInput};
 use ferrodock_domain::domains::{
     BasicAuthInput, DomainOptionsInput, DomainService, DomainSettings, NewDomainInput,
 };
+use ferrodock_domain::git_connections::{GitConnections, GitHosts};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
 use ferrodock_domain::servers::Fleet;
 use ferrodock_infra::docker::{DockerEngine, application_key};
@@ -64,12 +65,10 @@ async fn two_applications(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<(
         Fleet::local(DockerEngine::connect_local()?, ProxyRoutes::new(None)),
         std::env::temp_dir(),
     );
-    let service = ApplicationService::new(
-        store.clone(),
-        SecretBox::from_key(&[5u8; 32])?,
-        audit,
-        runtime,
-    );
+    let secrets = SecretBox::from_key(&[5u8; 32])?;
+    let connections =
+        GitConnections::new(store.clone(), secrets.clone(), GitHosts::new("test")?, None);
+    let service = ApplicationService::new(store.clone(), secrets, audit, runtime, connections);
     let mut ids = Vec::new();
     for name in ["web", "api"] {
         let input = NewApplicationInput {

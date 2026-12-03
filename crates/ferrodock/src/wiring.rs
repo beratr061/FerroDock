@@ -18,8 +18,8 @@ use ferrodock_engine::updater::UpdateLauncher;
 
 use crate::delivery::{deployment_services, domain_service, proxy_routes};
 use crate::{
-    backups, cleanup, databases as database_wiring, monitoring, notifications, scheduled_tasks,
-    servers,
+    backups, cleanup, databases as database_wiring, git, monitoring, notifications,
+    scheduled_tasks, servers,
 };
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::servers::Fleet;
@@ -110,6 +110,7 @@ fn deploy_context(
         secrets.clone(),
         servers::ssh_pool(config),
     );
+    let connections = git::connections(config, store, secrets.clone())?;
     Ok(DeployContext {
         fleet,
         docker,
@@ -119,6 +120,8 @@ fn deploy_context(
         variables: Arc::new(store.clone()),
         domains: Arc::new(store.clone()),
         runtime_configs: Arc::new(store.clone()),
+        reporter: git::reporter(store, &connections),
+        connections,
         proxy,
         secrets,
         logs: deployment_logs(config),
@@ -136,7 +139,14 @@ fn application_service(
 ) -> ApplicationService {
     let runtime = Runtime::new(deploy.fleet.clone(), config.data_dir.clone());
     let secrets = deploy.secrets.clone();
-    ApplicationService::new(Arc::new(store.clone()), secrets, audit, runtime)
+    let connections = deploy.connections.clone();
+    ApplicationService::new(
+        Arc::new(store.clone()),
+        secrets,
+        audit,
+        runtime,
+        connections,
+    )
 }
 
 fn app_state(
@@ -151,6 +161,8 @@ fn app_state(
     let shared = || Arc::new(store.clone());
     let reporting = (audit.clone(), deploy.events.clone());
     let (deployments, webhooks) = deployment_services(store, deploy, audit.clone());
+    let domains = domain_service(config, store, deploy.fleet.clone(), audit.clone());
+    let git = git::services(store, deploy, (&deployments, &domains, &webhooks), &audit);
     Ok(AppState {
         auth: auth.clone(),
         fleet: deploy.fleet.clone(),
@@ -159,23 +171,21 @@ fn app_state(
         audit: audit.clone(),
         projects: ProjectService::new(shared(), audit.clone()),
         applications: application_service(config, store, deploy, audit.clone()),
-        domains: domain_service(config, store, deploy.fleet.clone(), audit.clone()),
+        domains,
         shared_variables: crate::variables::shared(store, deploy, audit.clone()),
         variables: crate::variables::application(store, deploy, audit.clone()),
         runtime_configs: crate::variables::runtime_configs(store, deploy, audit.clone()),
         databases: database_wiring::service(config, store, databases, audit.clone()),
         scheduled_backups: database_wiring::backup_service(config, store, databases, reporting),
-        scheduled_tasks: scheduled_tasks::service(
-            config,
-            store,
-            deploy.fleet.clone(),
-            audit.clone(),
-        ),
+        scheduled_tasks: scheduled_tasks::service(config, store, deploy, audit.clone()),
         cleanup: cleanup::service(config, store, deploy, audit.clone()),
         monitoring: monitoring::service(config, store, deploy, audit.clone()),
         notifications: notifications::service(config, store, deploy.secrets.clone())?,
         deployments,
         webhooks,
+        connected_webhooks: git.webhooks,
+        git_connections: git.connections,
+        previews: git.previews,
         terminal: TerminalService::new(deploy.fleet.clone(), shared(), audit.clone()),
         backups: backups::service(config, store, auth, audit),
         updates,

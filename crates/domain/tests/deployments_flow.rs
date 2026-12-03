@@ -12,6 +12,7 @@ use ferrodock_domain::applications::{
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{AuthRepos, AuthService, Principal, SetupInput};
 use ferrodock_domain::deployments::{DeploymentRepos, DeploymentService, DeploymentStatus};
+use ferrodock_domain::git_connections::{GitConnections, GitHosts};
 use ferrodock_domain::projects::{NewProjectInput, ProjectService};
 use ferrodock_infra::deploy_log::DeployLogs;
 use sqlx::PgPool;
@@ -60,12 +61,11 @@ async fn application(store: &Arc<PgStore>, principal: &Principal) -> AppResult<I
     let project = ProjectService::new(store.clone(), audit.clone())
         .create(actor, project_input)
         .await?;
-    let applications = ApplicationService::new(
-        store.clone(),
-        SecretBox::from_key(&[3u8; 32])?,
-        audit,
-        runtime()?,
-    );
+    let secrets = SecretBox::from_key(&[3u8; 32])?;
+    let connections =
+        GitConnections::new(store.clone(), secrets.clone(), GitHosts::new("test")?, None);
+    let applications =
+        ApplicationService::new(store.clone(), secrets, audit, runtime()?, connections);
     let input = NewApplicationInput {
         name: "web".to_owned(),
         description: None,

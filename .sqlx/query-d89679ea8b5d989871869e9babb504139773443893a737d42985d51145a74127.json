@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO application_deploy_settings\n         (application_id, watch_paths, pre_deploy_command, post_deploy_command, drain_seconds,\n          kept_images, trigger_on, tag_pattern)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n         ON CONFLICT (application_id) DO UPDATE SET watch_paths = $2, pre_deploy_command = $3,\n         post_deploy_command = $4, drain_seconds = $5, kept_images = $6,\n         trigger_on = $7, tag_pattern = $8",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d89679ea8b5d989871869e9babb504139773443893a737d42985d51145a74127"
+}

@@ -5,7 +5,6 @@ use ferrodock_core::config::AppConfig;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::audit::AuditLog;
 use ferrodock_domain::scheduled_tasks::{ScheduledTaskParts, ScheduledTaskService};
-use ferrodock_domain::servers::Fleet;
 use ferrodock_engine::deploy::DeployContext;
 use ferrodock_engine::scheduled_tasks::TaskContext;
 use ferrodock_infra::deploy_log::DeployLogs;
@@ -21,7 +20,7 @@ pub fn logs(config: &AppConfig) -> DeployLogs {
 pub fn service(
     config: &AppConfig,
     store: &PgStore,
-    fleet: Fleet,
+    deploy: &DeployContext,
     audit: AuditLog,
 ) -> ScheduledTaskService {
     let shared = Arc::new(store.clone());
@@ -29,7 +28,7 @@ pub fn service(
         tasks: shared.clone(),
         runs: shared.clone(),
         applications: shared.clone(),
-        fleet,
+        fleet: deploy.fleet.clone(),
         jobs: shared,
         logs: logs(config),
         audit,

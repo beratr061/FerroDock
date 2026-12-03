@@ -1254,6 +1254,7 @@ dependencies = [
  "lettre",
  "object_store",
  "reqwest",
+ "ring",
  "russh",
  "rustix",
  "rustls",

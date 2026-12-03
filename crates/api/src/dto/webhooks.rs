@@ -1,4 +1,4 @@
-use ferrodock_domain::webhooks::{Outcome, Webhook};
+use ferrodock_domain::webhooks::{ConnectedOutcome, Outcome, Webhook};
 use serde::Serialize;
 use time::OffsetDateTime;
 use utoipa::ToSchema;
@@ -26,6 +26,24 @@ pub struct CreatedWebhookDto {
 pub struct WebhookDeliveryDto {
     pub outcome: String,
     pub deployment_id: Option<Uuid>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ConnectedDeliveryDto {
+    pub application_id: Uuid,
+    pub outcome: String,
+    pub deployment_id: Option<Uuid>,
+}
+
+impl From<ConnectedOutcome> for ConnectedDeliveryDto {
+    fn from(connected: ConnectedOutcome) -> Self {
+        let delivery = WebhookDeliveryDto::from(connected.outcome);
+        Self {
+            application_id: connected.application_id.as_uuid(),
+            outcome: delivery.outcome,
+            deployment_id: delivery.deployment_id,
+        }
+    }
 }
 
 impl From<Option<Webhook>> for WebhookDto {

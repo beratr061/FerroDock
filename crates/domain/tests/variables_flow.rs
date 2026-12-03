@@ -8,7 +8,7 @@ use ferrodock_core::{AppResult, Id};
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{Principal, Role};
-use ferrodock_domain::variables::{VariableInput, VariableScope, VariableService};
+use ferrodock_domain::variables::{VariableInput, VariableScope, VariableService, VariableSet};
 use sqlx::PgPool;
 
 fn input(key: &str, value: Option<&str>, secret: bool) -> VariableInput {
@@ -29,6 +29,10 @@ async fn secrets_stay_hidden_and_survive_updates(pool: PgPool) -> AppResult<()> 
         ip_address: None,
     };
     let app = applications::application_in(&store, actor, "Shop").await?;
+    let set = VariableSet {
+        application_id: app,
+        preview: false,
+    };
     let variables = VariableService::new(
         (store.clone(), store.clone()),
         common::secrets()?,
@@ -38,7 +42,7 @@ async fn secrets_stay_hidden_and_survive_updates(pool: PgPool) -> AppResult<()> 
     let saved = variables
         .replace(
             actor,
-            app,
+            set,
             vec![
                 input("MODE", Some("prod"), false),
                 input("TOKEN", Some("t0ken"), true),
@@ -49,13 +53,23 @@ async fn secrets_stay_hidden_and_survive_updates(pool: PgPool) -> AppResult<()> 
     assert_eq!(token.map(|variable| variable.value.is_none()), Some(true));
 
     variables
-        .replace(actor, app, vec![input("TOKEN", None, true)])
+        .replace(actor, set, vec![input("TOKEN", None, true)])
         .await?;
-    assert_eq!(variables.reveal(actor, app, "TOKEN").await?, "t0ken");
-    assert_eq!(variables.list(&owner, app).await?.len(), 1);
+    assert_eq!(variables.reveal(actor, set, "TOKEN").await?, "t0ken");
+    assert_eq!(variables.list(&owner, set).await?.len(), 1);
+    let previews = VariableSet {
+        preview: true,
+        ..set
+    };
+    assert!(variables.list(&owner, previews).await?.is_empty());
+    variables
+        .replace(actor, previews, vec![input("TOKEN", Some("trial"), true)])
+        .await?;
+    assert_eq!(variables.reveal(actor, previews, "TOKEN").await?, "trial");
+    assert_eq!(variables.reveal(actor, set, "TOKEN").await?, "t0ken");
 
     let missing = variables
-        .replace(actor, app, vec![input("NEW", None, true)])
+        .replace(actor, set, vec![input("NEW", None, true)])
         .await;
     assert_eq!(
         missing.err().map(|e| e.code()),
@@ -64,7 +78,7 @@ async fn secrets_stay_hidden_and_survive_updates(pool: PgPool) -> AppResult<()> 
     let duplicate = variables
         .replace(
             actor,
-            app,
+            set,
             vec![input("A", Some("1"), false), input("A", Some("2"), false)],
         )
         .await;
@@ -81,11 +95,11 @@ async fn secrets_stay_hidden_and_survive_updates(pool: PgPool) -> AppResult<()> 
         principal: &viewer,
         ip_address: None,
     };
-    assert!(variables.reveal(viewer_actor, app, "TOKEN").await.is_err());
+    assert!(variables.reveal(viewer_actor, set, "TOKEN").await.is_err());
     let stranger = Principal {
         organization_id: Id::new(),
         ..owner.clone()
     };
-    assert!(variables.list(&stranger, app).await.is_err());
+    assert!(variables.list(&stranger, set).await.is_err());
     Ok(())
 }

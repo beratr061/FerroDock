@@ -31,10 +31,18 @@ impl KeyExtractor for ClientIpKey {
 pub type CredentialLimiter = GovernorLayer<ClientIpKey, NoOpMiddleware, Body>;
 
 pub fn credential_limiter(trust_forwarded: bool) -> Option<CredentialLimiter> {
+    limiter(trust_forwarded, Duration::from_secs(6), 10)
+}
+
+pub fn delivery_limiter(trust_forwarded: bool) -> Option<CredentialLimiter> {
+    limiter(trust_forwarded, Duration::from_secs(1), 60)
+}
+
+fn limiter(trust_forwarded: bool, period: Duration, burst: u32) -> Option<CredentialLimiter> {
     let config = GovernorConfigBuilder::default()
         .key_extractor(ClientIpKey { trust_forwarded })
-        .period(Duration::from_secs(6))
-        .burst_size(10)
+        .period(period)
+        .burst_size(burst)
         .finish()?;
     let config = Arc::new(config);
     spawn_cleanup(config.limiter());
