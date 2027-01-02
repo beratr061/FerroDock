@@ -29,8 +29,8 @@ figment = { version = "0.10.19", features = ["env", "toml"] }
 mimalloc = "0.1.52"
 rand = "0.10.4"
 rust-embed = "8.14.0"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 sha2 = "0.11.1"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "uuid", "time", "json"] }
 subtle = "2.6.1"

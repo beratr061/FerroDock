@@ -7,7 +7,8 @@ use crate::ssh::SshHost;
 
 const PROCESSOR_FILE: &str = "/proc/stat";
 const MEMORY_FILE: &str = "/proc/meminfo";
-const PANEL_HOST_NETWORK_FILE: &str = "/host/net/dev";
+const PANEL_HOST_INTERFACES: &str = "/host/sys/class/net";
+const FORMER_HOST_NETWORK_FILE: &str = "/host/net/dev";
 const REMOTE_SURVEY: &str = "cat /proc/stat /proc/meminfo /proc/net/dev; \
     df -Pk /var/lib/docker 2>/dev/null || df -Pk /";
 const TIMED_STATES: usize = 8;
@@ -138,12 +139,42 @@ fn snapshot(survey: &str, disk: Option<Space>) -> Option<HostSnapshot> {
     })
 }
 
+async fn counter(interface: &Path, name: &str) -> Option<u64> {
+    let path = interface.join("statistics").join(name);
+    let text = tokio::fs::read_to_string(path).await.ok()?;
+    text.trim().parse().ok()
+}
+
+async fn listed_interfaces(directory: &Path) -> Option<String> {
+    let mut entries = tokio::fs::read_dir(directory).await.ok()?;
+    let mut survey = String::new();
+    while let Ok(Some(entry)) = entries.next_entry().await {
+        let interface = entry.path();
+        let received = counter(&interface, "rx_bytes").await;
+        let sent = counter(&interface, "tx_bytes").await;
+        if let (Some(received), Some(sent)) = (received, sent) {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            let line = format!("{name}: {received} 0 0 0 0 0 0 0 {sent} 0 0 0 0 0 0 0\n");
+            survey.push_str(&line);
+        }
+    }
+    Some(survey)
+}
+
+async fn panel_network() -> Option<String> {
+    match listed_interfaces(Path::new(PANEL_HOST_INTERFACES)).await {
+        Some(survey) => Some(survey),
+        None => tokio::fs::read_to_string(FORMER_HOST_NETWORK_FILE)
+            .await
+            .ok(),
+    }
+}
+
 pub async fn panel_snapshot(data_dir: &Path) -> Option<HostSnapshot> {
     let mut survey = tokio::fs::read_to_string(PROCESSOR_FILE).await.ok()?;
     survey += &tokio::fs::read_to_string(MEMORY_FILE).await.ok()?;
-    if let Ok(network) = tokio::fs::read_to_string(PANEL_HOST_NETWORK_FILE).await {
-        survey += &network;
-    }
+    survey += &panel_network().await.unwrap_or_default();
     let disk = disk_usage(data_dir).map(|usage| Space {
         used: usage.used_bytes,
         total: usage.used_bytes + usage.available_bytes,
@@ -157,54 +188,4 @@ pub async fn remote_snapshot(host: &SshHost) -> AppResult<Option<HostSnapshot>> 
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const SURVEY: &str = "cpu  100 10 50 800 40 0 5 5 30 0\ncpu0 50 5 25 400 20 0 2 3 15 0\n\
-        intr 12 0 1\nMemTotal:        8000000 kB\nMemFree:          100000 kB\n\
-        MemAvailable:    6000000 kB\n\
-        Inter-|   Receive                |  Transmit\n\
-        \x20face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets\n\
-        \x20   lo: 999 1 0 0 0 0 0 0 999 1 0 0 0 0 0 0\n\
-        \x20 eth0: 5000 1 0 0 0 0 0 0 700 1 0 0 0 0 0 0\n\
-        enp3s0:10 1 0 0 0 0 0 0 20 1 0 0 0 0 0 0\n\
-        eth0.100: 4000 1 0 0 0 0 0 0 600 1 0 0 0 0 0 0\n\
-        vethab12: 777 1 0 0 0 0 0 0 777 1 0 0 0 0 0 0\n\
-        br-1234: 777 1 0 0 0 0 0 0 777 1 0 0 0 0 0 0\n\
-        Filesystem     1024-blocks     Used Available Capacity Mounted on\n\
-        /dev/sda1         20000000 12000000   6000000      67% /\n";
-
-    #[test]
-    fn a_survey_becomes_a_snapshot() {
-        let read = snapshot(SURVEY, listed_disk(SURVEY));
-        let expected = HostSnapshot {
-            processor_busy: 170,
-            processor_total: 1010,
-            memory: Space {
-                used: 2_000_000 * 1024,
-                total: 8_000_000 * 1024,
-            },
-            disk: Space {
-                used: 12_000_000 * 1024,
-                total: 18_000_000 * 1024,
-            },
-            traffic: Some(Traffic {
-                received: 5010,
-                sent: 720,
-            }),
-        };
-        assert_eq!(read, Some(expected));
-    }
-
-    #[test]
-    fn missing_parts_are_not_invented() {
-        let without_network: String = SURVEY
-            .lines()
-            .filter(|line| !line.contains("eth") && !line.contains("enp"))
-            .fold(String::new(), |text, line| text + line + "\n");
-        let read = snapshot(&without_network, listed_disk(&without_network));
-        assert_eq!(read.map(|read| read.traffic), Some(None));
-        assert_eq!(snapshot("", None), None);
-        assert_eq!(snapshot("cpu  1 2 3\n", listed_disk(SURVEY)), None);
-    }
-}
+mod tests;
