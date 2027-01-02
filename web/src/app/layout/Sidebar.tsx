@@ -20,7 +20,7 @@ export function Sidebar() {
           <Logo />
         </span>
       </div>
-      <OrganizationSwitch />
+      <OrganizationSwitch className="hidden px-2.5 pt-1 pb-2.5 lg:flex" />
       <SearchButton />
       <nav aria-label={t("nav.label")} className="flex flex-1 flex-col gap-0.5 px-2.5 py-3">
         {NAV_ITEMS.map(({ to, key, Icon }) => (

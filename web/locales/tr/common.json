@@ -322,7 +322,12 @@
     "TEMPLATE_NOT_FOUND": "Bu şablon katalogda yok.",
     "TEMPLATE_SETTING_REQUIRED": "Şablon {{key}} için bir değer istiyor.",
     "APPLICATION_DEPLOYING": "Süren bir deploy var. Bitmesini bekleyin ya da önce iptal edin.",
-    "APPLICATION_NOT_DEPLOYED": "Bu uygulamanın henüz konteyneri yok. Önce deploy edin."
+    "APPLICATION_NOT_DEPLOYED": "Bu uygulamanın henüz konteyneri yok. Önce deploy edin.",
+    "RESOURCE_STILL_STOPPING": "Çalışan bir iş henüz durmadı. Biraz bekleyip yeniden deneyin.",
+    "BACKUP_NOT_CANCELLABLE": "Bu yedek zaten tamamlandı.",
+    "BACKUP_TIMED_OUT": "Yedek süre sınırını aştığı için durduruldu.",
+    "BACKUP_VOLUME_NOT_FOUND": "Bu uygulamada artık böyle bir volume yok.",
+    "UPDATE_SERVER_UNAVAILABLE": "Güncelleme sunucusuna ulaşılamadı. Daha sonra yeniden deneyin."
   },
   "terminal": {
     "workspace": "Terminaller",
@@ -392,14 +397,16 @@
       "queued": "Sırada",
       "running": "Çalışıyor",
       "succeeded": "Tamam",
-      "failed": "Başarısız"
+      "failed": "Başarısız",
+      "cancelled": "Durduruldu"
     },
     "keepDays": "Şu kadar gün sonra sil",
     "keepDaysHint": "En yeni yedek her zaman kalır.",
     "maxTotal": "Toplam boyut sınırı (MiB)",
     "maxTotalHint": "Önce en eski yedekler silinir.",
     "noLimit": "Sınırsız",
-    "limitInvalid": "1 ile {{max}} arasında bir tam sayı girin ya da boş bırakın."
+    "limitInvalid": "1 ile {{max}} arasında bir tam sayı girin ya da boş bırakın.",
+    "stop": "Yedeği durdur"
   },
   "palette": {
     "label": "Git",
@@ -477,7 +484,8 @@
     "restoreQueued": "Geri yükleme başladı.",
     "started": "Başlatıldı.",
     "stopped": "Durduruldu.",
-    "restarted": "Yeniden başlatıldı."
+    "restarted": "Yeniden başlatıldı.",
+    "backupStopping": "Yedek durduruluyor."
   },
   "services": {
     "state": {

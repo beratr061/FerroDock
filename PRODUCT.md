@@ -34,18 +34,20 @@ FerroDock is a self-hosted PaaS control plane. It deploys applications, Docker C
 
 ## Capabilities and Constraints
 
-- Built so far (phases 0 to 2, release 0.3):
-  - Foundation: setup token, sign-in, lockout, scoped API keys, four roles, audit log, REST API with OpenAPI contract.
-  - Applications: image or Git sources (Dockerfile or Compose), blue-green and recreate deploys, push-to-deploy webhooks, cancel, rollback and image pruning. Compose stacks are audited before every deploy unless the owner marks them as trusted.
-  - Domains: Traefik routing with Let's Encrypt.
-  - Configuration: encrypted variables, ports and volumes.
+- Built so far (release 0.4):
+  - Foundation: setup token, sign-in, two-factor sign-in, lockout, scoped API keys, four roles, teams and invitations by link, audit log screen, REST API with OpenAPI contract.
+  - Applications: image, Git or pasted Compose sources (Dockerfile, Railpack, Nixpacks, static site or Compose), blue-green and recreate deploys, push-to-deploy webhooks, pull request previews, cancel, rollback and image pruning. Compose stacks are audited before every deploy unless the owner marks them as trusted.
+  - Service templates from the Coolify catalogue.
+  - Domains: Traefik routing with Let's Encrypt, redirects, basic auth and a maintenance page.
+  - Configuration: encrypted and shared variables, ports, volumes, limits and health checks.
   - Databases: six managed engines.
   - Backups: scheduled database and volume backups to local disk or S3, plus the panel's own backups.
+  - Operations: remote servers over SSH, scheduled tasks, notifications, metrics with alerts, a request log and Docker cleanup.
   - Terminal: a full-featured web terminal.
   - Overview: one page with the state of every service, what needs attention and the latest deployments; start, stop and restart.
   - Live view and updates: live status, logs and stats; signed, health-gated self-update with rollback; a command palette.
-- Next (phase 3): team member invitations, remote servers over SSH, metrics charts and alerts, notifications, preview deployments, scheduled tasks.
-- Later (phase 4): TOTP, an audit log screen, Nixpacks and static builds, terminal recording, SQLite, Dokploy import.
+- Next: private registry accounts, an account page, backups for template stacks, downloading and uploading backups, panel backups to S3 and a notice when settings wait for a deploy.
+- Later: DNS validation and wildcard certificates, database version upgrades, a build server, moving workloads between servers, Dokploy import and a command line client.
 - Hierarchy and terminology: organization, project, environment, service (application, compose stack, database), deployment, domain, server.
 - Languages: English and Turkish from day one; every user-facing string is translatable and a new language is added by dropping a locale folder.
 - Accessibility and reach: fully responsive down to phone width.

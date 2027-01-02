@@ -5,13 +5,14 @@ import { useTranslation } from "../i18n";
 import { errorMessage } from "../lib/errors";
 import { Button, StatusBadge, type StatusTone } from "../ui";
 
-import { useDeleteRun, useRestore, type BackupRun, type BackupTarget } from "./api";
+import { isActiveRun, useCancelBackup, useDeleteRun, useRestore, type BackupRun, type BackupTarget } from "./api";
 
 const TONES: Record<string, StatusTone> = {
   queued: "neutral",
   running: "info",
   succeeded: "success",
   failed: "danger",
+  cancelled: "neutral",
 };
 
 function useFormatters() {
@@ -22,6 +23,19 @@ function useFormatters() {
   };
 }
 
+function StopBackup({ target, runId }: { target: BackupTarget; runId: string }) {
+  const { t } = useTranslation("common");
+  const stop = useCancelBackup(target);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {stop.error ? <p role="alert" className="text-[13px] text-danger">{errorMessage(stop.error, t)}</p> : null}
+      <Button variant="ghost" busy={stop.isPending} onClick={() => stop.mutate(runId)}>
+        {t("backups.stop")}
+      </Button>
+    </div>
+  );
+}
+
 export function RunRow({ target, run }: { target: BackupTarget; run: BackupRun }) {
   const { t } = useTranslation("common");
   const restore = useRestore(target);
@@ -29,6 +43,7 @@ export function RunRow({ target, run }: { target: BackupTarget; run: BackupRun }
   const [confirming, setConfirming] = useState(false);
   const { date, size } = useFormatters();
   const restorable = run.operation === "backup" && run.status === "succeeded";
+  const stoppable = run.operation === "backup" && isActiveRun(run);
   const failure = restore.error ?? remove.error;
   const reason = run.error_code ? t(`errors.${run.error_code}`, { defaultValue: run.error_code }) : null;
 
@@ -47,6 +62,9 @@ export function RunRow({ target, run }: { target: BackupTarget; run: BackupRun }
         {reason ? <p className="text-[13px] text-danger">{reason}</p> : null}
         {failure ? <p className="text-[13px] text-danger">{errorMessage(failure, t)}</p> : null}
       </div>
+      {stoppable ? (
+        <StopBackup target={target} runId={run.id} />
+      ) : null}
       {restorable ? (
         <div className="flex flex-wrap gap-2">
           {confirming ? (

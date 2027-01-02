@@ -8,6 +8,7 @@ export type ToastMessage =
   | "moved"
   | "deployQueued"
   | "backupQueued"
+  | "backupStopping"
   | "restoreQueued"
   | "started"
   | "stopped"

@@ -9,11 +9,10 @@ interface DeploymentRowProps {
   deployment: Deployment;
   live: boolean;
   selected: boolean;
-  canRollback: boolean;
   onSelect: () => void;
 }
 
-export function DeploymentRow({ deployment, live, selected, canRollback, onSelect }: DeploymentRowProps) {
+export function DeploymentRow({ deployment, live, selected, onSelect }: DeploymentRowProps) {
   const { t, i18n } = useTranslation("applications");
   const rollback = useRollback(deployment.application_id);
   const cancel = useCancelDeployment(deployment.application_id);
@@ -50,7 +49,7 @@ export function DeploymentRow({ deployment, live, selected, canRollback, onSelec
             {t("deployments.cancel")}
           </Button>
         ) : null}
-        {canRollback ? (
+        {deployment.can_rollback ? (
           <Button variant="secondary" busy={rollback.isPending} onClick={() => rollback.mutate(deployment.id)}>
             {t("deployments.rollback")}
           </Button>

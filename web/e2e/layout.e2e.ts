@@ -48,3 +48,28 @@ test("pages fit the screen", async ({ page }) => {
     await expectNoSidewaysScroll(page, path);
   }
 });
+
+const SHELL_WIDTHS = [375, 820, 1440];
+
+async function joinSecondOrganization(page: Page): Promise<void> {
+  await page.route("**/api/v1/auth/me", async (route) => {
+    const response = await route.fetch();
+    const user = (await response.json()) as { memberships: object[] };
+    const second = { ...user.memberships[0], organization_id: "second", organization_name: "Second team" };
+    await route.fulfill({ response, json: { ...user, memberships: [...user.memberships, second] } });
+  });
+}
+
+test("signing out and switching organization work at every width", async ({ page }) => {
+  await joinSecondOrganization(page);
+  for (const width of SHELL_WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoSidewaysScroll(page, "/projects");
+    await expect(page.getByRole("button", { name: "Sign out" }).filter({ visible: true })).toHaveCount(1);
+    const organization = page.getByRole("combobox", { name: "Organization" }).filter({ visible: true });
+    await expect(organization).toHaveCount(1);
+    await organization.click();
+    await expect(page.getByRole("option", { name: "Second team" })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+});

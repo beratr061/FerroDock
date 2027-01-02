@@ -4,7 +4,7 @@ import { useTranslation } from "@/shared/i18n";
 import { meQuery, switchOrganization } from "@/shared/session";
 import { SelectField } from "@/shared/ui";
 
-export function OrganizationSwitch() {
+export function OrganizationSwitch({ className }: { className: string }) {
   const { t } = useTranslation();
   const me = useQuery(meQuery);
   if (!me.data || me.data.memberships.length < 2) {
@@ -14,7 +14,7 @@ export function OrganizationSwitch() {
     <SelectField
       hideLabel
       label={t("nav.organization")}
-      className="hidden px-2.5 pt-1 lg:flex"
+      className={className}
       options={me.data.memberships.map((membership) => ({
         value: membership.organization_id,
         label: membership.organization_name,

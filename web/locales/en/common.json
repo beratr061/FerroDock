@@ -322,7 +322,12 @@
     "TEMPLATE_NOT_FOUND": "This template is not in the catalogue.",
     "TEMPLATE_SETTING_REQUIRED": "The template needs a value for {{key}}.",
     "APPLICATION_DEPLOYING": "A deployment is in progress. Wait for it to finish or cancel it first.",
-    "APPLICATION_NOT_DEPLOYED": "This application has no container yet. Deploy it first."
+    "APPLICATION_NOT_DEPLOYED": "This application has no container yet. Deploy it first.",
+    "RESOURCE_STILL_STOPPING": "A running job has not stopped yet. Wait a moment and try again.",
+    "BACKUP_NOT_CANCELLABLE": "This backup has already finished.",
+    "BACKUP_TIMED_OUT": "The backup took longer than the time limit and was stopped.",
+    "BACKUP_VOLUME_NOT_FOUND": "This application no longer has that volume.",
+    "UPDATE_SERVER_UNAVAILABLE": "The update server could not be reached. Try again later."
   },
   "terminal": {
     "workspace": "Terminals",
@@ -392,14 +397,16 @@
       "queued": "Queued",
       "running": "Running",
       "succeeded": "Done",
-      "failed": "Failed"
+      "failed": "Failed",
+      "cancelled": "Stopped"
     },
     "keepDays": "Delete after (days)",
     "keepDaysHint": "The newest backup always stays.",
     "maxTotal": "Total size limit (MiB)",
     "maxTotalHint": "The oldest backups go first.",
     "noLimit": "No limit",
-    "limitInvalid": "Enter a whole number from 1 to {{max}}, or leave it empty."
+    "limitInvalid": "Enter a whole number from 1 to {{max}}, or leave it empty.",
+    "stop": "Stop backup"
   },
   "palette": {
     "label": "Go to",
@@ -477,7 +484,8 @@
     "restoreQueued": "Restore started.",
     "started": "Started.",
     "stopped": "Stopped.",
-    "restarted": "Restarted."
+    "restarted": "Restarted.",
+    "backupStopping": "Stopping the backup."
   },
   "services": {
     "state": {

@@ -11,22 +11,13 @@ import { DeploymentLog } from "./DeploymentLog";
 import { DeploymentRow } from "./DeploymentRow";
 import { deploymentsQuery, type Deployment } from "./api";
 
-function rollbackTargets(deployments: Deployment[], application: Application): Set<string> {
-  if (application.source.kind === "git" && application.source.build_kind === "compose") {
-    return new Set();
-  }
-  const succeeded = deployments.filter((deployment) => deployment.status === "succeeded");
-  return new Set(succeeded.slice(1).map((deployment) => deployment.id));
-}
-
 interface HistoryProps {
   list: Deployment[];
   selected: string | null;
-  targets: Set<string>;
   onSelect: (id: string) => void;
 }
 
-function DeploymentHistory({ list, selected, targets, onSelect }: HistoryProps) {
+function DeploymentHistory({ list, selected, onSelect }: HistoryProps) {
   const liveId = list.find((deployment) => deployment.status === "succeeded")?.id;
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -37,7 +28,6 @@ function DeploymentHistory({ list, selected, targets, onSelect }: HistoryProps) 
             deployment={deployment}
             live={deployment.id === liveId}
             selected={deployment.id === selected}
-            canRollback={targets.has(deployment.id)}
             onSelect={() => onSelect(deployment.id)}
           />
         ))}
@@ -54,7 +44,6 @@ export function DeploymentsPanel({ application }: { application: Application }) 
   const chosen = useRouterState({ select: (state) => state.location.search.deployment });
   const list = deployments.data ?? [];
   const selected = (list.find(({ id }) => id === chosen) ?? list[0])?.id ?? null;
-  const targets = rollbackTargets(list, application);
 
   const onSelect = (deployment: string): void =>
     void navigate({
@@ -77,7 +66,7 @@ export function DeploymentsPanel({ application }: { application: Application }) 
         <p className="rounded-panel border border-border bg-surface px-4 py-6 text-muted">{t("deployments.empty")}</p>
       ) : null}
       {list.length > 0 ? (
-        <DeploymentHistory list={list} selected={selected} targets={targets} onSelect={onSelect} />
+        <DeploymentHistory list={list} selected={selected} onSelect={onSelect} />
       ) : null}
     </section>
   );

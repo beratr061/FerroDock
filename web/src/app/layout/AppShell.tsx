@@ -7,6 +7,7 @@ import { Logo } from "@/shared/ui";
 
 import { PaletteHost } from "../palette/PaletteHost";
 import { BottomNav } from "./BottomNav";
+import { OrganizationSwitch } from "./OrganizationSwitch";
 import { RealtimeBridge } from "./RealtimeBridge";
 import { SearchButton } from "./SearchButton";
 import { Sidebar } from "./Sidebar";
@@ -25,6 +26,7 @@ export function AppShell() {
             <UserMenu />
           </div>
         </header>
+        <OrganizationSwitch className="mb-6 w-full max-w-xs lg:hidden" />
         <div className="mx-auto w-full max-w-6xl">
           <Outlet />
         </div>

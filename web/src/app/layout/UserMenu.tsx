@@ -27,7 +27,7 @@ export function UserMenu() {
   };
 
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-2.5 md:max-lg:flex-col md:max-lg:gap-1">
       <span className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-surface-raised text-[12px] font-semibold text-text">
         {me.data ? initials(me.data.name) : ""}
       </span>
@@ -39,7 +39,7 @@ export function UserMenu() {
         type="button"
         onClick={onSignOut}
         title={t("actions.signOut")}
-        className="press grid size-9 shrink-0 place-items-center rounded-control text-muted hover:bg-surface-hover hover:text-text md:hidden lg:grid"
+        className="press grid size-9 shrink-0 place-items-center rounded-control text-muted hover:bg-surface-hover hover:text-text"
       >
         <SignOutIcon aria-hidden size={18} />
         <span className="sr-only">{t("actions.signOut")}</span>

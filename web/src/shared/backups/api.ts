@@ -13,8 +13,8 @@ export type BackupTarget =
 
 const POLL_MS = 2_000;
 
-function active(runs: BackupRun[] | undefined): boolean {
-  return (runs ?? []).some((run) => run.status === "queued" || run.status === "running");
+export function isActiveRun(run: BackupRun): boolean {
+  return run.status === "queued" || run.status === "running";
 }
 
 function targetKey(target: BackupTarget): string {
@@ -72,7 +72,7 @@ export function runsQuery(target: BackupTarget) {
   return queryOptions({
     queryKey: ["backup-runs", targetKey(target)],
     queryFn: () => fetchRuns(target),
-    refetchInterval: ({ state }) => pollUnlessGone(state.error, active(state.data) ? POLL_MS : false),
+    refetchInterval: ({ state }) => pollUnlessGone(state.error, state.data?.some(isActiveRun) ? POLL_MS : false),
   });
 }
 
@@ -107,6 +107,16 @@ export function useRestore(target: BackupTarget) {
     mutationFn: (runId: string) =>
       unwrap(api.POST("/api/v1/backup-runs/{id}/restore", { params: { path: { id: runId } } })),
     onSuccess: invalidate,
+  });
+}
+
+export function useCancelBackup(target: BackupTarget) {
+  const invalidate = useInvalidate("backup-runs", target);
+  return useMutation({
+    meta: { toast: "backupStopping" },
+    mutationFn: (runId: string) =>
+      unwrapEmpty(api.POST("/api/v1/backup-runs/{id}/cancel", { params: { path: { id: runId } } })),
+    onSettled: invalidate,
   });
 }
 

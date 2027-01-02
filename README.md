@@ -4,7 +4,7 @@ A lightweight, self-hosted PaaS control plane. Rust backend, React SPA, one bina
 
 FerroDock deploys applications, Docker Compose stacks and managed databases on your own servers with Traefik routing, automatic HTTPS and live logs, while staying small enough to leave the server's resources to your workloads.
 
-## What it does today (0.3)
+## What it does today (0.4)
 
 - **Applications** from a Docker image or a Git repository (HTTPS or SSH), built from a Dockerfile, with Railpack or Nixpacks, served as a static site, or run as a Docker Compose stack. The panel can read a repository and suggest how to build it. Deployments run by hand or on every Git push (GitHub, GitLab, Gitea and Forgejo webhooks), use blue-green (zero downtime) or recreate, stream their log live, can be cancelled and rolled back, and old images are pruned (the last five successful ones are kept unless you change it).
 - **Remote servers** over SSH, without an agent or a registry. Add a server, let the panel install Docker and Traefik on it, and choose it when you create an application or a database. The panel pins the host key, reconnects by itself, reports a server it cannot reach and can check firewall, SSH, update and open port settings.
@@ -69,6 +69,12 @@ docker compose -f /etc/ferrodock/docker-compose.yml start ferrodock
 ```
 
 Archives from a newer FerroDock release are refused; update the panel first.
+
+A backup of a database or volume can be stopped while it runs, and is stopped after twelve hours (`FERRODOCK_BACKUP_TIME_LIMIT_HOURS`).
+
+## History
+
+Once a day the panel deletes deployments, jobs, restores and unsuccessful backup records older than 90 days (`FERRODOCK_HISTORY_DAYS`) and audit records older than 365 days (`FERRODOCK_AUDIT_DAYS`). `0` keeps them forever. Finished backups, the latest 30 deployments of each application and the versions you can roll back to always stay. Put these settings in `/etc/ferrodock/ferrodock.env`.
 
 ## Updates
 
