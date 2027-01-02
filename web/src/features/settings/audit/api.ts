@@ -30,6 +30,7 @@ export const RESOURCE_TYPES = [
   "ssh_key",
   "scheduled_task",
   "notification_channel",
+  "registry",
   "cleanup",
   "panel",
 ] as const;

@@ -327,7 +327,18 @@
     "BACKUP_NOT_CANCELLABLE": "Bu yedek zaten tamamlandı.",
     "BACKUP_TIMED_OUT": "Yedek süre sınırını aştığı için durduruldu.",
     "BACKUP_VOLUME_NOT_FOUND": "Bu uygulamada artık böyle bir volume yok.",
-    "UPDATE_SERVER_UNAVAILABLE": "Güncelleme sunucusuna ulaşılamadı. Daha sonra yeniden deneyin."
+    "UPDATE_SERVER_UNAVAILABLE": "Güncelleme sunucusuna ulaşılamadı. Daha sonra yeniden deneyin.",
+    "REGISTRY_NOT_FOUND": "Bu registry hesabı artık yok.",
+    "REGISTRY_EXISTS": "Bu registry için zaten bir hesap var. Mevcut hesabı düzenleyin.",
+    "REGISTRY_LIMIT": "Bir organizasyonda en fazla {{max}} registry hesabı olabilir.",
+    "REGISTRY_HOST_INVALID": "Yalnızca registry adresini girin, örneğin ghcr.io veya registry.example.com:5000.",
+    "REGISTRY_USERNAME_INVALID": "İçinde iki nokta olmayan bir kullanıcı adı girin.",
+    "REGISTRY_PASSWORD_INVALID": "Parolayı veya erişim token'ını girin.",
+    "REGISTRY_PASSWORD_REQUIRED": "Bu adres için parolayı veya erişim token'ını girin.",
+    "REGISTRY_LOGIN_REJECTED": "Registry bu kullanıcı adı ve parolayı kabul etmedi.",
+    "REGISTRY_UNREACHABLE": "Registry yanıt vermedi. Adresi ve bu sunucudan erişilebildiğini kontrol edin.",
+    "EMAIL_IN_USE": "Bu e-postayı başka bir hesap kullanıyor.",
+    "SESSION_NOT_FOUND": "Bu cihazın oturumu zaten kapalı."
   },
   "terminal": {
     "workspace": "Terminaller",
@@ -425,7 +436,9 @@
       "team": "Ekip",
       "security": "İki adımlı giriş",
       "variables": "Paylaşılan değişkenler",
-      "audit": "Denetim kaydı"
+      "audit": "Denetim kaydı",
+      "registries": "Registry hesapları",
+      "account": "Hesap"
     },
     "kinds": {
       "page": "Sayfa",

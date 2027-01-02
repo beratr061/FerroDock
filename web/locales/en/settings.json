@@ -100,7 +100,8 @@
       "preview": "Previews",
       "member": "Members",
       "invitation": "Invitations",
-      "organization": "Organizations"
+      "organization": "Organizations",
+      "registry": "Registry accounts"
     }
   },
   "backups": {
@@ -150,6 +151,25 @@
       "failed": "Failed"
     }
   },
+  "registries": {
+    "title": "Registries",
+    "description": "Accounts for private images. Deployments and builds sign in to the matching registry on their own.",
+    "new": "Add account",
+    "save": "Sign in and save",
+    "empty": "No accounts yet. Public images work without one; add one for private images on GHCR, Docker Hub or your own registry.",
+    "host": "Registry address",
+    "hostHint": "Use docker.io for Docker Hub.",
+    "server": "Check the sign-in from",
+    "username": "Username",
+    "password": "Password or access token",
+    "passwordHint": "Prefer a read-only access token. GHCR needs the read:packages permission.",
+    "passwordStored": "Leave empty to keep the stored one. Enter it again if the address changes.",
+    "test": "Test",
+    "accepted": "The registry accepted this account.",
+    "edit": "Edit",
+    "remove": "Remove",
+    "confirmRemove": "Confirm removal"
+  },
   "storage": {
     "title": "Backup storage",
     "description": "Where database backups are written. Files are encrypted with the master key before they leave the server.",
@@ -173,6 +193,33 @@
     "test": "Test",
     "reachable": "Write, read and delete worked.",
     "remove": "Remove"
+  },
+  "account": {
+    "title": "Account",
+    "description": "Your name, sign-in details and the devices that are signed in.",
+    "profile": "Profile",
+    "name": "Name",
+    "saveName": "Save name",
+    "email": "Email",
+    "emailHint": "You sign in with this address.",
+    "newEmail": "New email",
+    "changeEmail": "Change email",
+    "password": "Password",
+    "passwordHint": "Changing it signs out every other device. API keys keep working.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "repeatPassword": "Repeat the new password",
+    "mismatch": "The two passwords are different.",
+    "changePassword": "Change password",
+    "sessions": "Signed-in devices",
+    "sessionsHint": "Sign out anything you do not recognise, then change your password.",
+    "thisDevice": "This device",
+    "unknownDevice": "Unknown device",
+    "device": "{{browser}} on {{system}}",
+    "lastSeen": "Last used {{time}}",
+    "signedIn": "Signed in {{time}}",
+    "signOut": "Sign out",
+    "signOutOthers": "Sign out other devices"
   },
   "security": {
     "title": "Two-factor sign-in",

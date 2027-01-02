@@ -13,6 +13,7 @@ FerroDock deploys applications, Docker Compose stacks and managed databases on y
 - **Domains** routed through Traefik, with Let's Encrypt certificates, an HTTP to HTTPS redirect, basic auth, a DNS pre-check and a maintenance page.
 - **Encrypted environment variables**, published ports and volumes per application.
 - **Managed databases:** PostgreSQL, MySQL, MariaDB, MongoDB, Redis and Valkey, with generated credentials, CPU and memory limits and an optional public port.
+- **Private registries:** sign in once to GHCR, Docker Hub or your own registry, and deployments, builds and Compose stacks pull private images from it. The sign-in reaches only the job that needs it and is never written to the server's Docker configuration.
 - **Git connections** to GitHub (as a private app), GitLab, Gitea and Forgejo: pick a repository, deploy on push or on matching tags, and skip with `[skip ci]`. Image applications deploy when a registry reports a new version. Needs `FERRODOCK_PUBLIC_URL`.
 - **Preview deployments:** every pull request gets its own container, address and variables, with one comment on the pull request, and is deleted when it closes. Pull requests from forks are never deployed.
 - **Backups:** scheduled database and volume backups to local disk or S3-compatible storage, streamed and encrypted, with restore. The panel also backs itself up daily.
@@ -55,6 +56,16 @@ curl -X POST -H "Authorization: Bearer $FERRODOCK_KEY" https://panel.example.com
 ```sh
 curl -X POST -H "Authorization: Bearer $FERRODOCK_KEY" https://panel.example.com/api/v1/tags/<tag>/deploy
 ```
+
+## Locked out
+
+Set a new random password from the server. It signs out every session of the account; add `--disable-two-factor` if the authenticator is lost too:
+
+```sh
+docker compose -f /etc/ferrodock/docker-compose.yml exec ferrodock ferrodock reset-password you@example.com
+```
+
+With an account you can sign in to, change the name, email and password under Settings → Account.
 
 ## Backups
 

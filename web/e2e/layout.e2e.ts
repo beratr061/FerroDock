@@ -40,6 +40,8 @@ test("pages fit the screen", async ({ page }) => {
     ...PROJECT_TABS.map((tab) => `/projects/${projectId}?tab=${tab}`),
     ...DATABASE_TABS.map((tab) => `/databases/${databaseId}?tab=${tab}`),
     "/servers",
+    "/settings/account",
+    "/settings/registries",
     "/settings/storage",
     "/settings/team",
     ...APPLICATION_TABS.map((tab) => `/applications/${applicationId}?tab=${tab}`),

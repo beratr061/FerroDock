@@ -6,10 +6,15 @@ use zeroize::Zeroizing;
 
 pub const API_KEY_PREFIX: &str = "fd_live_";
 const TOKEN_BYTES: usize = 32;
+const PASSWORD_BYTES: usize = 15;
 const DISPLAY_PREFIX_LEN: usize = 12;
 
 pub fn new_session_token() -> Zeroizing<String> {
     Zeroizing::new(URL_SAFE_NO_PAD.encode(random_bytes::<TOKEN_BYTES>()))
+}
+
+pub fn new_password() -> Zeroizing<String> {
+    Zeroizing::new(URL_SAFE_NO_PAD.encode(random_bytes::<PASSWORD_BYTES>()))
 }
 
 pub fn new_api_key() -> Zeroizing<String> {

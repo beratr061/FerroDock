@@ -100,7 +100,8 @@
       "preview": "Önizlemeler",
       "member": "Üyeler",
       "invitation": "Davetler",
-      "organization": "Organizasyonlar"
+      "organization": "Organizasyonlar",
+      "registry": "Registry hesapları"
     }
   },
   "backups": {
@@ -150,6 +151,25 @@
       "failed": "Başarısız"
     }
   },
+  "registries": {
+    "title": "Registry hesapları",
+    "description": "Özel imajlar için hesaplar. Deploy ve derlemeler ilgili registry'ye kendiliğinden giriş yapar.",
+    "new": "Hesap ekle",
+    "save": "Giriş yap ve kaydet",
+    "empty": "Henüz hesap yok. Herkese açık imajlar hesapsız çalışır; GHCR, Docker Hub veya kendi registry'nizdeki özel imajlar için hesap ekleyin.",
+    "host": "Registry adresi",
+    "hostHint": "Docker Hub için docker.io yazın.",
+    "server": "Girişin deneneceği sunucu",
+    "username": "Kullanıcı adı",
+    "password": "Parola veya erişim token'ı",
+    "passwordHint": "Salt okunur bir token önerilir. GHCR için read:packages izni gerekir.",
+    "passwordStored": "Kayıtlı olanı korumak için boş bırakın. Adres değişirse yeniden girin.",
+    "test": "Test et",
+    "accepted": "Registry bu hesabı kabul etti.",
+    "edit": "Düzenle",
+    "remove": "Kaldır",
+    "confirmRemove": "Kaldırmayı onayla"
+  },
   "storage": {
     "title": "Yedek depolama",
     "description": "Veritabanı yedeklerinin yazıldığı yerler. Dosyalar sunucudan çıkmadan önce ana anahtarla şifrelenir.",
@@ -173,6 +193,33 @@
     "test": "Test et",
     "reachable": "Yazma, okuma ve silme çalıştı.",
     "remove": "Kaldır"
+  },
+  "account": {
+    "title": "Hesap",
+    "description": "Adınız, giriş bilgileriniz ve oturumu açık cihazlar.",
+    "profile": "Profil",
+    "name": "Ad",
+    "saveName": "Adı kaydet",
+    "email": "E-posta",
+    "emailHint": "Bu adresle giriş yaparsınız.",
+    "newEmail": "Yeni e-posta",
+    "changeEmail": "E-postayı değiştir",
+    "password": "Parola",
+    "passwordHint": "Değiştirince diğer tüm cihazların oturumu kapanır. API anahtarları çalışmaya devam eder.",
+    "currentPassword": "Mevcut parola",
+    "newPassword": "Yeni parola",
+    "repeatPassword": "Yeni parolayı tekrarlayın",
+    "mismatch": "İki parola aynı değil.",
+    "changePassword": "Parolayı değiştir",
+    "sessions": "Oturumu açık cihazlar",
+    "sessionsHint": "Tanımadığınız cihazın oturumunu kapatın, ardından parolanızı değiştirin.",
+    "thisDevice": "Bu cihaz",
+    "unknownDevice": "Bilinmeyen cihaz",
+    "device": "{{browser}}, {{system}}",
+    "lastSeen": "Son kullanım: {{time}}",
+    "signedIn": "Giriş: {{time}}",
+    "signOut": "Oturumu kapat",
+    "signOutOthers": "Diğer cihazların oturumunu kapat"
   },
   "security": {
     "title": "İki adımlı giriş",

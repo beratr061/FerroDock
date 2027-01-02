@@ -10,7 +10,6 @@ use ferrodock_core::notice::Notice;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{ApplicationService, ApplicationServiceParts, Runtime};
 use ferrodock_domain::audit::AuditLog;
-use ferrodock_domain::auth::{AuthRepos, AuthService};
 use ferrodock_engine::backup::BackupContext;
 use ferrodock_engine::databases::DatabaseContext;
 use ferrodock_engine::scheduled_backups::BackupJobContext;
@@ -20,8 +19,8 @@ use crate::delivery::{deployment_services, domain_service, proxy_routes};
 use crate::git::GitServices;
 use crate::organizing::ProjectServices;
 use crate::{
-    backups, cleanup, databases as database_wiring, git, monitoring, notifications,
-    scheduled_tasks, servers,
+    accounts, backups, cleanup, databases as database_wiring, git, monitoring, notifications,
+    registries, scheduled_tasks, servers,
 };
 use ferrodock_domain::overview::OverviewService;
 use ferrodock_domain::projects::ProjectService;
@@ -33,7 +32,6 @@ use ferrodock_engine::deploy::DeployContext;
 use ferrodock_infra::deploy_log::DeployLogs;
 use ferrodock_infra::docker::DockerEngine;
 use ferrodock_infra::realtime::Hub;
-use time::Duration;
 use tokio::sync::mpsc;
 
 #[derive(Debug)]
@@ -74,22 +72,6 @@ pub async fn migrate_only(config: &AppConfig) -> AppResult<()> {
     Ok(())
 }
 
-fn auth_service(config: &AppConfig, store: &PgStore, deploy: &DeployContext) -> AuthService {
-    let shared = Arc::new(store.clone());
-    let repos = AuthRepos {
-        identity: shared.clone(),
-        sessions: shared.clone(),
-        api_keys: shared.clone(),
-        audit: shared.clone(),
-        login_attempts: shared.clone(),
-        teams: shared,
-    };
-    let session_ttl = Duration::hours(i64::from(config.session_ttl_hours));
-    AuthService::new(repos, deploy.events.clone(), session_ttl)
-        .with_setup_token(config.setup_token.clone())
-        .with_secrets(deploy.secrets.clone())
-}
-
 fn api_settings(config: &AppConfig) -> ApiSettings {
     ApiSettings {
         secure_cookies: config.secure_cookies,
@@ -111,11 +93,13 @@ fn deploy_context(
 ) -> AppResult<DeployContext> {
     let docker = DockerEngine::connect_local()?;
     let proxy = proxy_routes(config);
-    let fleet = Fleet::local(docker.clone(), proxy.clone()).with_servers(
-        (Arc::new(store.clone()), Arc::new(store.clone())),
-        secrets.clone(),
-        servers::ssh_pool(config),
-    );
+    let fleet = Fleet::local(docker.clone(), proxy.clone())
+        .with_registries(registries::vault(store, &secrets))
+        .with_servers(
+            (Arc::new(store.clone()), Arc::new(store.clone())),
+            secrets.clone(),
+            servers::ssh_pool(config),
+        );
     let connections = git::connections(config, store, secrets.clone())?;
     Ok(DeployContext {
         fleet,
@@ -182,7 +166,7 @@ fn app_state(
     updates: UpdateLauncher,
 ) -> AppResult<AppState> {
     let audit = AuditLog::new(Arc::new(store.clone()));
-    let auth = auth_service(config, store, deploy);
+    let auth = accounts::service(config, store, deploy);
     let shared = || Arc::new(store.clone());
     let reporting = (audit.clone(), deploy.events.clone());
     let (parts, webhooks, git) = project_services(config, store, deploy, databases);
@@ -208,6 +192,7 @@ fn app_state(
         cleanup: cleanup::service(config, store, deploy, audit.clone()),
         monitoring: monitoring::service(config, store, deploy, audit.clone()),
         notifications: notifications::service(config, store, deploy.secrets.clone())?,
+        registries: registries::service(store, deploy, &audit),
         deployments: parts.deployments,
         webhooks,
         connected_webhooks: git.webhooks,

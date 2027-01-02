@@ -5,7 +5,9 @@ use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::events::{DomainEvent, EventBus};
 use ferrodock_core::{AppError, AppResult, Id, Secret};
 use ferrodock_db::records::{NewAuditEntry, NewOwner};
-use ferrodock_db::{ApiKeyRepo, AuditRepo, IdentityRepo, LoginAttemptRepo, SessionRepo, TeamRepo};
+use ferrodock_db::{
+    AccountRepo, ApiKeyRepo, AuditRepo, IdentityRepo, LoginAttemptRepo, SessionRepo, TeamRepo,
+};
 use serde_json::Value;
 use subtle::ConstantTimeEq;
 use time::Duration;
@@ -19,6 +21,7 @@ use crate::text::{clean_name, slugify};
 #[derive(Clone)]
 pub struct AuthRepos {
     pub identity: Arc<dyn IdentityRepo>,
+    pub accounts: Arc<dyn AccountRepo>,
     pub sessions: Arc<dyn SessionRepo>,
     pub api_keys: Arc<dyn ApiKeyRepo>,
     pub audit: Arc<dyn AuditRepo>,

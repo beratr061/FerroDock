@@ -10,6 +10,8 @@ use ferrodock_infra::proxy::ProxyRoutes;
 use ferrodock_infra::ssh::{SshHost, SshPool, SshTarget};
 use zeroize::Zeroizing;
 
+use crate::registries::RegistryVault;
+
 const BRIEF_WAIT: Duration = Duration::from_secs(4);
 
 #[derive(Debug, Clone)]
@@ -37,6 +39,7 @@ struct Remote {
 pub struct Fleet {
     local: Host,
     remote: Option<Arc<Remote>>,
+    registries: Option<Arc<RegistryVault>>,
 }
 
 impl std::fmt::Debug for Fleet {
@@ -59,7 +62,14 @@ impl Fleet {
                 ssh: None,
             },
             remote: None,
+            registries: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_registries(mut self, registries: Arc<RegistryVault>) -> Self {
+        self.registries = Some(registries);
+        self
     }
 
     #[must_use]
@@ -87,6 +97,22 @@ impl Fleet {
             None => Ok(self.local.clone()),
             Some(id) => self.connect(&self.record(id).await?).await,
         }
+    }
+
+    pub async fn signed_in_host(
+        &self,
+        organization_id: Id,
+        server_id: Option<Id>,
+    ) -> AppResult<Host> {
+        let host = self.host(server_id).await?;
+        let Some(registries) = &self.registries else {
+            return Ok(host);
+        };
+        let logins = registries.logins(organization_id).await?;
+        Ok(Host {
+            docker: host.docker.with_logins(logins),
+            ..host
+        })
     }
 
     pub async fn host_briefly(&self, server_id: Option<Id>) -> AppResult<Host> {

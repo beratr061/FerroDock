@@ -79,7 +79,10 @@ impl DeployHandler {
         ctx.reporter
             .report(&application, PreviewState::Building)
             .await;
-        let ctx = &ctx.on(ctx.fleet.host(application.server_id).await?);
+        let host = ctx
+            .fleet
+            .signed_in_host(organization_id, application.server_id);
+        let ctx = &ctx.on(host.await?);
         let names = Names::new(application.id, deployment.id, &application.slug);
         let variables = effective_variables(
             ctx.variables.as_ref(),

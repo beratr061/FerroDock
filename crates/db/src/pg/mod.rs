@@ -1,3 +1,4 @@
+mod accounts;
 mod api_keys;
 mod application_files;
 mod application_rows;
@@ -32,6 +33,7 @@ mod overview_rows;
 mod owners;
 mod previews;
 mod projects;
+mod registries;
 mod runtime_config;
 mod scheduled_tasks;
 mod servers;

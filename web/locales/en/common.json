@@ -327,7 +327,18 @@
     "BACKUP_NOT_CANCELLABLE": "This backup has already finished.",
     "BACKUP_TIMED_OUT": "The backup took longer than the time limit and was stopped.",
     "BACKUP_VOLUME_NOT_FOUND": "This application no longer has that volume.",
-    "UPDATE_SERVER_UNAVAILABLE": "The update server could not be reached. Try again later."
+    "UPDATE_SERVER_UNAVAILABLE": "The update server could not be reached. Try again later.",
+    "REGISTRY_NOT_FOUND": "This registry account no longer exists.",
+    "REGISTRY_EXISTS": "This registry already has an account. Edit the existing one.",
+    "REGISTRY_LIMIT": "An organization can have at most {{max}} registry accounts.",
+    "REGISTRY_HOST_INVALID": "Enter only the registry address, for example ghcr.io or registry.example.com:5000.",
+    "REGISTRY_USERNAME_INVALID": "Enter a username without a colon.",
+    "REGISTRY_PASSWORD_INVALID": "Enter the password or access token.",
+    "REGISTRY_PASSWORD_REQUIRED": "Enter the password or access token for this address.",
+    "REGISTRY_LOGIN_REJECTED": "The registry rejected this username and password.",
+    "REGISTRY_UNREACHABLE": "The registry did not answer. Check the address and that this server can reach it.",
+    "EMAIL_IN_USE": "Another account already uses this email.",
+    "SESSION_NOT_FOUND": "This device is already signed out."
   },
   "terminal": {
     "workspace": "Terminals",
@@ -425,7 +436,9 @@
       "team": "Team",
       "security": "Two-factor sign-in",
       "variables": "Shared variables",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "registries": "Registries",
+      "account": "Account"
     },
     "kinds": {
       "page": "Page",

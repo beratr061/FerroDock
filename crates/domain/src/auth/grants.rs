@@ -12,7 +12,7 @@ pub(super) fn is_recent(confirmed_at: Option<OffsetDateTime>, now: OffsetDateTim
     confirmed_at.is_some_and(|at| now - at < CONFIRMATION_LIFETIME)
 }
 
-fn session_only() -> AppError {
+pub(super) fn session_only() -> AppError {
     AppError::forbidden().with_param("reason", "SESSION_REQUIRED")
 }
 

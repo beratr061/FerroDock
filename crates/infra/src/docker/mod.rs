@@ -27,8 +27,11 @@ mod naming;
 mod port_probe;
 mod prune;
 mod readiness;
+mod registry_check;
+mod registry_logins;
 mod restarts;
 mod reuse;
+mod run_output;
 mod service_states;
 mod stats;
 mod task;
@@ -72,6 +75,7 @@ pub use naming::{
     application_key, application_volume, compose_directory, compose_project, compose_service_alias,
     network_alias, short_key,
 };
+pub use registry_logins::{RegistryLogin, RegistryLogins, registry_host};
 pub use restarts::RestartState;
 pub use reuse::BuildIdentity;
 pub use service_states::{ContainerPhase, ServiceContainer};
@@ -93,6 +97,7 @@ const COMPOSE_PROJECT_LABEL: &str = "com.docker.compose.project";
 pub struct DockerEngine {
     client: Docker,
     cli_host: Option<String>,
+    logins: RegistryLogins,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -109,6 +114,7 @@ impl DockerEngine {
         Ok(Self {
             client,
             cli_host: None,
+            logins: RegistryLogins::default(),
         })
     }
 
@@ -124,6 +130,7 @@ impl DockerEngine {
         Ok(Self {
             client,
             cli_host: Some(cli_host),
+            logins: RegistryLogins::default(),
         })
     }
 
@@ -132,6 +139,7 @@ impl DockerEngine {
         Ok(Self {
             client: client.map_err(docker_error)?,
             cli_host: self.cli_host.clone(),
+            logins: self.logins.clone(),
         })
     }
 
@@ -146,6 +154,9 @@ impl DockerEngine {
             .env("BUILDKIT_PROGRESS", "plain");
         if let Some(host) = &self.cli_host {
             command.env("DOCKER_HOST", host);
+        }
+        if let Some(config) = self.logins.config() {
+            command.env("DOCKER_AUTH_CONFIG", config.as_str());
         }
         command
     }

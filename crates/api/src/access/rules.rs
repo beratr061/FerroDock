@@ -96,6 +96,7 @@ const SENSITIVE_DELETES: &[&str] = &[
     "/organizations",
     "/projects/{id}",
     "/projects/{id}/environments/{environment_id}",
+    "/registries/{id}",
     "/servers/{id}",
     "/ssh-keys/{id}",
     "/system/backups/{name}",

@@ -1,4 +1,5 @@
 mod access;
+mod account;
 mod api_keys;
 mod challenge;
 mod confirm;
@@ -15,6 +16,7 @@ mod totp;
 mod two_factor;
 
 pub use access::{KeyScope, ProjectAccess};
+pub use account::{OpenSession, PasswordChange};
 pub use api_keys::{ApiKeySummary, CreatedApiKey, NewApiKeyInput};
 pub use challenge::{SecondFactorInput, SignInOutcome, TotpChallenge};
 pub use input::{SetupInput, SignInInput, normalize_email};

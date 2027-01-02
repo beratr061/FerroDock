@@ -1,23 +1,19 @@
 use std::path::Path;
 
-use bollard::container::LogOutput;
 use bollard::models::{ContainerCreateBody, HostConfig, Mount, MountType};
 use bollard::query_parameters::{
-    CreateContainerOptionsBuilder, LogsOptionsBuilder, RemoveContainerOptionsBuilder,
-    StopContainerOptionsBuilder, WaitContainerOptions,
+    CreateContainerOptionsBuilder, RemoveContainerOptionsBuilder, StopContainerOptionsBuilder,
 };
 use ferrodock_core::{AppError, AppResult};
-use futures_util::StreamExt;
 use tokio_util::sync::CancellationToken;
 
 use super::helper::helper_labels;
 use super::{DockerEngine, docker_error};
 use crate::deploy_log::DeployLog;
-use crate::process::{cancelled, ensure_wanted};
+use crate::process::ensure_wanted;
 
 pub const COMPOSE_IMAGE: &str = "docker:29.8-cli";
 const DOCKER_SOCKET: &str = "/var/run/docker.sock";
-const MAX_CAPTURE: usize = 8 * 1024 * 1024;
 const INTERRUPT_SECONDS: i32 = 20;
 const MAX_ERROR_OUTPUT: usize = 2_000;
 
@@ -27,12 +23,6 @@ pub struct ComposeRun<'a> {
     pub arguments: Vec<String>,
     pub variables: &'a [(String, String)],
     pub deploys: Option<&'a str>,
-}
-
-#[derive(Default)]
-pub(super) struct Captured {
-    stdout: Vec<u8>,
-    stderr: Vec<u8>,
 }
 
 fn bind(source: &str, read_only: bool) -> Mount {
@@ -45,7 +35,7 @@ fn bind(source: &str, read_only: bool) -> Mount {
     }
 }
 
-fn body(run: &ComposeRun<'_>) -> ContainerCreateBody {
+fn body(run: &ComposeRun<'_>, sign_in: Option<&str>) -> ContainerCreateBody {
     let directory = run.directory.to_string_lossy().into_owned();
     let mut mounts = vec![bind(&directory, true)];
     if run.deploys.is_some() {
@@ -60,7 +50,11 @@ fn body(run: &ComposeRun<'_>) -> ContainerCreateBody {
         "DOCKER_BUILDKIT=1".to_owned(),
         "BUILDKIT_PROGRESS=plain".to_owned(),
     ]);
-    let mut command = vec!["compose".to_owned()];
+    let mut command: Vec<String> = sign_in
+        .into_iter()
+        .flat_map(|directory| ["--config".to_owned(), directory.to_owned()])
+        .collect();
+    command.push("compose".to_owned());
     command.extend(run.arguments.iter().cloned());
     ContainerCreateBody {
         image: Some(COMPOSE_IMAGE.to_owned()),
@@ -76,11 +70,6 @@ fn body(run: &ComposeRun<'_>) -> ContainerCreateBody {
         }),
         ..ContainerCreateBody::default()
     }
-}
-
-fn keep(buffer: &mut Vec<u8>, bytes: &[u8]) {
-    let room = MAX_CAPTURE.saturating_sub(buffer.len());
-    buffer.extend_from_slice(&bytes[..bytes.len().min(room)]);
 }
 
 fn failure(code: &'static str, exit_code: i64, stderr: &[u8]) -> AppError {
@@ -102,65 +91,23 @@ impl DockerEngine {
             options = options.name(&name);
         }
         let options = options.build();
+        let sign_in = run.deploys.and_then(|_| self.logins.sign_in_file());
+        let directory = sign_in.as_ref().map(|sign_in| sign_in.directory.as_str());
         let created = self
             .client
-            .create_container(Some(options), body(run))
+            .create_container(Some(options), body(run, directory))
             .await
             .map_err(docker_error)?;
-        if let Err(error) = self.start_workload(&created.id).await {
+        let files: Vec<_> = sign_in.into_iter().map(|sign_in| sign_in.file).collect();
+        let started = match self.write_files(&created.id, &files).await {
+            Ok(()) => self.start_workload(&created.id).await,
+            Err(error) => Err(error),
+        };
+        if let Err(error) = started {
             self.remove_volume_helper(&created.id).await;
             return Err(error);
         }
         Ok(created.id)
-    }
-
-    pub(super) async fn follow_output(
-        &self,
-        id: &str,
-        log: Option<&DeployLog>,
-        cancel: &CancellationToken,
-    ) -> AppResult<Captured> {
-        let options = LogsOptionsBuilder::new()
-            .stdout(true)
-            .stderr(true)
-            .follow(true)
-            .build();
-        let mut stream = self.client.logs(id, Some(options));
-        let mut captured = Captured::default();
-        loop {
-            let next = tokio::select! {
-                () = cancel.cancelled() => return Err(cancelled()),
-                next = stream.next() => next,
-            };
-            let Some(chunk) = next else {
-                return Ok(captured);
-            };
-            let message = match chunk.map_err(docker_error)? {
-                LogOutput::StdOut { message } => {
-                    keep(&mut captured.stdout, &message);
-                    message
-                }
-                LogOutput::StdErr { message } => {
-                    keep(&mut captured.stderr, &message);
-                    message
-                }
-                _ => continue,
-            };
-            if let Some(log) = log {
-                for line in String::from_utf8_lossy(&message).lines() {
-                    log.line(line).await;
-                }
-            }
-        }
-    }
-
-    pub(super) async fn exit_code(&self, id: &str) -> i64 {
-        let mut waits = self.client.wait_container(id, None::<WaitContainerOptions>);
-        match waits.next().await {
-            Some(Ok(response)) => response.status_code,
-            Some(Err(bollard::errors::Error::DockerContainerWaitError { code, .. })) => code,
-            _ => -1,
-        }
     }
 
     async fn interrupt_compose(&self, id: &str) -> i64 {
@@ -232,7 +179,9 @@ mod tests {
             variables: &[],
             deploys,
         };
-        body(&run).host_config.and_then(|host| host.network_mode)
+        body(&run, None)
+            .host_config
+            .and_then(|host| host.network_mode)
     }
 
     #[test]

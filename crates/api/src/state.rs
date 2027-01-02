@@ -17,6 +17,7 @@ use ferrodock_domain::organizing::{DatabaseOrganizer, OrganizingService};
 use ferrodock_domain::overview::OverviewService;
 use ferrodock_domain::previews::PreviewService;
 use ferrodock_domain::projects::ProjectService;
+use ferrodock_domain::registries::RegistryService;
 use ferrodock_domain::runtime_config::RuntimeConfigService;
 use ferrodock_domain::scheduled_backups::ScheduledBackupService;
 use ferrodock_domain::scheduled_tasks::ScheduledTaskService;
@@ -66,6 +67,7 @@ pub struct AppState {
     pub cleanup: CleanupService,
     pub monitoring: MonitoringService,
     pub notifications: NotificationService,
+    pub registries: RegistryService,
     pub overview: OverviewService,
     pub organizing: OrganizingService,
     pub database_organizer: DatabaseOrganizer,

@@ -14,6 +14,8 @@ const PAGES: { key: string; to: string; panel?: true }[] = [
   { key: "palette.pages.security", to: "/settings/security" },
   { key: "palette.pages.team", to: "/settings/team" },
   { key: "palette.pages.git", to: "/settings/git" },
+  { key: "palette.pages.account", to: "/settings/account" },
+  { key: "palette.pages.registries", to: "/settings/registries" },
   { key: "palette.pages.variables", to: "/settings/variables" },
   { key: "palette.pages.notifications", to: "/settings/notifications" },
   { key: "palette.pages.storage", to: "/settings/storage" },

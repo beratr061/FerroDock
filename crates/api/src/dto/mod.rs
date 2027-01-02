@@ -1,3 +1,4 @@
+mod account;
 mod api_keys;
 mod applications;
 mod audit;
@@ -22,6 +23,7 @@ mod overview;
 mod password;
 mod previews;
 mod projects;
+mod registries;
 mod request_log;
 mod runtime_config;
 mod scheduled_backups;
@@ -37,6 +39,9 @@ mod webhooks;
 mod workload_settings;
 mod workloads;
 
+pub use account::{
+    ChangeEmailRequest, ChangePasswordRequest, OpenSessionDto, RenameAccountRequest,
+};
 pub use api_keys::{ApiKeyDto, CreateApiKeyRequest, CreatedApiKeyResponse};
 pub use applications::{
     ApplicationDto, ComposeTrustRequest, CreateApplicationRequest, SourceDto, SourceRequest,
@@ -99,6 +104,7 @@ pub use projects::{
     CreateEnvironmentRequest, CreateProjectRequest, EnvironmentDto, ProjectDto,
     UpdateProjectRequest,
 };
+pub use registries::{RegistryDto, RegistryRequest};
 pub use request_log::{
     LoggedRequestDto, RequestLogDto, RequestLogQuery, RequestLogRequest, StatusCountsDto,
 };

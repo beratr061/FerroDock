@@ -1,3 +1,4 @@
+export { AccountPage } from "./account/AccountPage";
 export { ApiKeysPage } from "./ApiKeysPage";
 export { AppearancePage } from "./AppearancePage";
 export { AuditPage } from "./audit/AuditPage";
@@ -5,6 +6,7 @@ export { BackupsPage } from "./backups/BackupsPage";
 export { CleanupPage } from "./cleanup/CleanupPage";
 export { GitPage } from "./git/GitPage";
 export { NotificationsPage } from "./notifications/NotificationsPage";
+export { RegistriesPage } from "./registries/RegistriesPage";
 export { SecurityPage } from "./security/SecurityPage";
 export { SharedVariablesPage } from "./SharedVariablesPage";
 export { SettingsLayout } from "./SettingsLayout";

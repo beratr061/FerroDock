@@ -1,3 +1,4 @@
+mod account;
 mod admin;
 mod api_keys;
 mod applications;

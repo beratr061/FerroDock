@@ -25,6 +25,7 @@ pub fn auth_repos(store: &Arc<PgStore>) -> AuthRepos {
         api_keys: store.clone(),
         audit: store.clone(),
         login_attempts: store.clone(),
+        accounts: store.clone(),
         teams: store.clone(),
     }
 }

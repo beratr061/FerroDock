@@ -12,6 +12,8 @@ use super::{DockerEngine, docker_error, validate_image};
 use crate::deploy_log::DeployLog;
 use crate::process::cancelled;
 
+const PRIVATE_IMAGE_HINT: &str =
+    "If this image is private, add its registry account under Settings → Registries.";
 pub const WORKLOAD_NETWORK: &str = "ferrodock-network";
 
 fn with_default_tag(reference: &str) -> String {
@@ -54,6 +56,9 @@ impl DockerEngine {
         validate_image(reference)?;
         let image = with_default_tag(reference);
         log.step(&format!("Pulling {image}")).await;
+        if self.signs_in_for(&image) {
+            return self.pull_signed_in(&image, log, cancel).await;
+        }
         let options = CreateImageOptionsBuilder::new().from_image(&image).build();
         let mut stream = self.client.create_image(Some(options), None, None);
         let mut last_status = String::new();
@@ -67,6 +72,7 @@ impl DockerEngine {
                 Ok(info) => info,
                 Err(error) => {
                     log.line(&error.to_string()).await;
+                    log.line(PRIVATE_IMAGE_HINT).await;
                     return Err(AppError::validation("IMAGE_PULL_FAILED").with_source(error));
                 }
             };

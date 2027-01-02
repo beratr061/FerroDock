@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO registry_accounts\n             (id, organization_id, server_id, host, username, password_enc, created_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7)\n             ON CONFLICT (id) DO UPDATE SET server_id = EXCLUDED.server_id,\n                 host = EXCLUDED.host, username = EXCLUDED.username,\n                 password_enc = EXCLUDED.password_enc",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9f1027bb6430b9b5d61b0b1b36f14098523bec55fa3e5db9a99bf43b9b535215"
+}

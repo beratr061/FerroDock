@@ -4,7 +4,7 @@ const MAX_IMAGE_LEN: usize = 255;
 const MAX_TAG_LEN: usize = 128;
 const DIGEST_HEX_LEN: usize = 64;
 
-fn is_registry(component: &str) -> bool {
+pub(super) fn is_registry(component: &str) -> bool {
     let looks_like_host =
         component.contains('.') || component.contains(':') || component == "localhost";
     let (host, port) = component.split_once(':').unwrap_or((component, "1"));

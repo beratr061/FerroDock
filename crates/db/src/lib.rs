@@ -1,3 +1,4 @@
+pub mod accounts;
 pub mod applications;
 pub mod backups;
 pub mod cleanup;
@@ -15,6 +16,7 @@ pub mod owners;
 pub mod previews;
 pub mod projects;
 pub mod records;
+pub mod registries;
 pub mod repos;
 pub mod runtime_config;
 pub mod scheduled_tasks;
@@ -26,6 +28,7 @@ pub mod webhooks;
 #[cfg(feature = "postgres")]
 pub mod pg;
 
+pub use accounts::AccountRepo;
 pub use applications::ApplicationRepo;
 pub use backups::{BackupDestinationRepo, BackupPolicyRepo, BackupRunRepo};
 pub use cleanup::CleanupRepo;
@@ -42,6 +45,7 @@ pub use overview::OverviewRepo;
 pub use owners::WorkloadOwnerRepo;
 pub use previews::PreviewRepo;
 pub use projects::ProjectRepo;
+pub use registries::RegistryRepo;
 pub use repos::{ApiKeyRepo, AuditRepo, IdentityRepo, LoginAttemptRepo, SessionRepo};
 pub use runtime_config::RuntimeConfigRepo;
 pub use scheduled_tasks::{ScheduledTaskRepo, TaskRunRepo};

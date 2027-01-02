@@ -28,6 +28,7 @@ fn service(pool: PgPool) -> AppResult<AuthService> {
         api_keys: store.clone(),
         audit: store.clone(),
         login_attempts: store.clone(),
+        accounts: store.clone(),
         teams: store,
     };
     let auth = AuthService::new(repos, Arc::new(SilentBus), Duration::hours(1));

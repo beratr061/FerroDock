@@ -7,6 +7,7 @@ const GROUPS = [
   {
     key: "account",
     sections: [
+      { to: "/settings/account", key: "account" },
       { to: "/settings/appearance", key: "appearance" },
       { to: "/settings/security", key: "security" },
     ],
@@ -16,6 +17,7 @@ const GROUPS = [
     sections: [
       { to: "/settings/team", key: "team" },
       { to: "/settings/git", key: "git" },
+      { to: "/settings/registries", key: "registries" },
       { to: "/settings/variables", key: "sharedVariables" },
       { to: "/settings/notifications", key: "notifications" },
       { to: "/settings/storage", key: "storage" },

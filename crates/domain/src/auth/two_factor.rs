@@ -4,7 +4,7 @@ use time::OffsetDateTime;
 use zeroize::Zeroizing;
 
 use super::model::Principal;
-use super::service::{AuditContext, AuthService};
+use super::service::AuthService;
 use super::totp::{
     SecondFactor, authenticator, matching_step, new_secret, parse_factor, qr_rows, recovery_codes,
     recovery_hash,
@@ -109,7 +109,7 @@ impl AuthService {
             .identity
             .enable_totp(principal.user_id, hashes)
             .await?;
-        self.audit_two_factor(principal, ip_address, "auth.totp_enabled")
+        self.audit_account(principal, ip_address, "auth.totp_enabled")
             .await;
         Ok(codes)
     }
@@ -127,7 +127,7 @@ impl AuthService {
             .identity
             .set_totp_secret(principal.user_id, None)
             .await?;
-        self.audit_two_factor(principal, ip_address, "auth.totp_disabled")
+        self.audit_account(principal, ip_address, "auth.totp_disabled")
             .await;
         Ok(())
     }
@@ -156,20 +156,5 @@ impl AuthService {
             }
             None => Ok(false),
         }
-    }
-
-    async fn audit_two_factor(
-        &self,
-        principal: &Principal,
-        ip_address: Option<&str>,
-        action: &'static str,
-    ) {
-        let context = AuditContext {
-            organization_id: Some(principal.organization_id),
-            actor_id: Some(principal.user_id),
-            ip_address,
-        };
-        self.audit(&context, action, "user", Some(principal.user_id))
-            .await;
     }
 }

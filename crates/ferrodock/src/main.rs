@@ -1,3 +1,4 @@
+mod accounts;
 mod backups;
 mod cleanup;
 mod container_events;
@@ -11,6 +12,7 @@ mod monitoring;
 mod monitors;
 mod notifications;
 mod organizing;
+mod registries;
 mod scheduled_tasks;
 mod serve;
 mod servers;
@@ -61,6 +63,11 @@ enum Command {
         #[arg(long)]
         master_key: PathBuf,
     },
+    ResetPassword {
+        email: String,
+        #[arg(long)]
+        disable_two_factor: bool,
+    },
 }
 
 #[tokio::main]
@@ -81,7 +88,11 @@ async fn run(cli: Cli) -> AppResult<()> {
         Command::Openapi => return serve::print_openapi(),
         Command::Healthcheck { address } => return healthcheck::probe(address).await,
         Command::Update { action } => return update::run(action).await,
-        Command::Serve | Command::Migrate | Command::Backup | Command::Restore { .. } => {}
+        Command::Serve
+        | Command::Migrate
+        | Command::Backup
+        | Command::Restore { .. }
+        | Command::ResetPassword { .. } => {}
     }
     let config = AppConfig::load(cli.config.as_deref())?;
     match cli.command {
@@ -92,6 +103,10 @@ async fn run(cli: Cli) -> AppResult<()> {
             archive,
             master_key,
         } => backups::restore(&config, &archive, &master_key).await,
+        Command::ResetPassword {
+            email,
+            disable_two_factor,
+        } => accounts::reset_password(&config, &email, disable_two_factor).await,
         Command::Openapi | Command::Healthcheck { .. } | Command::Update { .. } => Ok(()),
     }
 }

@@ -1,12 +1,13 @@
 use axum::Router;
 use axum::routing::{get, post};
 
-use super::{auth, limited, setup, two_factor};
+use super::{account, auth, limited, setup, two_factor};
 use crate::rate_limit::CredentialLimiter;
 use crate::state::AppState;
 
 pub(crate) fn identity_routes(limiter: Option<&CredentialLimiter>) -> Router<AppState> {
     Router::new()
+        .merge(account::account_routes(limiter))
         .route(
             "/setup",
             get(setup::status).merge(limited(post(setup::complete), limiter)),

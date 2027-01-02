@@ -30,6 +30,7 @@ fn service(pool: PgPool, bus: Arc<RecordingBus>) -> AuthService {
         api_keys: store.clone(),
         audit: store.clone(),
         login_attempts: store.clone(),
+        accounts: store.clone(),
         teams: store,
     };
     AuthService::new(repos, bus, Duration::hours(1))

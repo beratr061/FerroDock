@@ -14,6 +14,7 @@ pub mod organizing;
 pub mod overview;
 pub mod previews;
 pub mod projects;
+pub mod registries;
 pub mod resources;
 pub mod runtime_config;
 pub mod schedule;

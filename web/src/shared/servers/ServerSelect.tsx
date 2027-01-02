@@ -6,10 +6,11 @@ import { useMembership } from "../session";
 import { SelectField } from "../ui";
 import { serversQuery } from "./api";
 
-export const ServerSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function ServerSelect(
-  props,
-  ref,
-) {
+interface ServerSelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  label?: string;
+}
+
+export const ServerSelect = forwardRef<HTMLSelectElement, ServerSelectProps>(function ServerSelect({ label, ...props }, ref) {
   const { t } = useTranslation("servers");
   const servers = useQuery(serversQuery);
   const ownsPanel = useMembership()?.owns_panel !== false;
@@ -20,7 +21,7 @@ export const ServerSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<H
   return (
     <SelectField
       ref={ref}
-      label={t("runsOn")}
+      label={label ?? t("runsOn")}
       options={[
         { value: "", label: ownsPanel ? t("panel.name") : t("choose") },
         ...ready.map((server) => ({ value: server.id, label: server.name })),

@@ -41,23 +41,25 @@ impl DatabaseHandler {
         Self { ctx }
     }
 
-    async fn record(&self, job: &JobRecord, id: Id) -> AppResult<DatabaseRecord> {
+    async fn subject(&self, job: &JobRecord, id: Id) -> AppResult<(Id, DatabaseRecord)> {
         let not_found = || AppError::not_found("DATABASE_NOT_FOUND");
         let organization_id = job.organization_id.ok_or_else(not_found)?;
-        self.ctx
-            .repo
-            .find(organization_id, id)
-            .await?
-            .ok_or_else(not_found)
+        let record = self.ctx.repo.find(organization_id, id).await?;
+        Ok((organization_id, record.ok_or_else(not_found)?))
     }
 
     async fn deploy(
         &self,
+        organization_id: Id,
         record: &DatabaseRecord,
         log: &DeployLog,
         cancel: &CancellationToken,
     ) -> AppResult<()> {
-        let host = self.ctx.fleet.host(record.server_id).await?;
+        let host = self
+            .ctx
+            .fleet
+            .signed_in_host(organization_id, record.server_id)
+            .await?;
         let docker = &host.docker;
         let spec = container_spec(record, &self.ctx.secrets)?;
         docker.ensure_network().await?;
@@ -119,7 +121,7 @@ impl DatabaseHandler {
 
 impl DatabaseHandler {
     async fn settle_interrupted(&self, job: &JobRecord) -> AppResult<()> {
-        let record = self.record(job, payload_id(job, "database_id")?).await?;
+        let (_, record) = self.subject(job, payload_id(job, "database_id")?).await?;
         let running = match self.ctx.fleet.host(record.server_id).await {
             Ok(host) => host
                 .docker
@@ -153,10 +155,10 @@ impl JobHandler for DatabaseHandler {
 
     async fn run(&self, job: &JobRecord, cancel: CancellationToken) -> AppResult<()> {
         let id = payload_id(job, "database_id")?;
-        let record = self.record(job, id).await?;
+        let (organization_id, record) = self.subject(job, id).await?;
         self.ctx.logs.remove(id).await;
         let log = self.ctx.logs.open(id).await?;
-        let result = self.deploy(&record, &log, &cancel).await;
+        let result = self.deploy(organization_id, &record, &log, &cancel).await;
         match &result {
             Ok(()) => log.step("Database is ready").await,
             Err(_) if cancel.is_cancelled() => log.step("Deployment interrupted").await,
