@@ -13,7 +13,7 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    backups, cleanup, container_events, databases, jobs, log_sweep, monitoring, monitors,
+    backups, cleanup, container_events, databases, history, jobs, monitoring, monitors,
     scheduled_tasks, servers, wiring,
 };
 
@@ -76,14 +76,7 @@ fn schedule_upkeep(
         databases::backup_root(config),
         background.clone(),
     );
-    log_sweep::schedule(
-        vec![
-            wiring::deployment_logs(config),
-            scheduled_tasks::logs(config),
-        ],
-        Arc::new(store.clone()),
-        background.clone(),
-    );
+    history::schedule(config, store, background.clone());
     scheduled_tasks::schedule(state.scheduled_tasks.clone(), background.clone());
     cleanup::schedule(state.cleanup.clone(), background.clone());
     monitoring::schedule(state.monitoring.clone(), background.clone());

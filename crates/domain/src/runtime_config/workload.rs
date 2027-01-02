@@ -3,12 +3,13 @@ use std::ops::RangeInclusive;
 use ferrodock_core::{AppError, AppResult};
 use ferrodock_db::databases::ResourceLimits;
 use ferrodock_db::runtime_config::{ContainerOptions, HealthCheckRecord, WorkloadRecord};
+use ferrodock_infra::docker::MAX_STOP_GRACE_SECONDS;
 
 use super::options::validate_options;
 
 use crate::resources::{LimitCodes, checked_limits};
 
-const STOP_GRACE: RangeInclusive<u16> = 1..=600;
+const STOP_GRACE: RangeInclusive<u16> = 1..=MAX_STOP_GRACE_SECONDS;
 const INTERVAL: RangeInclusive<u16> = 1..=3600;
 const TIMEOUT: RangeInclusive<u16> = 1..=600;
 const RETRIES: RangeInclusive<u16> = 1..=100;

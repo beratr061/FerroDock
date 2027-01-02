@@ -5,6 +5,7 @@ use time::OffsetDateTime;
 use crate::jobs::{JobStatus, NewJob};
 
 pub const DEPLOYMENT_JOB: &str = "deployment";
+pub const LISTED_DEPLOYMENTS: i64 = 30;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeploymentKind {

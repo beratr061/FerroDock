@@ -7,18 +7,21 @@ use ferrodock_db::deployments::DeploymentArtifact;
 use ferrodock_domain::variables::keep_generated;
 use ferrodock_infra::compose_file::{ComposeFile, PublishedAddress, StackFile};
 use ferrodock_infra::docker::{
-    ComposeTarget, ComposeUp, STACK_FILE, compose_directory, compose_up, remove_stack_files,
+    ComposeTarget, ComposeUp, STACK_FILE, StackContents, compose_directory, compose_up,
+    staging_directory,
 };
+use ferrodock_infra::git::remove_checkout;
 
 use super::artifact::Job;
 use super::environment::public_url;
 
 pub struct Stack<'a> {
-    pub file: &'a Path,
+    pub file: &'a str,
     pub directory: &'a Path,
     pub variables: &'a [(String, String)],
     pub isolated: bool,
     pub one_shot: &'a [String],
+    pub contents: StackContents<'a>,
 }
 
 async fn write_file(directory: &Path, path: &str, content: &str) -> AppResult<()> {
@@ -44,6 +47,7 @@ impl Job<'_> {
             trusted: self.application.compose_trusted,
             isolated: stack.isolated,
             one_shot: stack.one_shot,
+            contents: stack.contents,
         };
         let target = ComposeTarget {
             panel: &self.ctx.fleet.panel().docker,
@@ -59,17 +63,23 @@ impl Job<'_> {
         let layout = compose.layout()?;
         let variables = self.stack_variables(&compose).await?;
         let directory = compose_directory(&self.ctx.data_dir, self.application.id);
-        remove_stack_files(&self.ctx.fleet.panel().docker, None, &directory).await?;
-        write_file(&directory, STACK_FILE, &layout.document).await?;
+        let staged = staging_directory(&directory);
+        remove_checkout(&staged).await?;
+        write_file(&staged, STACK_FILE, &layout.document).await?;
         for StackFile { path, content } in &layout.files {
-            write_file(&directory, path, content).await?;
+            write_file(&staged, path, content).await?;
         }
+        let unchanged_root = layout
+            .files
+            .first()
+            .and_then(|file| file.path.split('/').next());
         let stack = Stack {
-            file: &directory.join(STACK_FILE),
+            file: STACK_FILE,
             directory: &directory,
             variables: &variables,
             isolated: source.isolated,
             one_shot: &layout.one_shot,
+            contents: StackContents::Generated { unchanged_root },
         };
         let image_ref = self.start_stack(stack).await?;
         Ok(DeploymentArtifact {

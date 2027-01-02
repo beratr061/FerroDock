@@ -1,8 +1,9 @@
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::sealed_stream::{CHUNK_SIZE, StreamOpener, StreamSealer};
 use ferrodock_core::{AppError, AppResult};
-use ferrodock_infra::docker::{ExecPipe, PipeOutput};
+use ferrodock_infra::docker::{ExecPipe, PipeOutput, run_marker};
 use ferrodock_infra::object_storage::{ObjectStorage, ObjectWriter};
+use ferrodock_infra::process::cancelled;
 use futures_util::StreamExt;
 use tokio::io::AsyncWriteExt;
 
@@ -67,7 +68,19 @@ async fn drain(mut stdout: PipeOutput) -> AppResult<()> {
 }
 
 impl Work<'_> {
-    pub(super) async fn upload(&self, pipe: ExecPipe, key: &str) -> AppResult<i64> {
+    async fn stopped(&self) -> AppError {
+        tokio::select! {
+            () = self.cancel.cancelled() => cancelled(),
+            () = tokio::time::sleep(self.ctx.time_limit) => AppError::conflict("BACKUP_TIMED_OUT"),
+        }
+    }
+
+    pub(super) async fn upload(&self, container: &str, script: &str, key: &str) -> AppResult<i64> {
+        let marker = run_marker(self.run.id);
+        let pipe = self
+            .docker
+            .open_marked_pipe(container, script, &marker)
+            .await?;
         let ExecPipe {
             stdout,
             stdin,
@@ -75,7 +88,13 @@ impl Work<'_> {
         } = pipe;
         drop(stdin);
         let mut writer = self.storage.writer(key).await?;
-        let sealed = seal_into(&self.ctx.secrets, stdout, &mut writer).await;
+        let sealed = tokio::select! {
+            sealed = seal_into(&self.ctx.secrets, stdout, &mut writer) => sealed,
+            stop = self.stopped() => Err(stop),
+        };
+        if sealed.is_err() {
+            self.docker.stop_marked(container, &marker).await;
+        }
         let exited = self.docker.close_pipe(&done, "BACKUP_DUMP_FAILED").await;
         match (sealed, exited) {
             (Ok(plain), Ok(())) if plain > 0 => {

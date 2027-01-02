@@ -7,6 +7,7 @@ mod work;
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use ferrodock_core::crypto::SecretBox;
@@ -23,6 +24,8 @@ use tokio_util::sync::CancellationToken;
 use self::work::Work;
 use crate::jobs::{JobHandler, payload_id};
 
+const CANCEL_GRACE: Duration = Duration::from_secs(45);
+
 #[derive(Clone)]
 pub struct BackupJobContext {
     pub fleet: Fleet,
@@ -34,6 +37,7 @@ pub struct BackupJobContext {
     pub secrets: SecretBox,
     pub events: Arc<dyn EventBus>,
     pub local_root: PathBuf,
+    pub time_limit: Duration,
 }
 
 impl std::fmt::Debug for BackupJobContext {
@@ -70,12 +74,32 @@ impl ScheduledBackupHandler {
         }
     }
 
-    async fn execute(&self, job: &JobRecord, id: Id) -> AppResult<RunOutcome> {
-        let work = Work::load(&self.ctx, job, id).await?;
+    async fn execute(
+        &self,
+        job: &JobRecord,
+        id: Id,
+        cancel: CancellationToken,
+    ) -> AppResult<RunOutcome> {
+        let work = Work::load(&self.ctx, job, id, cancel).await?;
         self.ctx.runs.start_run(id).await?;
         match self.operation {
             Operation::Backup => work.back_up().await,
             Operation::Restore => work.restore().await,
+        }
+    }
+
+    async fn settle(&self, job: &JobRecord, id: Id, outcome: RunOutcome) {
+        if let Err(error) = self.ctx.runs.finish_run(id, outcome.clone()).await {
+            tracing::warn!(code = error.code(), "backup run not updated");
+        }
+        if self.operation == Operation::Backup && outcome.status != "cancelled" {
+            self.announce(job, id, &outcome).await;
+        }
+    }
+
+    async fn announce(&self, job: &JobRecord, id: Id, outcome: &RunOutcome) {
+        if let Err(error) = self.ctx.announce(job, id, outcome).await {
+            tracing::warn!(code = error.code(), "backup result not announced");
         }
     }
 }
@@ -89,26 +113,26 @@ impl JobHandler for ScheduledBackupHandler {
         }
     }
 
-    async fn run(&self, job: &JobRecord, _cancel: CancellationToken) -> AppResult<()> {
+    async fn run(&self, job: &JobRecord, cancel: CancellationToken) -> AppResult<()> {
         let id = payload_id(job, "run_id")?;
-        let result = self.execute(job, id).await;
+        let result = self.execute(job, id, cancel.clone()).await;
         let outcome = match &result {
             Ok(outcome) => outcome.clone(),
-            Err(error) => RunOutcome {
-                status: "failed",
-                object_key: None,
-                size_bytes: None,
-                error_code: Some(error.code().to_owned()),
-            },
+            Err(_) if cancel.is_cancelled() => RunOutcome::cancelled(),
+            Err(error) => RunOutcome::failed(error.code()),
         };
-        if let Err(error) = self.ctx.runs.finish_run(id, outcome.clone()).await {
-            tracing::warn!(code = error.code(), "backup run not updated");
-        }
-        if self.operation == Operation::Backup
-            && let Err(error) = self.ctx.announce(job, id, &outcome).await
-        {
-            tracing::warn!(code = error.code(), "backup result not announced");
-        }
+        self.settle(job, id, outcome).await;
         result.map(|_| ())
+    }
+
+    async fn recover(&self, job: &JobRecord) -> AppResult<()> {
+        let id = payload_id(job, "run_id")?;
+        self.settle(job, id, RunOutcome::failed("JOB_INTERRUPTED"))
+            .await;
+        Ok(())
+    }
+
+    fn cancel_grace(&self) -> Option<Duration> {
+        (self.operation == Operation::Backup).then_some(CANCEL_GRACE)
     }
 }

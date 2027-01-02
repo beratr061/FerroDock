@@ -6,8 +6,8 @@ use ferrodock_core::{AppResult, ErrorKind, Id};
 use ferrodock_db::ApplicationRepo;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{
-    ApplicationService, ApplicationUpdate, BuildKind, BuildOptions, GitSourceInput,
-    NewApplicationInput, Runtime, Source, SourceInput,
+    ApplicationService, ApplicationServiceParts, ApplicationUpdate, BuildKind, BuildOptions,
+    GitSourceInput, NewApplicationInput, Runtime, Source, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{AuthRepos, AuthService, Principal, SetupInput};
@@ -77,13 +77,14 @@ async fn fixture(pool: PgPool) -> AppResult<Fixture> {
     let secrets = SecretBox::from_key(&[7u8; 32])?;
     let connections =
         GitConnections::new(store.clone(), secrets.clone(), GitHosts::new("test")?, None);
-    let applications = ApplicationService::new(
-        store.clone(),
-        secrets.clone(),
+    let applications = ApplicationService::new(ApplicationServiceParts {
+        repo: store.clone(),
+        secrets: secrets.clone(),
         audit,
-        runtime()?,
+        runtime: runtime()?,
         connections,
-    );
+        jobs: store.clone(),
+    });
     Ok(Fixture {
         environment_id: project.environments[0].id,
         owner,

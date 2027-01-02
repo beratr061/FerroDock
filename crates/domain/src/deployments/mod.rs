@@ -1,4 +1,5 @@
 mod automatic;
+mod rollback;
 mod service;
 mod settings;
 mod watch;

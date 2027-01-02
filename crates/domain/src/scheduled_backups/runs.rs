@@ -160,12 +160,7 @@ impl ScheduledBackupService {
             payload: json!({ "run_id": id }),
         };
         if let Err(error) = self.parts.jobs.enqueue(job).await {
-            let outcome = RunOutcome {
-                status: "failed",
-                object_key: None,
-                size_bytes: None,
-                error_code: Some(error.code().to_owned()),
-            };
+            let outcome = RunOutcome::failed(error.code());
             self.parts.runs.finish_run(id, outcome).await?;
             return Err(error);
         }

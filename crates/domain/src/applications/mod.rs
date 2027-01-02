@@ -6,6 +6,7 @@ mod keys;
 mod lifecycle;
 mod logs;
 mod model;
+mod parts;
 mod runtime;
 mod service;
 mod source;
@@ -18,5 +19,6 @@ pub use model::{
     Application, ApplicationUpdate, BuildKind, BuildOptions, ComposeSource, GitSource,
     GitSourceInput, NewApplicationInput, Source, SourceInput, Strategy,
 };
+pub use parts::ApplicationServiceParts;
 pub use runtime::Runtime;
 pub use service::ApplicationService;

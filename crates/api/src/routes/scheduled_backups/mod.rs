@@ -7,9 +7,9 @@ use axum::routing::{delete, get, post};
 use utoipa::OpenApi;
 
 use self::backups::{
-    __path_create_database_backup, __path_delete_backup_policy, __path_delete_database_backup,
-    __path_get_backup_policy, __path_list_scheduled_backups, __path_restore_database_backup,
-    __path_set_backup_policy,
+    __path_cancel_backup, __path_create_database_backup, __path_delete_backup_policy,
+    __path_delete_database_backup, __path_get_backup_policy, __path_list_scheduled_backups,
+    __path_restore_database_backup, __path_set_backup_policy,
 };
 use self::destinations::{
     __path_create_backup_destination, __path_delete_backup_destination,
@@ -38,6 +38,7 @@ use crate::state::AppState;
         list_scheduled_backups,
         create_database_backup,
         restore_database_backup,
+        cancel_backup,
         delete_database_backup,
         get_volume_backup_policy,
         set_volume_backup_policy,
@@ -88,6 +89,7 @@ pub(crate) fn scheduled_backup_routes() -> Router<AppState> {
             "/backup-runs/{id}/restore",
             post(backups::restore_database_backup),
         )
+        .route("/backup-runs/{id}/cancel", post(backups::cancel_backup))
         .route(
             "/applications/{id}/volumes/{volume}/backup-policy",
             get(volumes::get_volume_backup_policy)

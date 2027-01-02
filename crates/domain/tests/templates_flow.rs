@@ -8,7 +8,7 @@ use base64::engine::general_purpose::STANDARD;
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::pg::PgStore;
 use ferrodock_db::{ApplicationRepo, DomainRepo};
-use ferrodock_domain::applications::{ApplicationService, Runtime};
+use ferrodock_domain::applications::{ApplicationService, ApplicationServiceParts, Runtime};
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::deployments::{DeploymentRepos, DeploymentService};
 use ferrodock_domain::domains::{DomainService, DomainSettings};
@@ -50,13 +50,14 @@ fn service(store: &Arc<PgStore>) -> AppResult<(TemplateService, ApplicationServi
     let connections =
         GitConnections::new(store.clone(), secrets.clone(), GitHosts::new("test")?, None);
     let runtime = Runtime::new(fleet.clone(), std::env::temp_dir());
-    let applications = ApplicationService::new(
-        store.clone(),
-        secrets.clone(),
-        audit.clone(),
+    let applications = ApplicationService::new(ApplicationServiceParts {
+        repo: store.clone(),
+        secrets: secrets.clone(),
+        audit: audit.clone(),
         runtime,
         connections,
-    );
+        jobs: store.clone(),
+    });
     let settings = DomainSettings {
         public_ip: Some(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 7))),
         panel_host: None,

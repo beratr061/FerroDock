@@ -7,7 +7,7 @@ use ferrodock_core::{AppResult, Id};
 use ferrodock_db::pg::PgStore;
 use ferrodock_db::{ApplicationRepo, DomainRepo};
 use ferrodock_domain::applications::{
-    ApplicationService, NewApplicationInput, Runtime, SourceInput,
+    ApplicationService, ApplicationServiceParts, NewApplicationInput, Runtime, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{AuthRepos, AuthService, Principal, SetupInput};
@@ -53,6 +53,16 @@ async fn owner(store: &Arc<PgStore>) -> AppResult<Principal> {
     auth.authenticate_session(&signed_in.token).await
 }
 
+fn nginx_application(name: &str) -> NewApplicationInput {
+    NewApplicationInput {
+        name: name.to_owned(),
+        description: None,
+        source: SourceInput::Image("nginx".to_owned()),
+        strategy: None,
+        server_id: None,
+    }
+}
+
 async fn two_applications(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<(Id, Id)> {
     let audit = AuditLog::new(store.clone());
     let project_input = NewProjectInput {
@@ -69,19 +79,19 @@ async fn two_applications(store: &Arc<PgStore>, actor: Actor<'_>) -> AppResult<(
     let secrets = SecretBox::from_key(&[5u8; 32])?;
     let connections =
         GitConnections::new(store.clone(), secrets.clone(), GitHosts::new("test")?, None);
-    let service = ApplicationService::new(store.clone(), secrets, audit, runtime, connections);
+    let service = ApplicationService::new(ApplicationServiceParts {
+        repo: store.clone(),
+        secrets,
+        audit,
+        runtime,
+        connections,
+        jobs: store.clone(),
+    });
     let mut ids = Vec::new();
     for name in ["web", "api"] {
-        let input = NewApplicationInput {
-            name: name.to_owned(),
-            description: None,
-            source: SourceInput::Image("nginx".to_owned()),
-            strategy: None,
-            server_id: None,
-        };
         ids.push(
             service
-                .create(actor, project.environments[0].id, input)
+                .create(actor, project.environments[0].id, nginx_application(name))
                 .await?
                 .id,
         );

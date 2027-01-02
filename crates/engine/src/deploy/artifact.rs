@@ -1,10 +1,10 @@
-use ferrodock_core::{AppError, AppResult};
+use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::{ApplicationRecord, GitSourceRecord, SourceRecord};
 use ferrodock_db::deployments::{DeploymentArtifact, DeploymentKind, DeploymentRecord};
 use ferrodock_domain::applications::GitSecrets;
 use ferrodock_domain::variables::EffectiveVariables;
 use ferrodock_infra::deploy_log::DeployLog;
-use ferrodock_infra::docker::{compose_directory, remove_stack_files};
+use ferrodock_infra::docker::{StackContents, compose_directory, staging_directory};
 use ferrodock_infra::git::{CheckoutSpec, checkout, contained_path};
 use tokio_util::sync::CancellationToken;
 
@@ -18,6 +18,7 @@ pub enum Prepared {
 
 pub struct Job<'a> {
     pub ctx: &'a DeployContext,
+    pub organization_id: Id,
     pub application: &'a ApplicationRecord,
     pub deployment: &'a DeploymentRecord,
     pub names: &'a Names,
@@ -104,16 +105,18 @@ impl Job<'_> {
 
     async fn compose(&self, git: &GitSourceRecord) -> AppResult<DeploymentArtifact> {
         let directory = compose_directory(&self.ctx.data_dir, self.application.id);
-        let panel = &self.ctx.fleet.panel().docker;
-        remove_stack_files(panel, None, &directory).await?;
-        let commit = self.fetch(git, &directory).await?;
-        let file = contained_path(&directory, &git.build_path)?;
+        let staged = staging_directory(&directory);
+        let commit = self.fetch(git, &staged).await?;
+        contained_path(&staged, &git.build_path)?;
         let stack = Stack {
-            file: &file,
+            file: &git.build_path,
             directory: &directory,
             variables: &self.variables.all,
             isolated: git.options.isolated,
             one_shot: &[],
+            contents: StackContents::Checkout {
+                release: &self.names.deployment_key,
+            },
         };
         let image_ref = self.start_stack(stack).await?;
         Ok(DeploymentArtifact {

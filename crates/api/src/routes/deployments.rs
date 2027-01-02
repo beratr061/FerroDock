@@ -1,6 +1,10 @@
+use std::collections::HashSet;
+
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
+use ferrodock_core::{AppResult, Id};
+use ferrodock_domain::auth::Principal;
 use uuid::Uuid;
 
 use super::actor;
@@ -8,6 +12,17 @@ use crate::dto::{DeployRequest, DeploymentDto, DeploymentLogDto, DeploymentLogQu
 use crate::error::{ApiResult, ErrorEnvelope};
 use crate::extract::{Auth, ClientMeta};
 use crate::state::AppState;
+
+async fn rollback_targets(
+    state: &AppState,
+    principal: &Principal,
+    application_id: Id,
+) -> AppResult<HashSet<Id>> {
+    state
+        .deployments
+        .rollback_targets(&state.fleet, principal, application_id)
+        .await
+}
 
 #[utoipa::path(
     get,
@@ -23,7 +38,11 @@ pub async fn list_deployments(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Vec<DeploymentDto>>> {
     let deployments = state.deployments.list(&principal, id.into()).await?;
-    Ok(Json(deployments.into_iter().map(Into::into).collect()))
+    let targets = rollback_targets(&state, &principal, id.into()).await?;
+    let described = deployments
+        .into_iter()
+        .map(|deployment| DeploymentDto::with_targets(deployment, &targets));
+    Ok(Json(described.collect()))
 }
 
 #[utoipa::path(
@@ -67,9 +86,9 @@ pub async fn get_deployment(
     Auth(principal): Auth,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<DeploymentDto>> {
-    Ok(Json(
-        state.deployments.get(&principal, id.into()).await?.into(),
-    ))
+    let deployment = state.deployments.get(&principal, id.into()).await?;
+    let targets = rollback_targets(&state, &principal, deployment.application_id).await?;
+    Ok(Json(DeploymentDto::with_targets(deployment, &targets)))
 }
 
 #[utoipa::path(

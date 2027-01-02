@@ -3,7 +3,7 @@ use std::sync::Arc;
 use ferrodock_core::{AppResult, Id};
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{
-    ApplicationService, NewApplicationInput, Runtime, SourceInput,
+    ApplicationService, ApplicationServiceParts, NewApplicationInput, Runtime, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::git_connections::{GitConnections, GitHosts};
@@ -32,7 +32,14 @@ pub async fn application_in(
         std::env::temp_dir(),
     );
     let connections = GitConnections::new(store.clone(), secrets()?, GitHosts::new("test")?, None);
-    let service = ApplicationService::new(store.clone(), secrets()?, audit, runtime, connections);
+    let service = ApplicationService::new(ApplicationServiceParts {
+        repo: store.clone(),
+        secrets: secrets()?,
+        audit,
+        runtime,
+        connections,
+        jobs: store.clone(),
+    });
     let input = NewApplicationInput {
         name: "web".to_owned(),
         description: None,

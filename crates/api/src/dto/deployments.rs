@@ -1,3 +1,6 @@
+use std::collections::HashSet;
+
+use ferrodock_core::Id;
 use ferrodock_domain::deployments::{Deployment, DeploymentKind, DeploymentStatus, LogChunk};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -32,6 +35,7 @@ pub struct DeploymentDto {
     pub commit_sha: Option<String>,
     pub git_tag: Option<String>,
     pub image_ref: Option<String>,
+    pub can_rollback: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
     pub created_at: OffsetDateTime,
@@ -83,9 +87,19 @@ impl From<Deployment> for DeploymentDto {
             commit_sha: deployment.commit_sha,
             git_tag: deployment.git_tag,
             image_ref: deployment.image_ref,
+            can_rollback: false,
             created_at: deployment.created_at,
             started_at: deployment.started_at,
             finished_at: deployment.finished_at,
+        }
+    }
+}
+
+impl DeploymentDto {
+    pub fn with_targets(deployment: Deployment, targets: &HashSet<Id>) -> Self {
+        Self {
+            can_rollback: targets.contains(&deployment.id),
+            ..deployment.into()
         }
     }
 }

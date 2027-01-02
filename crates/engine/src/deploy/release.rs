@@ -3,6 +3,7 @@ use std::time::Duration;
 use ferrodock_core::AppResult;
 use ferrodock_db::deployments::DeploymentArtifact;
 use ferrodock_infra::docker::{WorkloadContainer, WorkloadSpec};
+use ferrodock_infra::process::ensure_wanted;
 
 use super::artifact::Job;
 use super::storage::Storage;
@@ -48,12 +49,20 @@ impl Job<'_> {
         spec: &WorkloadSpec,
         previous: &[WorkloadContainer],
     ) -> AppResult<String> {
-        self.stop_previous(previous).await?;
-        let started = self.bring_up(spec).await;
+        ensure_wanted(self.cancel)?;
+        let started = match self.stop_previous(previous).await {
+            Ok(()) => self.start_replacement(spec).await,
+            Err(error) => Err(error),
+        };
         if started.is_err() {
             self.restore(previous).await;
         }
         started
+    }
+
+    async fn start_replacement(&self, spec: &WorkloadSpec) -> AppResult<String> {
+        ensure_wanted(self.cancel)?;
+        self.bring_up(spec).await
     }
 
     async fn bring_up(&self, spec: &WorkloadSpec) -> AppResult<String> {
@@ -147,7 +156,8 @@ impl Job<'_> {
         for container in previous.iter().filter(|container| container.running) {
             self.log.step("Restarting previous container").await;
             if let Err(error) = self.ctx.docker.start_workload(&container.id).await {
-                tracing::warn!(code = error.code(), "previous container not restarted");
+                let note = format!("Previous container did not restart: {}", error.code());
+                self.log.step(&note).await;
             }
         }
     }

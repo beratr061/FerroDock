@@ -2,14 +2,16 @@ use std::sync::Arc;
 
 use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::{AppError, AppResult, Id};
-use ferrodock_db::ApplicationRepo;
 use ferrodock_db::applications::{ApplicationFields, ApplicationRecord, NewApplication};
+use ferrodock_db::{ApplicationRepo, JobQueue};
 use serde_json::{Value, json};
 
 use super::keys::{needs_deploy_key, new_deploy_key, settle_deploy_key};
 use super::model::{Application, ApplicationUpdate, NewApplicationInput};
+use super::parts::ApplicationServiceParts;
 use super::runtime::Runtime;
 use super::source::{parse_strategy, to_record};
+use crate::active_work::stop_active_work;
 use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
 use crate::domains::is_compose;
@@ -23,6 +25,7 @@ pub struct ApplicationService {
     audit: AuditLog,
     pub(super) runtime: Runtime,
     pub(super) connections: GitConnections,
+    pub(super) jobs: Arc<dyn JobQueue>,
 }
 
 impl std::fmt::Debug for ApplicationService {
@@ -40,19 +43,14 @@ fn already_exists(error: AppError) -> AppError {
 }
 
 impl ApplicationService {
-    pub fn new(
-        repo: Arc<dyn ApplicationRepo>,
-        secrets: SecretBox,
-        audit: AuditLog,
-        runtime: Runtime,
-        connections: GitConnections,
-    ) -> Self {
+    pub fn new(parts: ApplicationServiceParts) -> Self {
         Self {
-            repo,
-            secrets,
-            audit,
-            runtime,
-            connections,
+            repo: parts.repo,
+            secrets: parts.secrets,
+            audit: parts.audit,
+            runtime: parts.runtime,
+            connections: parts.connections,
+            jobs: parts.jobs,
         }
     }
 
@@ -204,6 +202,7 @@ impl ApplicationService {
         actor.principal.require(Role::Admin)?;
         let current = self.owned(actor.principal, id).await?;
         self.remove_previews(actor.principal, id).await?;
+        stop_active_work(self.jobs.as_ref(), &id.to_string()).await?;
         self.runtime.teardown(&current, remove_data).await?;
         if !self.repo.delete(id).await? {
             return Err(AppError::not_found("APPLICATION_NOT_FOUND"));

@@ -3,8 +3,8 @@ use std::sync::Arc;
 use ferrodock_core::{AppResult, Id};
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{
-    ApplicationService, BuildKind, BuildOptions, GitSourceInput, NewApplicationInput, Runtime,
-    SourceInput,
+    ApplicationService, ApplicationServiceParts, BuildKind, BuildOptions, GitSourceInput,
+    NewApplicationInput, Runtime, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::git_connections::{GitConnections, GitHosts};
@@ -33,13 +33,14 @@ pub fn runtime() -> AppResult<Runtime> {
 }
 
 pub fn application_service(store: &Arc<PgStore>) -> AppResult<ApplicationService> {
-    Ok(ApplicationService::new(
-        store.clone(),
-        common::secrets()?,
-        AuditLog::new(store.clone()),
-        runtime()?,
-        connections(store)?,
-    ))
+    Ok(ApplicationService::new(ApplicationServiceParts {
+        repo: store.clone(),
+        secrets: common::secrets()?,
+        audit: AuditLog::new(store.clone()),
+        runtime: runtime()?,
+        connections: connections(store)?,
+        jobs: store.clone(),
+    }))
 }
 
 pub fn git_source(url: &str, connection_id: Option<Id>) -> SourceInput {

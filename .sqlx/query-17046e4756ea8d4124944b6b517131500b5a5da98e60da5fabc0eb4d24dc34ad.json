@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM jobs j WHERE j.finished_at < $1\n               AND NOT EXISTS (SELECT 1 FROM deployments d WHERE d.job_id = j.id)\n               AND NOT EXISTS (SELECT 1 FROM cleanup_runs c WHERE c.job_id = j.id)\n               AND NOT EXISTS (SELECT 1 FROM scheduled_task_runs t WHERE t.job_id = j.id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "17046e4756ea8d4124944b6b517131500b5a5da98e60da5fabc0eb4d24dc34ad"
+}

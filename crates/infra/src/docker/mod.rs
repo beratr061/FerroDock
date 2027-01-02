@@ -1,8 +1,10 @@
 pub(crate) mod attended;
 mod build;
 mod cleanup;
+mod compose_commands;
 mod compose_copy;
 mod compose_override;
+mod compose_place;
 mod compose_policy;
 mod compose_runner;
 mod compose_stack;
@@ -18,6 +20,7 @@ mod host_access;
 mod image;
 mod images;
 mod isolation;
+mod log_limits;
 mod logs;
 mod maintenance;
 mod naming;
@@ -43,16 +46,15 @@ use tokio::process::Command;
 
 use crate::process::isolated;
 
-pub use attended::{AttendedCommand, AttendedEnd};
+pub use attended::{AttendedCommand, AttendedEnd, run_marker};
 pub use build::{BuildOutput, ImageBuild, build_image, label_image, secret_variable};
+pub use compose_commands::{compose_down, compose_preview, compose_service_up};
 pub use compose_copy::remove_stack_files;
 pub use compose_override::OVERRIDE_FILE;
+pub use compose_place::staging_directory;
 pub use compose_policy::audit_compose;
 pub use compose_runner::{COMPOSE_IMAGE, ComposeRun};
-pub use compose_stack::{
-    ComposeTarget, ComposeUp, STACK_FILE, compose_down, compose_preview, compose_service_up,
-    compose_up,
-};
+pub use compose_stack::{ComposeTarget, ComposeUp, STACK_FILE, StackContents, compose_up};
 pub use containers::{ContainerAction, ContainerInfo};
 pub use database::DatabaseTarget;
 pub use databases::{DATABASE_LABEL, DatabaseContainer, DatabaseSpec};
@@ -77,7 +79,9 @@ pub use stats::ContainerStats;
 pub use updater::{UPDATER_NAME, UpdaterSpec};
 pub use workload_options::{WorkloadFile, WorkloadOptions};
 pub use workload_storage::{MountSource, WorkloadMount, WorkloadPort};
-pub use workloads::{APPLICATION_LABEL, DEPLOYMENT_LABEL, WorkloadContainer, WorkloadSpec};
+pub use workloads::{
+    APPLICATION_LABEL, DEPLOYMENT_LABEL, MAX_STOP_GRACE_SECONDS, WorkloadContainer, WorkloadSpec,
+};
 
 const SOCKET_TIMEOUT: u64 = 120;
 const MAX_REFERENCE_LEN: usize = 128;

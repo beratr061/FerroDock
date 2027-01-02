@@ -43,6 +43,14 @@ impl Storage {
         self.workload.health.as_ref().map(health)
     }
 
+    fn exclusive_resource(&self) -> Option<&'static str> {
+        if !self.ports.is_empty() {
+            return Some("Published host ports");
+        }
+        let writable = self.mounts.iter().any(|mount| !mount.read_only);
+        writable.then_some("Writable mounts")
+    }
+
     pub fn options(&self) -> WorkloadOptions {
         let options = &self.workload.options;
         WorkloadOptions {
@@ -128,12 +136,40 @@ impl Job<'_> {
     }
 
     pub async fn replaces_running(&self, storage: &Storage) -> bool {
-        let blue_green = self.application.strategy == "blue_green";
-        if blue_green && !storage.ports.is_empty() {
-            self.log
-                .step("Published host ports cannot be shared; replacing the running container")
-                .await;
+        if self.application.strategy != "blue_green" {
+            return true;
         }
-        !blue_green || !storage.ports.is_empty()
+        let Some(reason) = storage.exclusive_resource() else {
+            return false;
+        };
+        self.log
+            .step(&format!(
+                "{reason} cannot be shared; replacing the running container"
+            ))
+            .await;
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn storage(read_only: bool) -> Storage {
+        Storage {
+            mounts: vec![WorkloadMount {
+                kind: MountSource::Volume,
+                source: "data".to_owned(),
+                target: "/data".to_owned(),
+                read_only,
+            }],
+            ..Storage::default()
+        }
+    }
+
+    #[test]
+    fn two_versions_never_write_to_the_same_mount() {
+        assert_eq!(storage(false).exclusive_resource(), Some("Writable mounts"));
+        assert_eq!(storage(true).exclusive_resource(), None);
     }
 }

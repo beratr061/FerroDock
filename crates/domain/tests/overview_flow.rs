@@ -9,7 +9,9 @@ use ferrodock_db::ApplicationRepo;
 use ferrodock_db::jobs::NewJob;
 use ferrodock_db::pg::PgStore;
 use ferrodock_db::{DeploymentRepo, deployments::DeploymentKind, deployments::NewDeployment};
-use ferrodock_domain::applications::{ApplicationAction, ApplicationService, Runtime};
+use ferrodock_domain::applications::{
+    ApplicationAction, ApplicationService, ApplicationServiceParts, Runtime,
+};
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{Principal, ProjectAccess, Role};
 use ferrodock_domain::git_connections::{GitConnections, GitHosts};
@@ -57,13 +59,14 @@ fn code<T>(result: AppResult<T>) -> Option<&'static str> {
 fn application_service(panel: &Panel) -> AppResult<ApplicationService> {
     let hosts = GitHosts::new("test")?;
     let connections = GitConnections::new(panel.store.clone(), common::secrets()?, hosts, None);
-    Ok(ApplicationService::new(
-        panel.store.clone(),
-        common::secrets()?,
-        AuditLog::new(panel.store.clone()),
-        Runtime::new(panel.fleet.clone(), std::env::temp_dir()),
+    Ok(ApplicationService::new(ApplicationServiceParts {
+        repo: panel.store.clone(),
+        secrets: common::secrets()?,
+        audit: AuditLog::new(panel.store.clone()),
+        runtime: Runtime::new(panel.fleet.clone(), std::env::temp_dir()),
         connections,
-    ))
+        jobs: panel.store.clone(),
+    }))
 }
 
 async fn queue_deployment(panel: &Panel, application_id: Id) -> AppResult<()> {

@@ -163,6 +163,32 @@ pub async fn restore_database_backup(
 }
 
 #[utoipa::path(
+    post,
+    path = "/api/v1/backup-runs/{id}/cancel",
+    tag = "backups",
+    description = "Stops a queued or running backup and discards what it wrote; a restore cannot be stopped",
+    params(("id" = Uuid, Path, description = "Backup run id")),
+    responses(
+        (status = 202),
+        (status = 403, body = ErrorEnvelope),
+        (status = 404, body = ErrorEnvelope),
+        (status = 409, body = ErrorEnvelope)
+    )
+)]
+pub async fn cancel_backup(
+    State(state): State<AppState>,
+    Auth(principal): Auth,
+    client: ClientMeta,
+    Path(id): Path<Uuid>,
+) -> ApiResult<StatusCode> {
+    state
+        .scheduled_backups
+        .cancel_backup(actor(&principal, &client), id.into())
+        .await?;
+    Ok(StatusCode::ACCEPTED)
+}
+
+#[utoipa::path(
     delete,
     path = "/api/v1/backup-runs/{id}",
     tag = "backups",

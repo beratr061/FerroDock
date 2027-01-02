@@ -24,10 +24,7 @@ impl Work<'_> {
         let helper = docker
             .start_volume_helper(&task(docker_volume), true)
             .await?;
-        let uploaded = match docker.open_pipe(&helper, ARCHIVE_SCRIPT, false).await {
-            Ok(pipe) => self.upload(pipe, key).await,
-            Err(error) => Err(error),
-        };
+        let uploaded = self.upload(&helper, ARCHIVE_SCRIPT, key).await;
         docker.remove_volume_helper(&helper).await;
         uploaded
     }

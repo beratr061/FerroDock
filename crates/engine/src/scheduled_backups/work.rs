@@ -8,6 +8,7 @@ use ferrodock_infra::docker::{DockerEngine, application_volume};
 use ferrodock_infra::object_storage::ObjectStorage;
 use time::OffsetDateTime;
 use time::macros::format_description;
+use tokio_util::sync::CancellationToken;
 
 use super::BackupJobContext;
 use super::retention::stale;
@@ -30,6 +31,7 @@ pub(super) struct Work<'a> {
     pub subject: Subject,
     pub destination: DestinationRecord,
     pub storage: ObjectStorage,
+    pub cancel: CancellationToken,
 }
 
 fn object_key(run: &RunRecord, extension: &str) -> AppResult<String> {
@@ -77,7 +79,12 @@ async fn subject(
 }
 
 impl<'a> Work<'a> {
-    pub async fn load(ctx: &'a BackupJobContext, job: &JobRecord, id: Id) -> AppResult<Self> {
+    pub async fn load(
+        ctx: &'a BackupJobContext,
+        job: &JobRecord,
+        id: Id,
+        cancel: CancellationToken,
+    ) -> AppResult<Self> {
         let not_found = || AppError::not_found("BACKUP_NOT_FOUND");
         let organization_id = job.organization_id.ok_or_else(not_found)?;
         let run = ctx.runs.run(id).await?.ok_or_else(not_found)?;
@@ -100,6 +107,7 @@ impl<'a> Work<'a> {
             subject,
             destination,
             storage,
+            cancel,
         })
     }
 

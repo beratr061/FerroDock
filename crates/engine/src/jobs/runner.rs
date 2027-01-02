@@ -2,13 +2,15 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use ferrodock_core::AppResult;
+use ferrodock_core::{AppError, AppResult, ErrorKind};
 use ferrodock_db::JobQueue;
 use ferrodock_db::jobs::{JobOutcome, JobRecord};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use super::{Activity, JobHandler, JobSignal};
+
+const RECOVERY_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone)]
 pub struct RunnerConfig {
@@ -92,9 +94,11 @@ impl JobRunner {
     }
 
     async fn recover_interrupted(&self) -> AppResult<()> {
-        let interrupted = self.repo.fail_interrupted(&self.config.queue).await?;
-        if interrupted > 0 {
-            tracing::warn!(interrupted, queue = %self.config.queue, "marked interrupted jobs as failed");
+        for job in self.repo.fail_interrupted(&self.config.queue).await? {
+            tracing::warn!(job = %job.id, kind = %job.kind, "job was interrupted by a restart");
+            if let Some(handler) = self.handlers.get(job.kind.as_str()) {
+                recover(handler.as_ref(), &job).await;
+            }
         }
         Ok(())
     }
@@ -161,11 +165,12 @@ impl JobRunner {
             };
         };
         let watcher = self.watch_cancellation(job, cancel.clone());
+        let grace = handler.cancel_grace().unwrap_or(self.config.cancel_grace);
         let mut work = std::pin::pin!(handler.run(job, cancel.clone()));
         let outcome = tokio::select! {
             result = &mut work => outcome_of(result, &cancel),
             () = cancel.cancelled() => {
-                match tokio::time::timeout(self.config.cancel_grace, &mut work).await {
+                match tokio::time::timeout(grace, &mut work).await {
                     Ok(Ok(())) => JobOutcome::Succeeded,
                     _ => JobOutcome::Cancelled,
                 }
@@ -193,6 +198,21 @@ impl JobRunner {
             }
         })
     }
+}
+
+async fn recover(handler: &dyn JobHandler, job: &JobRecord) {
+    let recovered = tokio::time::timeout(RECOVERY_TIMEOUT, handler.recover(job))
+        .await
+        .unwrap_or_else(|_| {
+            Err(AppError::new(
+                ErrorKind::Unavailable,
+                "JOB_RECOVERY_TIMED_OUT",
+            ))
+        });
+    if let Err(error) = recovered {
+        tracing::error!(code = error.code(), job = %job.id, "interrupted job not recovered");
+    }
+    handler.finished(job).await;
 }
 
 fn outcome_of(result: AppResult<()>, cancel: &CancellationToken) -> JobOutcome {

@@ -7,8 +7,8 @@ use std::sync::Arc;
 use ferrodock_core::AppResult;
 use ferrodock_db::pg::PgStore;
 use ferrodock_domain::applications::{
-    ApplicationService, ApplicationUpdate, BuildKind, BuildOptions, ComposeSource, GitSourceInput,
-    NewApplicationInput, Runtime, SourceInput,
+    ApplicationService, ApplicationServiceParts, ApplicationUpdate, BuildKind, BuildOptions,
+    ComposeSource, GitSourceInput, NewApplicationInput, Runtime, SourceInput,
 };
 use ferrodock_domain::audit::{Actor, AuditLog};
 use ferrodock_domain::auth::{Principal, Role};
@@ -66,13 +66,14 @@ async fn only_the_owner_trusts_a_stack_and_new_sources_lose_it(pool: PgPool) -> 
         GitHosts::new("test")?,
         None,
     );
-    let applications = ApplicationService::new(
-        store.clone(),
-        common::secrets()?,
+    let applications = ApplicationService::new(ApplicationServiceParts {
+        repo: store.clone(),
+        secrets: common::secrets()?,
         audit,
         runtime,
         connections,
-    );
+        jobs: store.clone(),
+    });
     let input = NewApplicationInput {
         name: "stack".to_owned(),
         description: None,

@@ -104,8 +104,8 @@ impl ApplicationService {
         if !is_compose(&record) || !directory.join(OVERRIDE_FILE).exists() {
             return Err(not_deployed());
         }
-        let file = contained_path(&directory, file)?;
-        compose_preview(&self.runtime.fleet.panel().docker, id, &file, &directory).await
+        contained_path(&directory, file)?;
+        compose_preview(&self.runtime.fleet.panel().docker, id, file, &directory).await
     }
 }
 
@@ -135,10 +135,11 @@ impl Runtime {
     async fn remove_stack(&self, host: &Host, id: Id, remove_data: bool) -> AppResult<()> {
         compose_down(&host.docker, &compose_project(id), remove_data).await?;
         host.docker.close_isolated_network(id).await?;
-        let files = compose_directory(&self.data_dir, id);
+        let stack = compose_directory(&self.data_dir, id);
+        let files = stack.parent().unwrap_or(&stack);
         if host.ssh.is_some() {
-            remove_stack_files(&host.docker, host.ssh.as_ref(), &files).await?;
+            remove_stack_files(&host.docker, host.ssh.as_ref(), files).await?;
         }
-        remove_stack_files(&self.fleet.panel().docker, None, &files).await
+        remove_stack_files(&self.fleet.panel().docker, None, files).await
     }
 }

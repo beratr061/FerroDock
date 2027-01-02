@@ -164,16 +164,44 @@ impl JobQueue for PgStore {
         .map_err(db_error)
     }
 
-    async fn fail_interrupted(&self, queue: &str) -> AppResult<u64> {
-        sqlx::query!(
+    async fn fail_interrupted(&self, queue: &str) -> AppResult<Vec<JobRecord>> {
+        sqlx::query_as!(
+            JobRow,
             "UPDATE jobs SET status = 'failed', error_code = 'JOB_INTERRUPTED',
                     finished_at = now(), locked_by = NULL
-             WHERE (queue = $1 OR starts_with(queue, $1 || '/')) AND status = 'running'",
+             WHERE (queue = $1 OR starts_with(queue, $1 || '/')) AND status = 'running'
+             RETURNING id, organization_id, kind, queue, group_key, payload, status, attempts,
+                       error_code, created_at, started_at, finished_at",
             queue
         )
-        .execute(&self.pool)
+        .fetch_all(&self.pool)
         .await
-        .map(|result| result.rows_affected())
+        .map(|rows| rows.into_iter().map(JobRecord::from).collect())
+        .map_err(db_error)
+    }
+
+    async fn cancel_group(&self, group_key: &str) -> AppResult<()> {
+        let active = sqlx::query_scalar!(
+            "SELECT id FROM jobs WHERE group_key = $1 AND status IN ('queued', 'running')",
+            group_key
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db_error)?;
+        for id in active {
+            self.request_cancel(id.into()).await?;
+        }
+        Ok(())
+    }
+
+    async fn group_is_running(&self, group_key: &str) -> AppResult<bool> {
+        sqlx::query_scalar!(
+            "SELECT EXISTS (SELECT 1 FROM jobs
+                 WHERE group_key = $1 AND status = 'running') AS \"running!\"",
+            group_key
+        )
+        .fetch_one(&self.pool)
+        .await
         .map_err(db_error)
     }
 
@@ -212,30 +240,5 @@ impl JobQueue for PgStore {
         .await
         .map(|row| row.map(JobRecord::from))
         .map_err(db_error)
-    }
-}
-
-#[derive(Debug)]
-pub struct JobSignals {
-    listener: sqlx::postgres::PgListener,
-}
-
-impl JobSignals {
-    pub async fn next(&mut self) -> AppResult<String> {
-        self.listener
-            .recv()
-            .await
-            .map(|notification| notification.payload().to_owned())
-            .map_err(db_error)
-    }
-}
-
-impl PgStore {
-    pub async fn job_signals(&self) -> AppResult<JobSignals> {
-        let mut listener = sqlx::postgres::PgListener::connect_with(&self.pool)
-            .await
-            .map_err(db_error)?;
-        listener.listen("ferrodock_jobs").await.map_err(db_error)?;
-        Ok(JobSignals { listener })
     }
 }

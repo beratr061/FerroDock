@@ -2,8 +2,10 @@ use std::sync::Arc;
 
 use ferrodock_core::{AppError, AppResult, Id};
 use ferrodock_db::applications::ApplicationRecord;
-use ferrodock_db::deployments::{DEPLOYMENT_JOB, DeploymentKind, DeploymentRecord, NewDeployment};
-use ferrodock_db::jobs::{CancelResult, JobStatus, LOCAL_QUEUE, NewJob, queue_on};
+use ferrodock_db::deployments::{
+    DEPLOYMENT_JOB, DeploymentKind, DeploymentRecord, LISTED_DEPLOYMENTS, NewDeployment,
+};
+use ferrodock_db::jobs::{CancelResult, LOCAL_QUEUE, NewJob, queue_on};
 use ferrodock_db::{ApplicationRepo, DeploymentRepo, JobQueue};
 use ferrodock_infra::deploy_log::{DeployLogs, LogChunk};
 use ferrodock_infra::realtime::{Hub, Signal};
@@ -11,8 +13,6 @@ use serde_json::json;
 
 use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
-
-const HISTORY_LIMIT: i64 = 30;
 
 pub(super) struct Trigger {
     pub organization_id: Id,
@@ -100,7 +100,7 @@ impl DeploymentService {
         self.owned_application(principal, application_id).await?;
         self.repos
             .deployments
-            .list(application_id, HISTORY_LIMIT)
+            .list(application_id, LISTED_DEPLOYMENTS)
             .await
     }
 
@@ -146,34 +146,6 @@ impl DeploymentService {
             .await
     }
 
-    pub async fn rollback(&self, actor: Actor<'_>, target_id: Id) -> AppResult<DeploymentRecord> {
-        actor.principal.require(Role::Developer)?;
-        let target = self.get(actor.principal, target_id).await?;
-        let usable = target.status == JobStatus::Succeeded
-            && target.image_id.is_some()
-            && target
-                .image_ref
-                .as_deref()
-                .is_some_and(|r| !r.starts_with("compose:"));
-        if !usable {
-            return Err(AppError::validation("ROLLBACK_TARGET_UNAVAILABLE"));
-        }
-        let application = self
-            .owned_application(actor.principal, target.application_id)
-            .await?;
-        let trigger = Trigger {
-            organization_id: actor.principal.organization_id,
-            created_by: Some(actor.principal.user_id),
-            application_id: target.application_id,
-            server_id: application.server_id,
-            commit: target.commit_sha,
-            tag: target.git_tag,
-            rebuild: false,
-        };
-        self.enqueue(actor, trigger, DeploymentKind::Rollback, Some(target.id))
-            .await
-    }
-
     pub async fn cancel(&self, actor: Actor<'_>, id: Id) -> AppResult<DeploymentRecord> {
         actor.principal.require(Role::Developer)?;
         let deployment = self.get(actor.principal, id).await?;
@@ -190,7 +162,7 @@ impl DeploymentService {
         Ok(deployment)
     }
 
-    async fn enqueue(
+    pub(super) async fn enqueue(
         &self,
         actor: Actor<'_>,
         trigger: Trigger,

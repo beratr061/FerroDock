@@ -27,6 +27,10 @@ pub struct AttendedCommand<'a> {
     pub timeout: Duration,
 }
 
+pub fn run_marker(run_id: ferrodock_core::Id) -> String {
+    format!("{MARKER}={run_id}")
+}
+
 pub(crate) fn stop_script(marker: &str, signal: &str) -> String {
     format!(
         "for p in /proc/[0-9]*; do grep -q '{marker}' \"$p/environ\" 2>/dev/null \
@@ -71,7 +75,7 @@ impl DockerEngine {
         log: &DeployLog,
         cancel: &CancellationToken,
     ) -> AppResult<AttendedEnd> {
-        let marker = format!("{MARKER}={}", command.run_id);
+        let marker = run_marker(command.run_id);
         let merged = format!("exec 2>&1\n{}", command.script);
         let pipe = self
             .open_marked_pipe(command.container, &merged, &marker)
@@ -99,7 +103,7 @@ impl DockerEngine {
         }
     }
 
-    async fn stop_marked(&self, container: &str, marker: &str) {
+    pub async fn stop_marked(&self, container: &str, marker: &str) {
         self.signal_marked(container, marker, "TERM").await;
         tokio::time::sleep(STOP_GRACE).await;
         self.signal_marked(container, marker, "KILL").await;

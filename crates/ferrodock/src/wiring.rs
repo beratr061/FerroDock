@@ -8,7 +8,7 @@ use ferrodock_core::crypto::SecretBox;
 use ferrodock_core::events::EventBus;
 use ferrodock_core::notice::Notice;
 use ferrodock_db::pg::PgStore;
-use ferrodock_domain::applications::{ApplicationService, Runtime};
+use ferrodock_domain::applications::{ApplicationService, ApplicationServiceParts, Runtime};
 use ferrodock_domain::audit::AuditLog;
 use ferrodock_domain::auth::{AuthRepos, AuthService};
 use ferrodock_engine::backup::BackupContext;
@@ -144,15 +144,14 @@ fn application_service(
     audit: AuditLog,
 ) -> ApplicationService {
     let runtime = Runtime::new(deploy.fleet.clone(), config.data_dir.clone());
-    let secrets = deploy.secrets.clone();
-    let connections = deploy.connections.clone();
-    ApplicationService::new(
-        Arc::new(store.clone()),
-        secrets,
+    ApplicationService::new(ApplicationServiceParts {
+        repo: Arc::new(store.clone()),
+        secrets: deploy.secrets.clone(),
         audit,
         runtime,
-        connections,
-    )
+        connections: deploy.connections.clone(),
+        jobs: Arc::new(store.clone()),
+    })
 }
 
 fn project_services(

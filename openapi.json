@@ -4118,6 +4118,62 @@
         }
       }
     },
+    "/api/v1/backup-runs/{id}/cancel": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "description": "Stops a queued or running backup and discards what it wrote; a restore cannot be stopped",
+        "operationId": "cancel_backup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Backup run id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/backup-runs/{id}/restore": {
       "post": {
         "tags": [
@@ -12204,12 +12260,16 @@
           "application_id",
           "kind",
           "status",
+          "can_rollback",
           "created_at"
         ],
         "properties": {
           "application_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "can_rollback": {
+            "type": "boolean"
           },
           "commit_sha": {
             "type": [

@@ -48,6 +48,14 @@ pub fn cancelled() -> AppError {
     AppError::new(ErrorKind::Conflict, CANCELLED)
 }
 
+pub fn ensure_wanted(cancel: &CancellationToken) -> AppResult<()> {
+    if cancel.is_cancelled() {
+        Err(cancelled())
+    } else {
+        Ok(())
+    }
+}
+
 pub async fn run_logged(
     mut command: Command,
     log: &DeployLog,

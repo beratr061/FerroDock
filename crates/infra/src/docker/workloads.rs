@@ -1,12 +1,12 @@
 use std::collections::HashMap;
+use std::time::Duration;
 
 use bollard::models::{
     ContainerCreateBody, EndpointSettings, HostConfig, NetworkingConfig, RestartPolicy,
     RestartPolicyNameEnum,
 };
 use bollard::query_parameters::{
-    CreateContainerOptionsBuilder, ListContainersOptionsBuilder, LogsOptionsBuilder,
-    RemoveContainerOptionsBuilder,
+    ListContainersOptionsBuilder, LogsOptionsBuilder, RemoveContainerOptionsBuilder,
 };
 use ferrodock_core::AppResult;
 use futures_util::StreamExt;
@@ -20,6 +20,8 @@ use super::{DockerEngine, MANAGED_LABEL, docker_error, is_not_modified};
 pub const APPLICATION_LABEL: &str = "ferrodock.application";
 pub const DEPLOYMENT_LABEL: &str = "ferrodock.deployment";
 const DIAGNOSTIC_LINES: &str = "40";
+pub const MAX_STOP_GRACE_SECONDS: u16 = 600;
+const STOP_TIMEOUT: Duration = Duration::from_secs(MAX_STOP_GRACE_SECONDS as u64 + 60);
 
 #[derive(Debug, Clone)]
 pub struct WorkloadSpec {
@@ -94,19 +96,14 @@ pub(super) fn container_body(spec: &WorkloadSpec) -> ContainerCreateBody {
 
 impl DockerEngine {
     pub async fn run_workload(&self, spec: &WorkloadSpec) -> AppResult<String> {
-        let options = CreateContainerOptionsBuilder::new()
-            .name(&spec.name)
-            .build();
-        let created = self
-            .client
-            .create_container(Some(options), container_body(spec))
-            .await
-            .map_err(docker_error)?;
-        if let Err(error) = self.prepare_and_start(&created.id, &spec.files).await {
-            let _ = self.remove_workload(&created.id).await;
+        let id = self
+            .create_with_limited_logs(&spec.name, container_body(spec))
+            .await?;
+        if let Err(error) = self.prepare_and_start(&id, &spec.files).await {
+            let _ = self.remove_workload(&id).await;
             return Err(error);
         }
-        Ok(created.id)
+        Ok(id)
     }
 
     pub(super) async fn prepare_and_start(
@@ -126,7 +123,8 @@ impl DockerEngine {
     }
 
     pub async fn stop_workload(&self, id: &str) -> AppResult<()> {
-        match self.client.stop_container(id, None).await {
+        let patient = self.client.clone().with_timeout(STOP_TIMEOUT);
+        match patient.stop_container(id, None).await {
             Err(error) if !is_not_modified(&error) => Err(docker_error(error)),
             _ => Ok(()),
         }

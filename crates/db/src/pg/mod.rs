@@ -17,8 +17,10 @@ mod domains;
 mod environments;
 mod git_connections;
 mod git_credentials;
+mod history;
 mod identity;
 mod invitations;
+mod job_signals;
 mod jobs;
 mod login_attempts;
 mod monitoring;
@@ -50,7 +52,7 @@ use sqlx::PgPool;
 use sqlx::migrate::Migrator;
 use sqlx::postgres::PgPoolOptions;
 
-pub use jobs::JobSignals;
+pub use job_signals::JobSignals;
 
 pub static MIGRATOR: Migrator = sqlx::migrate!("./migrations/postgres");
 

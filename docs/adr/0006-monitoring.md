@@ -12,7 +12,7 @@ Dokploy runs a separate monitoring service on every server. FerroDock has to sho
 
 - **No agent.** Once a minute the panel reads `/proc` and the disk on its own server. On a remote server it runs one read-only command over the SSH connection it already has.
 - **Readings are kept for 24 hours.** The charts show the last 1, 6 or 24 hours, averaged by the database over 1, 2 or 5 minutes. Missing readings leave a gap in the line.
-- **Host traffic needs one extra file.** A container sees only its own network counters, so `/proc/1/net/dev` of the host is mounted read-only. Without it the network chart stays empty and the rest works.
+- **Host traffic needs one extra file.** A container sees only its own network counters, so `/proc/1/net` of the host is mounted read-only (newer kernels reject binding the single `dev` file). Without it the network chart stays empty and the rest works.
 - **Measuring can be turned off per server.**
 
 ### Container metrics

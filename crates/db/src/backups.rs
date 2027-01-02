@@ -132,6 +132,26 @@ pub struct RunOutcome {
     pub error_code: Option<String>,
 }
 
+impl RunOutcome {
+    pub fn failed(code: &str) -> Self {
+        Self {
+            status: "failed",
+            object_key: None,
+            size_bytes: None,
+            error_code: Some(code.to_owned()),
+        }
+    }
+
+    pub fn cancelled() -> Self {
+        Self {
+            status: "cancelled",
+            object_key: None,
+            size_bytes: None,
+            error_code: None,
+        }
+    }
+}
+
 #[async_trait]
 pub trait BackupDestinationRepo: Send + Sync + 'static {
     async fn create_destination(&self, destination: DestinationRecord) -> AppResult<()>;
@@ -173,5 +193,6 @@ pub trait BackupRunRepo: Send + Sync + 'static {
         destination_id: Id,
     ) -> AppResult<Vec<RunRecord>>;
     async fn delete_run(&self, id: Id) -> AppResult<()>;
+    async fn active_job_of_run(&self, id: Id) -> AppResult<Option<Id>>;
     async fn close_abandoned_runs(&self) -> AppResult<u64>;
 }

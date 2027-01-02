@@ -1,3 +1,6 @@
+use std::collections::BTreeSet;
+
+use bollard::models::HostConfigLogConfig;
 use ferrodock_core::{AppError, AppResult, Id};
 use serde_json::{Map, Value, json};
 
@@ -8,9 +11,17 @@ use super::workloads::APPLICATION_LABEL;
 
 pub const OVERRIDE_FILE: &str = ".ferrodock.override.yml";
 const DEFAULT_NETWORK: &str = "default";
+const FILES_LABEL: &str = "ferrodock.files";
 
 fn invalid(error: serde_json::Error) -> AppError {
     AppError::validation("COMPOSE_CONFIG_INVALID").with_source(error)
+}
+
+#[derive(Debug, Default)]
+pub struct Overlay<'a> {
+    pub release: &'a str,
+    pub refreshed: BTreeSet<String>,
+    pub log_limits: Option<HostConfigLogConfig>,
 }
 
 #[derive(Clone, Copy)]
@@ -56,18 +67,39 @@ fn attached_networks(
     networks
 }
 
-fn attached(attachment: Attachment<'_>, name: &str, service: &Value) -> Value {
-    json!({
-        "labels": {
-            MANAGED_LABEL: "true",
-            APPLICATION_LABEL: attachment.application_id.to_string(),
-        },
-        "networks": attached_networks(attachment, name, service),
-    })
+fn extended(
+    attachment: Attachment<'_>,
+    overlay: &Overlay<'_>,
+    (name, service): (&String, &Value),
+) -> Option<(String, Value)> {
+    let mut labels = Map::new();
+    let mut additions = Map::new();
+    if service.get("network_mode").is_none() {
+        let owner = attachment.application_id.to_string();
+        labels.insert(MANAGED_LABEL.to_owned(), json!("true"));
+        labels.insert(APPLICATION_LABEL.to_owned(), json!(owner));
+        let networks = attached_networks(attachment, name, service);
+        additions.insert("networks".to_owned(), Value::Object(networks));
+    }
+    if overlay.refreshed.contains(name) {
+        labels.insert(FILES_LABEL.to_owned(), json!(overlay.release));
+    }
+    if !labels.is_empty() {
+        additions.insert("labels".to_owned(), Value::Object(labels));
+    }
+    if let Some(limits) = &overlay.log_limits
+        && service.get("logging").is_none()
+    {
+        additions.insert("logging".to_owned(), json!({ "options": limits.config }));
+    }
+    (!additions.is_empty()).then(|| (name.clone(), Value::Object(additions)))
 }
 
-pub fn render_override(rendered_config: &str, attachment: Attachment<'_>) -> AppResult<String> {
-    let config: Value = serde_json::from_str(rendered_config).map_err(invalid)?;
+pub fn render_override(
+    config: &Value,
+    attachment: Attachment<'_>,
+    overlay: &Overlay<'_>,
+) -> AppResult<String> {
     let services = config
         .get("services")
         .and_then(Value::as_object)
@@ -75,8 +107,7 @@ pub fn render_override(rendered_config: &str, attachment: Attachment<'_>) -> App
         .unwrap_or_default();
     let services: Map<String, Value> = services
         .iter()
-        .filter(|(_, service)| service.get("network_mode").is_none())
-        .map(|(name, service)| (name.clone(), attached(attachment, name, service)))
+        .filter_map(|service| extended(attachment, overlay, service))
         .collect();
     let document = json!({
         "services": services,
@@ -88,6 +119,7 @@ pub fn render_override(rendered_config: &str, attachment: Attachment<'_>) -> App
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::docker::log_limits::log_limits;
 
     fn attachment(application_id: Id, isolated_network: Option<&str>) -> Attachment<'_> {
         Attachment {
@@ -100,11 +132,20 @@ mod tests {
         let config = json!({
             "services": {
                 "web": { "image": "nginx", "networks": { "default": null } },
-                "worker": { "image": "busybox", "networks": { "backend": { "aliases": ["jobs"] } } },
+                "worker": {
+                    "image": "busybox",
+                    "networks": { "backend": { "aliases": ["jobs"] } },
+                    "logging": { "driver": "none" }
+                },
                 "sidecar": { "image": "busybox", "network_mode": "service:web" }
             }
         });
-        let output = render_override(&config.to_string(), attachment(id, isolated_network))
+        let overlay = Overlay {
+            release: "r1",
+            refreshed: BTreeSet::from(["web".to_owned()]),
+            log_limits: Some(log_limits()),
+        };
+        let output = render_override(&config, attachment(id, isolated_network), &overlay)
             .unwrap_or_default();
         serde_json::from_str(&output).unwrap_or_default()
     }
@@ -121,7 +162,8 @@ mod tests {
         let worker = &document["services"]["worker"]["networks"];
         assert!(worker["backend"].is_object());
         assert!(worker.get("default").is_none());
-        assert!(document["services"].get("sidecar").is_none());
+        let sidecar = &document["services"]["sidecar"];
+        assert!(sidecar.get("networks").is_none() && sidecar.get("labels").is_none());
         assert_eq!(document["networks"][WORKLOAD_NETWORK]["external"], true);
     }
 
@@ -138,7 +180,11 @@ mod tests {
     }
 
     #[test]
-    fn rejects_output_that_is_not_json() {
-        assert!(render_override("services: {}", attachment(Id::new(), None)).is_err());
+    fn limits_logs_and_refreshes_only_where_needed() {
+        let services = rendered(Id::new(), None)["services"].clone();
+        assert_eq!(services["sidecar"]["logging"]["options"]["max-size"], "10m");
+        assert!(services["worker"].get("logging").is_none());
+        assert_eq!(services["web"]["labels"][FILES_LABEL], "r1");
+        assert!(services["worker"]["labels"].get(FILES_LABEL).is_none());
     }
 }

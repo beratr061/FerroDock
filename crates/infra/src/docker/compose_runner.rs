@@ -4,7 +4,7 @@ use bollard::container::LogOutput;
 use bollard::models::{ContainerCreateBody, HostConfig, Mount, MountType};
 use bollard::query_parameters::{
     CreateContainerOptionsBuilder, LogsOptionsBuilder, RemoveContainerOptionsBuilder,
-    WaitContainerOptions,
+    StopContainerOptionsBuilder, WaitContainerOptions,
 };
 use ferrodock_core::{AppError, AppResult};
 use futures_util::StreamExt;
@@ -13,11 +13,12 @@ use tokio_util::sync::CancellationToken;
 use super::helper::helper_labels;
 use super::{DockerEngine, docker_error};
 use crate::deploy_log::DeployLog;
-use crate::process::cancelled;
+use crate::process::{cancelled, ensure_wanted};
 
 pub const COMPOSE_IMAGE: &str = "docker:29.8-cli";
 const DOCKER_SOCKET: &str = "/var/run/docker.sock";
 const MAX_CAPTURE: usize = 8 * 1024 * 1024;
+const INTERRUPT_SECONDS: i32 = 20;
 const MAX_ERROR_OUTPUT: usize = 2_000;
 
 #[derive(Debug, Clone)]
@@ -25,7 +26,7 @@ pub struct ComposeRun<'a> {
     pub directory: &'a Path,
     pub arguments: Vec<String>,
     pub variables: &'a [(String, String)],
-    pub with_daemon: bool,
+    pub deploys: Option<&'a str>,
 }
 
 #[derive(Default)]
@@ -47,7 +48,7 @@ fn bind(source: &str, read_only: bool) -> Mount {
 fn body(run: &ComposeRun<'_>) -> ContainerCreateBody {
     let directory = run.directory.to_string_lossy().into_owned();
     let mut mounts = vec![bind(&directory, true)];
-    if run.with_daemon {
+    if run.deploys.is_some() {
         mounts.push(bind(DOCKER_SOCKET, false));
     }
     let mut env: Vec<String> = run
@@ -70,7 +71,7 @@ fn body(run: &ComposeRun<'_>) -> ContainerCreateBody {
         labels: Some(helper_labels()),
         host_config: Some(HostConfig {
             mounts: Some(mounts),
-            network_mode: (!run.with_daemon).then(|| "none".to_owned()),
+            network_mode: run.deploys.is_none().then(|| "none".to_owned()),
             ..HostConfig::default()
         }),
         ..ContainerCreateBody::default()
@@ -94,7 +95,13 @@ fn failure(code: &'static str, exit_code: i64, stderr: &[u8]) -> AppError {
 impl DockerEngine {
     async fn start_compose(&self, run: &ComposeRun<'_>) -> AppResult<String> {
         self.ensure_image(COMPOSE_IMAGE).await?;
-        let options = CreateContainerOptionsBuilder::new().build();
+        let mut options = CreateContainerOptionsBuilder::new();
+        if let Some(project) = run.deploys {
+            let name = format!("{project}-deploy");
+            self.remove_volume_helper(&name).await;
+            options = options.name(&name);
+        }
+        let options = options.build();
         let created = self
             .client
             .create_container(Some(options), body(run))
@@ -156,6 +163,16 @@ impl DockerEngine {
         }
     }
 
+    async fn interrupt_compose(&self, id: &str) -> i64 {
+        let options = StopContainerOptionsBuilder::new()
+            .t(INTERRUPT_SECONDS)
+            .build();
+        if let Err(error) = self.client.stop_container(id, Some(options)).await {
+            tracing::warn!(%error, "compose run not stopped gracefully");
+        }
+        -1
+    }
+
     async fn run_compose(
         &self,
         run: &ComposeRun<'_>,
@@ -163,9 +180,13 @@ impl DockerEngine {
         cancel: &CancellationToken,
         code: &'static str,
     ) -> AppResult<Vec<u8>> {
+        ensure_wanted(cancel)?;
         let id = self.start_compose(run).await?;
         let followed = self.follow_output(&id, log, cancel).await;
-        let exit_code = self.exit_code(&id).await;
+        let exit_code = match &followed {
+            Ok(_) => self.exit_code(&id).await,
+            Err(_) => self.interrupt_compose(&id).await,
+        };
         let remove = RemoveContainerOptionsBuilder::new().force(true).build();
         let _ = self.client.remove_container(&id, Some(remove)).await;
         let captured = followed?;
@@ -204,19 +225,19 @@ impl DockerEngine {
 mod tests {
     use super::*;
 
-    fn network_mode(with_daemon: bool) -> Option<String> {
+    fn network_mode(deploys: Option<&str>) -> Option<String> {
         let run = ComposeRun {
             directory: Path::new("/stack"),
             arguments: Vec::new(),
             variables: &[],
-            with_daemon,
+            deploys,
         };
         body(&run).host_config.and_then(|host| host.network_mode)
     }
 
     #[test]
     fn files_are_read_offline_but_builds_may_sign_in_to_registries() {
-        assert_eq!(network_mode(false).as_deref(), Some("none"));
-        assert_eq!(network_mode(true), None);
+        assert_eq!(network_mode(None).as_deref(), Some("none"));
+        assert_eq!(network_mode(Some("fd-shop")), None);
     }
 }

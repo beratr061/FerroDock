@@ -74,6 +74,7 @@ pub fn backup_jobs(
         secrets: databases.secrets.clone(),
         events,
         local_root: backup_root(config),
+        time_limit: Duration::from_hours(u64::from(config.backup_time_limit_hours.max(1))),
     }
 }
 

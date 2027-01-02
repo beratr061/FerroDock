@@ -19,6 +19,12 @@ pub trait JobHandler: Send + Sync + 'static {
     fn kind(&self) -> &'static str;
     async fn run(&self, job: &JobRecord, cancel: CancellationToken) -> AppResult<()>;
     async fn finished(&self, _job: &JobRecord) {}
+    async fn recover(&self, _job: &JobRecord) -> AppResult<()> {
+        Ok(())
+    }
+    fn cancel_grace(&self) -> Option<Duration> {
+        None
+    }
     fn repeats_after_restart(&self) -> bool {
         true
     }

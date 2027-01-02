@@ -6,6 +6,16 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--dir", "web", "dev"],
       "port": 5173
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:FERRODOCK_BIND_ADDR='127.0.0.1:3900'; $env:FERRODOCK_DATABASE_URL='postgres://ferrodock:ferrodock-dev@127.0.0.1:55433/ferrodock'; $env:FERRODOCK_DATA_DIR='data'; $env:FERRODOCK_MASTER_KEY_PATH='data/master.key'; $env:FERRODOCK_PROXY='traefik'; $env:FERRODOCK_PROXY_DIR='data/proxy'; $env:FERRODOCK_PUBLIC_IP='203.0.113.10';$env:FERRODOCK_SECURE_COOKIES='false'; cargo run -p ferrodock -- serve"
+      ],
+      "port": 3900
     }
   ]
 }

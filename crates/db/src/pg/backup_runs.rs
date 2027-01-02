@@ -173,6 +173,18 @@ impl BackupRunRepo for PgStore {
             .map_err(db_error)
     }
 
+    async fn active_job_of_run(&self, id: Id) -> AppResult<Option<Id>> {
+        sqlx::query_scalar!(
+            "SELECT id FROM jobs
+             WHERE payload ->> 'run_id' = $1 AND status IN ('queued', 'running')",
+            id.to_string()
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map(|job| job.map(Id::from))
+        .map_err(db_error)
+    }
+
     async fn close_abandoned_runs(&self) -> AppResult<u64> {
         close_abandoned(&self.pool).await
     }

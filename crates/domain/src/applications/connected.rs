@@ -4,6 +4,7 @@ use ferrodock_db::applications::{ApplicationRecord, SourceRecord};
 use super::model::{Source, SourceInput};
 use super::service::ApplicationService;
 use super::source::validate_source;
+use crate::active_work::stop_active_work;
 use crate::audit::Actor;
 use crate::auth::{Principal, Role};
 use crate::git_connections::HookState;
@@ -67,6 +68,7 @@ impl ApplicationService {
             .list_previews(principal.organization_id, id)
             .await?
         {
+            stop_active_work(self.jobs.as_ref(), &preview.id.to_string()).await?;
             self.runtime.teardown(&preview, true).await?;
             self.repo.delete(preview.id).await?;
         }

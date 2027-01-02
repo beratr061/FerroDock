@@ -1,4 +1,5 @@
 use ferrodock_core::{AppError, AppResult};
+use ferrodock_db::applications::ApplicationRecord;
 use ferrodock_db::deployments::DeploymentArtifact;
 use ferrodock_domain::domains::publish_routes;
 
@@ -20,11 +21,22 @@ impl Job<'_> {
 
     pub async fn probe_port(&self) -> Option<u16> {
         let domains = self.ctx.domains.list(self.application.id).await.ok()?;
-        domains.first().map(|domain| domain.container_port)
+        domains
+            .into_iter()
+            .find(|domain| domain.options.enabled)
+            .map(|domain| domain.container_port)
+    }
+
+    async fn current_application(&self) -> AppResult<ApplicationRecord> {
+        self.ctx
+            .applications
+            .find(self.organization_id, self.application.id)
+            .await?
+            .ok_or_else(|| AppError::not_found("APPLICATION_NOT_FOUND"))
     }
 
     pub async fn publish_routes(&self, active_container: Option<&str>) -> AppResult<()> {
-        let mut application = self.application.clone();
+        let mut application = self.current_application().await?;
         if let Some(container) = active_container {
             application.active_container = Some(container.to_owned());
         }

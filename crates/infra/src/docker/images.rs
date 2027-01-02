@@ -1,5 +1,9 @@
+use std::collections::HashSet;
+
 use bollard::models::NetworkCreateRequest;
-use bollard::query_parameters::{CreateImageOptionsBuilder, RemoveImageOptionsBuilder};
+use bollard::query_parameters::{
+    CreateImageOptionsBuilder, ListImagesOptions, RemoveImageOptionsBuilder,
+};
 use ferrodock_core::{AppError, AppResult};
 use futures_util::StreamExt;
 use tokio_util::sync::CancellationToken;
@@ -95,6 +99,14 @@ impl DockerEngine {
             .map_err(docker_error)?
             .id
             .ok_or_else(|| AppError::validation("IMAGE_NOT_FOUND"))
+    }
+
+    pub async fn present_images(&self) -> AppResult<HashSet<String>> {
+        self.client
+            .list_images(None::<ListImagesOptions>)
+            .await
+            .map(|images| images.into_iter().map(|image| image.id).collect())
+            .map_err(docker_error)
     }
 
     pub async fn remove_image(&self, reference: &str) -> bool {

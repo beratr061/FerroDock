@@ -5,12 +5,14 @@ mod context;
 mod environment;
 mod image_build;
 mod notice;
+mod recovery;
 mod release;
 mod stack;
 mod storage;
 mod traffic;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use ferrodock_core::{AppError, AppResult, Id};
@@ -20,6 +22,7 @@ use ferrodock_db::jobs::JobRecord;
 use ferrodock_domain::previews::PreviewState;
 use ferrodock_domain::variables::effective_variables;
 use ferrodock_infra::deploy_log::DeployLog;
+use ferrodock_infra::docker::MAX_STOP_GRACE_SECONDS;
 use ferrodock_infra::realtime::LogSignal;
 use tokio_util::sync::CancellationToken;
 
@@ -28,6 +31,8 @@ pub use self::context::{DeployContext, Names};
 use crate::jobs::{JobHandler, payload_id};
 
 pub use ferrodock_db::deployments::DEPLOYMENT_JOB;
+
+const CANCEL_GRACE: Duration = Duration::from_secs(2 * MAX_STOP_GRACE_SECONDS as u64);
 
 #[derive(Debug, Clone)]
 pub struct DeployHandler {
@@ -85,6 +90,7 @@ impl DeployHandler {
         .await?;
         let run = Job {
             ctx,
+            organization_id,
             application: &application,
             deployment: &deployment,
             names: &names,
@@ -147,6 +153,14 @@ impl JobHandler for DeployHandler {
         }
         log.flush().await;
         result
+    }
+
+    fn cancel_grace(&self) -> Option<Duration> {
+        Some(CANCEL_GRACE)
+    }
+
+    async fn recover(&self, job: &JobRecord) -> AppResult<()> {
+        self.resume_service(job).await
     }
 
     async fn finished(&self, job: &JobRecord) {

@@ -117,10 +117,38 @@ impl DatabaseHandler {
     }
 }
 
+impl DatabaseHandler {
+    async fn settle_interrupted(&self, job: &JobRecord) -> AppResult<()> {
+        let record = self.record(job, payload_id(job, "database_id")?).await?;
+        let running = match self.ctx.fleet.host(record.server_id).await {
+            Ok(host) => host
+                .docker
+                .database_containers(Some(&record.id.to_string()))
+                .await?
+                .iter()
+                .any(|container| container.running),
+            Err(_) => false,
+        };
+        let (status, code) = if running {
+            (DatabaseStatus::Running, None)
+        } else {
+            (DatabaseStatus::Failed, job.error_code.as_deref())
+        };
+        self.ctx
+            .repo
+            .set_status(record.id, status.as_str(), code)
+            .await
+    }
+}
+
 #[async_trait]
 impl JobHandler for DatabaseHandler {
     fn kind(&self) -> &'static str {
         DATABASE_DEPLOY_JOB
+    }
+
+    async fn recover(&self, job: &JobRecord) -> AppResult<()> {
+        self.settle_interrupted(job).await
     }
 
     async fn run(&self, job: &JobRecord, cancel: CancellationToken) -> AppResult<()> {

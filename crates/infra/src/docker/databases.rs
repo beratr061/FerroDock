@@ -5,9 +5,7 @@ use bollard::models::{
     ContainerCreateBody, ContainerSummary, EndpointSettings, HealthConfig, HostConfig,
     NetworkingConfig, RestartPolicy, RestartPolicyNameEnum,
 };
-use bollard::query_parameters::{
-    CreateContainerOptionsBuilder, ListContainersOptionsBuilder, RemoveVolumeOptionsBuilder,
-};
+use bollard::query_parameters::{ListContainersOptionsBuilder, RemoveVolumeOptionsBuilder};
 use ferrodock_core::{AppError, AppResult};
 
 use super::health::nanos;
@@ -125,16 +123,11 @@ fn summary(container: ContainerSummary) -> DatabaseContainer {
 
 impl DockerEngine {
     pub async fn run_database(&self, spec: &DatabaseSpec) -> AppResult<String> {
-        let options = CreateContainerOptionsBuilder::new()
-            .name(&spec.name)
-            .build();
-        let created = self
-            .client
-            .create_container(Some(options), container_body(spec))
-            .await
-            .map_err(docker_error)?;
-        self.start_workload(&created.id).await?;
-        Ok(created.id)
+        let id = self
+            .create_with_limited_logs(&spec.name, container_body(spec))
+            .await?;
+        self.start_workload(&id).await?;
+        Ok(id)
     }
 
     pub async fn database_containers(

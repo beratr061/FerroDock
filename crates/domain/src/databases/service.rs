@@ -15,6 +15,7 @@ use super::drivers::driver;
 use super::model::{Database, DatabaseStatus, NewDatabaseInput};
 use super::spec::volume;
 use super::validate::{self, random_password};
+use crate::active_work::stop_active_work;
 use crate::audit::{Actor, AuditLog};
 use crate::auth::{Principal, Role};
 use crate::servers::{Fleet, Host};
@@ -162,6 +163,7 @@ impl DatabaseService {
     pub async fn delete(&self, actor: Actor<'_>, id: Id, remove_data: bool) -> AppResult<()> {
         actor.principal.require(Role::Admin)?;
         let record = self.owned(actor.principal, id).await?;
+        stop_active_work(self.parts.jobs.as_ref(), &format!("database:{id}")).await?;
         let (host, containers) = self.containers(&record).await?;
         for container in containers {
             host.docker.remove_workload(&container.id).await?;

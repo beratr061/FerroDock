@@ -80,7 +80,7 @@ impl DockerEngine {
             .await
     }
 
-    pub(super) async fn open_marked_pipe(
+    pub async fn open_marked_pipe(
         &self,
         container: &str,
         script: &str,

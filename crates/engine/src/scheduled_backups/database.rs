@@ -29,11 +29,7 @@ impl Work<'_> {
     ) -> AppResult<i64> {
         let engine = driver(&database.engine)?;
         let container = self.database_container(database).await?;
-        let pipe = self
-            .docker
-            .open_pipe(&container, &engine.dump_script(), false)
-            .await?;
-        self.upload(pipe, key).await
+        self.upload(&container, &engine.dump_script(), key).await
     }
 
     pub(super) async fn restore_database(
