@@ -11,7 +11,9 @@
     "projects": "Projeler",
     "servers": "Sunucular",
     "settings": "Ayarlar",
-    "organization": "Organizasyon"
+    "organization": "Organizasyon",
+    "overview": "Genel bakış",
+    "breadcrumbs": "Konum"
   },
   "actions": {
     "cancel": "Vazgeç",
@@ -61,9 +63,9 @@
     "BUILD_PATH_INVALID": "Depo içinde göreli bir yol kullanın.",
     "IMAGE_INVALID": "Geçerli bir imaj adı girin, örneğin nginx:1.29-alpine.",
     "DEPLOY_KEY_NOT_APPLICABLE": "Deploy key yalnızca SSH depolarıyla kullanılır.",
-    "DEPLOYMENT_NOT_FOUND": "Bu dağıtım artık yok.",
-    "DEPLOYMENT_NOT_CANCELLABLE": "Bu dağıtım zaten tamamlandı.",
-    "ROLLBACK_TARGET_UNAVAILABLE": "Bu dağıtıma geri dönülemez; imajı silinmiş ya da dağıtım başarısız olmuş.",
+    "DEPLOYMENT_NOT_FOUND": "Bu deploy artık yok.",
+    "DEPLOYMENT_NOT_CANCELLABLE": "Bu deploy zaten tamamlandı.",
+    "ROLLBACK_TARGET_UNAVAILABLE": "Bu deploy'a geri dönülemez; imajı silinmiş ya da deploy başarısız olmuş.",
     "GIT_CLONE_FAILED": "Depo klonlanamadı",
     "IMAGE_BUILD_FAILED": "İmaj derlemesi başarısız oldu",
     "IMAGE_PULL_FAILED": "İmaj çekilemedi",
@@ -100,7 +102,7 @@
     "BACKUP_ARCHIVE_INVALID": "Yedek dosyası bozuk ya da FerroDock yedeği değil.",
     "BACKUP_KEY_MISMATCH": "Bu yedek farklı bir ana anahtarla alınmış.",
     "UPDATE_IN_PROGRESS": "Zaten bir güncelleme sürüyor.",
-    "UPDATE_DEPLOYMENTS_ACTIVE": "Süren dağıtımlar bitince güncelleyin.",
+    "UPDATE_DEPLOYMENTS_ACTIVE": "Süren deploylar bitince güncelleyin.",
     "UPDATE_NOT_AVAILABLE": "Daha yeni bir sürüm yok.",
     "UPDATE_REQUIRES_INTERMEDIATE": "Önce {{version}} sürümüne güncelleyin.",
     "UPDATE_NOTHING_TO_ROLL_BACK": "Dönülecek önceki bir sürüm yok.",
@@ -285,7 +287,7 @@
     "GIT_REPOSITORY_INVALID": "Geçerli bir depo seçin.",
     "GIT_PUBLIC_URL_REQUIRED": "Git sunucusu panele erişebilmeli. FERRODOCK_PUBLIC_URL değerini panelin https adresi yapın.",
     "DEPLOY_TAG_INVALID": "Geçerli bir etiket deseni girin, örneğin v*.",
-    "DEPLOY_TAG_NOT_APPLICABLE": "Yalnızca Git'ten derlenen uygulamalar etiketle dağıtılabilir.",
+    "DEPLOY_TAG_NOT_APPLICABLE": "Yalnızca Git'ten derlenen uygulamalar etiketle deploy edilebilir.",
     "PREVIEW_HOST_INVALID": "Önizleme adresi geçerli bir alan adı değil.",
     "PREVIEW_HOST_REQUIRED": "Bir önizleme adresi girin. Ücretsiz adres için sunucunun genel IP'si gerekir.",
     "PREVIEW_CONNECTION_REQUIRED": "Önizlemeler için Git bağlantısı gerekir.",
@@ -318,7 +320,9 @@
     "TEMPLATE_CATALOG_INVALID": "Şablon kataloğu okunamadı.",
     "TEMPLATE_CATALOG_UNREACHABLE": "Şablon kataloğu indirilemedi. Sunucunun internet bağlantısını kontrol edip yeniden deneyin.",
     "TEMPLATE_NOT_FOUND": "Bu şablon katalogda yok.",
-    "TEMPLATE_SETTING_REQUIRED": "Şablon {{key}} için bir değer istiyor."
+    "TEMPLATE_SETTING_REQUIRED": "Şablon {{key}} için bir değer istiyor.",
+    "APPLICATION_DEPLOYING": "Süren bir deploy var. Bitmesini bekleyin ya da önce iptal edin.",
+    "APPLICATION_NOT_DEPLOYED": "Bu uygulamanın henüz konteyneri yok. Önce deploy edin."
   },
   "terminal": {
     "workspace": "Terminaller",
@@ -411,14 +415,18 @@
       "notifications": "Bildirimler",
       "cleanup": "Disk ve temizlik",
       "git": "Git",
-      "team": "Ekip"
+      "team": "Ekip",
+      "security": "İki adımlı giriş",
+      "variables": "Paylaşılan değişkenler",
+      "audit": "Denetim kaydı"
     },
     "kinds": {
       "page": "Sayfa",
       "project": "Proje",
       "application": "Uygulama",
       "database": "Veritabanı"
-    }
+    },
+    "open": "Ara"
   },
   "schedule": {
     "label": "Zamanlama",
@@ -456,5 +464,31 @@
     "description": "Bu işlem parolanızı ister. Beş dakika boyunca tekrar sorulmaz.",
     "password": "Parolanız",
     "submit": "Doğrula"
+  },
+  "dangerZone": "Tehlikeli bölge",
+  "toast": {
+    "created": "Oluşturuldu.",
+    "saved": "Kaydedildi.",
+    "deleted": "Silindi.",
+    "copied": "Kopyalandı.",
+    "moved": "Taşındı.",
+    "deployQueued": "Deploy kuyruğa alındı.",
+    "backupQueued": "Yedekleme başladı.",
+    "restoreQueued": "Geri yükleme başladı.",
+    "started": "Başlatıldı.",
+    "stopped": "Durduruldu.",
+    "restarted": "Yeniden başlatıldı."
+  },
+  "services": {
+    "state": {
+      "running": "Çalışıyor",
+      "deploying": "Deploy ediliyor",
+      "unhealthy": "Sağlıksız",
+      "stopped": "Durduruldu",
+      "failed": "Başarısız",
+      "not_deployed": "Deploy edilmedi",
+      "unknown": "Ulaşılamıyor"
+    },
+    "lastFailed": "Son deploy başarısız"
   }
 }

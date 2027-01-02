@@ -11,9 +11,8 @@ export type DatabaseCredentials = Schemas["DatabaseCredentialsDto"];
 const DATABASES_KEY = ["databases"] as const;
 const POLL_WHILE_DEPLOYING_MS = 2_000;
 
-function pollWhileDeploying(data: Database | Database[] | undefined): number | false {
-  const list = Array.isArray(data) ? data : data ? [data] : [];
-  return list.some((database) => database.status === "deploying") ? POLL_WHILE_DEPLOYING_MS : false;
+function pollWhileDeploying(database: Database | undefined): number | false {
+  return database?.status === "deploying" ? POLL_WHILE_DEPLOYING_MS : false;
 }
 
 export const enginesQuery = queryOptions({
@@ -21,14 +20,6 @@ export const enginesQuery = queryOptions({
   queryFn: () => unwrap(api.GET("/api/v1/database-engines")),
   staleTime: Infinity,
 });
-
-export function databasesQuery(projectId: string) {
-  return queryOptions({
-    queryKey: [...DATABASES_KEY, "project", projectId],
-    queryFn: () => unwrap(api.GET("/api/v1/projects/{id}/databases", { params: { path: { id: projectId } } })),
-    refetchInterval: ({ state }) => pollUnlessGone(state.error, pollWhileDeploying(state.data)),
-  });
-}
 
 export function databaseQuery(id: string) {
   return queryOptions({
@@ -55,6 +46,7 @@ function useInvalidateDatabases() {
 export function useCreateDatabase(environmentId: string) {
   const invalidate = useInvalidateDatabases();
   return useMutation({
+    meta: { toast: "created" },
     mutationFn: (body: Schemas["CreateDatabaseRequest"]) =>
       unwrap(api.POST("/api/v1/environments/{id}/databases", { params: { path: { id: environmentId } }, body })),
     onSuccess: invalidate,
@@ -73,6 +65,7 @@ export function useDatabaseAction(id: string) {
 export function useSetExternalPort(id: string) {
   const invalidate = useInvalidateDatabases();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (externalPort: number | null) =>
       unwrap(api.PATCH("/api/v1/databases/{id}", { params: { path: { id } }, body: { external_port: externalPort } })),
     onSuccess: invalidate,
@@ -82,6 +75,7 @@ export function useSetExternalPort(id: string) {
 export function useSetLimits(id: string) {
   const invalidate = useInvalidateDatabases();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: Schemas["DatabaseLimitsRequest"]) =>
       unwrap(api.PUT("/api/v1/databases/{id}/limits", { params: { path: { id } }, body })),
     onSuccess: invalidate,
@@ -105,6 +99,7 @@ export function useRevealCredentials(id: string) {
 export function useDeleteDatabase(id: string) {
   const invalidate = useInvalidateDatabases();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (removeData: boolean) =>
       unwrapEmpty(
         api.DELETE("/api/v1/databases/{id}", { params: { path: { id }, query: { remove_data: removeData } } }),

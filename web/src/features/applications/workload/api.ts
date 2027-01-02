@@ -16,6 +16,7 @@ export function workloadQuery(applicationId: string) {
 export function useSaveWorkload(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: WorkloadSettings) =>
       unwrap(api.PUT("/api/v1/applications/{id}/workload", { params: { path: { id: applicationId } }, body })),
     onSuccess: (saved) => queryClient.setQueryData(["workload", applicationId], saved),

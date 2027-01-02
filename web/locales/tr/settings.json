@@ -47,8 +47,8 @@
         "hint": "değişkenler, veritabanı parolaları ve yedek dosyaları"
       },
       "deploy": {
-        "name": "Dağıtım",
-        "hint": "dağıtım başlatma, iptal etme ve geri alma"
+        "name": "Deploy",
+        "hint": "deploy başlatma, iptal etme ve geri alma"
       },
       "write": {
         "name": "Değiştirme",
@@ -262,7 +262,7 @@
     "secretStored": "Kayıtlı bir değer var. Korumak için boş bırakın.",
     "clearSecret": "Kayıtlı değeri kaldır",
     "groups": {
-      "deployment": "Dağıtımlar",
+      "deployment": "Deploylar",
       "backup": "Yedekler",
       "task": "Zamanlanmış görevler",
       "server": "Sunucu"
@@ -332,7 +332,7 @@
   },
   "git": {
     "title": "Git",
-    "description": "Git sunucunuzu bir kez bağlayın; organizasyondaki herkes depo seçebilsin, push ile dağıtabilsin ve pull request'leri önizleyebilsin.",
+    "description": "Git sunucunuzu bir kez bağlayın; organizasyondaki herkes depo seçebilsin, push ile deploy edebilsin ve pull request'leri önizleyebilsin.",
     "new": "Sunucu bağla",
     "host": "Git sunucusu",
     "empty": "Henüz bağlı bir Git sunucusu yok.",
@@ -372,7 +372,7 @@
     "noProjects": "Henüz proje yok.",
     "roleHints": {
       "viewer": "Projeleri ve durumlarını görür. Hiçbir şeyi değiştiremez, sırları göremez.",
-      "developer": "Uygulama ve veritabanı oluşturur, düzenler, dağıtır ve sırlarını okuyabilir.",
+      "developer": "Uygulama ve veritabanı oluşturur, düzenler, deploy eder ve sırlarını okuyabilir.",
       "admin": "Ayrıca siler, Git sunucusu ve bildirim bağlar, ekibi yönetir.",
       "owner": "Sunucular, sunucu terminali ve panel yedekleri dahil tam yetki."
     },
@@ -401,5 +401,10 @@
     "create": "Oluştur",
     "deleteOrganization": "Bu organizasyonu sil",
     "confirmDeleteOrganization": "Kalıcı olarak sil"
+  },
+  "groups": {
+    "account": "Hesabınız",
+    "organization": "Organizasyon",
+    "panel": "Panel"
   }
 }

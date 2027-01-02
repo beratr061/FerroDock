@@ -1,13 +1,8 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/shared/api/client";
 
 export type ResourceKind = "application" | "database";
-
-export const projectsQuery = queryOptions({
-  queryKey: ["projects"],
-  queryFn: () => unwrap(api.GET("/api/v1/projects")),
-});
 
 const CALLS = {
   application: {
@@ -32,6 +27,7 @@ function useInvalidate(kind: ResourceKind) {
 export function useCloneResource(kind: ResourceKind, id: string) {
   const invalidate = useInvalidate(kind);
   return useMutation({
+    meta: { toast: "copied" },
     mutationFn: ({ environmentId, name }: { environmentId: string; name: string }): Promise<{ id: string }> =>
       CALLS[kind].clone(id, environmentId, name),
     onSuccess: invalidate,
@@ -41,6 +37,7 @@ export function useCloneResource(kind: ResourceKind, id: string) {
 export function useMoveResource(kind: ResourceKind, id: string) {
   const invalidate = useInvalidate(kind);
   return useMutation({
+    meta: { toast: "moved" },
     mutationFn: (environmentId: string): Promise<{ id: string }> => CALLS[kind].move(id, environmentId),
     onSuccess: invalidate,
   });

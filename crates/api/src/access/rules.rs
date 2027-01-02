@@ -36,6 +36,8 @@ const SHARED_PATHS: &[&str] = &[
     "/shared-variables",
     "/shared-variables/{key}/reveal",
     "/database-engines",
+    "/deployments",
+    "/services",
     "/tags",
     "/tags/{name}/deploy",
     "/templates",
@@ -76,6 +78,7 @@ const REVEALING_PATHS: &[&str] = &[
 ];
 
 const DEPLOYING_PATHS: &[&str] = &[
+    "/applications/{id}/actions",
     "/applications/{id}/deployments",
     "/databases/{id}/actions",
     "/deployments/{id}/cancel",
@@ -168,6 +171,9 @@ mod tests {
         for path in ["/system/update", "/docker/containers", "/audit-logs", "/x"] {
             assert_eq!(rule(&Method::GET, path).area, Area::Organization, "{path}");
         }
+        for path in ["/services", "/deployments"] {
+            assert_eq!(rule(&Method::GET, path).area, Area::Shared, "{path}");
+        }
         assert_eq!(rule(&Method::POST, "/servers").area, Area::Organization);
         assert_eq!(rule(&Method::POST, "/projects").area, Area::Project);
         assert_eq!(
@@ -196,6 +202,7 @@ mod tests {
                 KeyScope::Deploy,
             ),
             (Method::POST, "/tags/{name}/deploy", KeyScope::Deploy),
+            (Method::POST, "/applications/{id}/actions", KeyScope::Deploy),
             (
                 Method::GET,
                 "/applications/{id}/compose-content",

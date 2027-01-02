@@ -62,6 +62,7 @@ function createTask(owner: TaskOwner, body: TaskRequest) {
 export function useSaveTask(owner: TaskOwner, taskId: string | null) {
   const onSuccess = useInvalidateTasks(owner.id);
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: TaskRequest) =>
       taskId === null
         ? createTask(owner, body)
@@ -73,6 +74,7 @@ export function useSaveTask(owner: TaskOwner, taskId: string | null) {
 export function useDeleteTask(owner: string) {
   const onSuccess = useInvalidateTasks(owner);
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (id: string) => unwrapEmpty(api.DELETE("/api/v1/tasks/{id}", byId(id))),
     onSuccess,
   });

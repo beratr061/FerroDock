@@ -128,6 +128,18 @@ impl ApplicationRepo for PgStore {
         self.load(id).await
     }
 
+    async fn is_deploying(&self, id: Id) -> AppResult<bool> {
+        sqlx::query_scalar!(
+            "SELECT EXISTS (SELECT 1 FROM deployments d JOIN jobs j ON j.id = d.job_id
+                 WHERE d.application_id = $1 AND j.status IN ('queued', 'running'))
+                 AS \"deploying!\"",
+            id.as_uuid()
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(db_error)
+    }
+
     async fn set_active_container(&self, id: Id, container: Option<&str>) -> AppResult<()> {
         sqlx::query!(
             "UPDATE applications SET active_container = $2 WHERE id = $1",

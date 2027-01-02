@@ -14,6 +14,7 @@ function useInvalidate() {
 export function useConnectGitHost() {
   const invalidate = useInvalidate();
   return useMutation({
+    meta: { toast: "created" },
     mutationFn: (body: NewGitHost) => unwrap(api.POST("/api/v1/git-connections", { body })),
     onSuccess: invalidate,
   });
@@ -22,6 +23,7 @@ export function useConnectGitHost() {
 export function useReplaceGitToken(id: string) {
   const invalidate = useInvalidate();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (token: string) =>
       unwrapEmpty(api.PUT("/api/v1/git-connections/{id}/token", { params: { path: { id } }, body: { token } })),
     onSuccess: invalidate,
@@ -31,6 +33,7 @@ export function useReplaceGitToken(id: string) {
 export function useDeleteGitConnection(id: string) {
   const invalidate = useInvalidate();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: () => unwrapEmpty(api.DELETE("/api/v1/git-connections/{id}", { params: { path: { id } } })),
     onSuccess: invalidate,
   });

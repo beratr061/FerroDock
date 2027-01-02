@@ -1,19 +1,7 @@
+import { engineLabel } from "@/shared/services";
 import type { StatusTone } from "@/shared/ui";
 
 import type { Database } from "./api";
-
-const ENGINE_LABELS: Record<string, string> = {
-  postgres: "PostgreSQL",
-  mysql: "MySQL",
-  mariadb: "MariaDB",
-  mongo: "MongoDB",
-  redis: "Redis",
-  valkey: "Valkey",
-};
-
-export function engineLabel(engine: string): string {
-  return ENGINE_LABELS[engine] ?? engine;
-}
 
 export function engineSummary(database: Database): string {
   return `${engineLabel(database.engine)} ${database.version}`;

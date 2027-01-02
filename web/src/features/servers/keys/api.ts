@@ -14,6 +14,7 @@ export const sshKeysQuery = queryOptions({
 export function useAddSshKey() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "created" },
     mutationFn: (body: SshKeyRequest) => unwrap(api.POST("/api/v1/ssh-keys", { body })),
     onSuccess: (key) => {
       queryClient.setQueryData(sshKeysQuery.queryKey, (known) => [...(known ?? []), key]);
@@ -24,6 +25,7 @@ export function useAddSshKey() {
 export function useDeleteSshKey() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (id: string) => unwrapEmpty(api.DELETE("/api/v1/ssh-keys/{id}", { params: { path: { id } } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: sshKeysQuery.queryKey }),
   });

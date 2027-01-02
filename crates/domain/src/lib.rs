@@ -10,6 +10,7 @@ pub mod git_connections;
 pub mod monitoring;
 pub mod notifications;
 pub mod organizing;
+pub mod overview;
 pub mod previews;
 pub mod projects;
 pub mod resources;

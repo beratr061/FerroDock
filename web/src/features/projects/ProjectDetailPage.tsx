@@ -1,44 +1,68 @@
 import type { ReactNode } from "react";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "@tanstack/react-router";
+import { useParams, useRouterState } from "@tanstack/react-router";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
-import { InlineAlert } from "@/shared/ui";
+import { Breadcrumbs, InlineAlert } from "@/shared/ui";
 
 import { projectQuery, type Project } from "./api";
 import { EnvironmentList } from "./EnvironmentList";
-import { ProjectSettings } from "./ProjectSettings";
+import { DeleteProject, ProjectSettings } from "./ProjectSettings";
+import { projectTab, ProjectTabs, type ProjectTab } from "./ProjectTabs";
 import { ProjectVariables } from "./ProjectVariables";
 
-export function ProjectDetailPage({ renderWorkloads }: { renderWorkloads?: (project: Project) => ReactNode }) {
+type RenderServices = (project: Project) => ReactNode;
+
+interface TabContentProps {
+  tab: ProjectTab;
+  project: Project;
+  renderServices: RenderServices;
+}
+
+function TabContent({ tab, project, renderServices }: TabContentProps) {
+  switch (tab) {
+    case "services":
+      return renderServices(project);
+    case "environments":
+      return <EnvironmentList project={project} />;
+    case "variables":
+      return <ProjectVariables project={project} />;
+    case "settings":
+      return (
+        <>
+          <ProjectSettings project={project} />
+          <DeleteProject project={project} />
+        </>
+      );
+  }
+}
+
+export function ProjectDetailPage({ renderServices }: { renderServices: RenderServices }) {
   const { t } = useTranslation("projects");
   const { projectId } = useParams({ from: "/app/projects/$projectId" });
+  const tab = projectTab(useRouterState({ select: (state) => state.location.search.tab }));
   const project = useQuery(projectQuery(projectId));
 
   return (
-    <div className="flex flex-col gap-8">
-      <Link
-        to="/projects"
-        className="press inline-flex w-fit items-center gap-1.5 rounded-control text-muted hover:text-text"
-      >
-        <ArrowLeftIcon size={16} aria-hidden />
-        {t("back")}
-      </Link>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Breadcrumbs crumbs={[{ label: t("title"), to: "/projects" }]} />
+        {project.data ? (
+          <header className="flex flex-col gap-1">
+            <h1 className="text-xl text-text">{project.data.name}</h1>
+            {project.data.description ? <p className="max-w-2xl text-muted">{project.data.description}</p> : null}
+          </header>
+        ) : null}
+      </div>
       {project.isPending ? <div aria-hidden className="skeleton h-24" /> : null}
       {project.isError ? <InlineAlert tone="danger">{errorMessage(project.error, t)}</InlineAlert> : null}
       {project.data ? (
         <>
-          <header className="flex flex-col gap-1">
-            <h1 className="text-xl text-text">{project.data.name}</h1>
-            <p className="font-mono text-[12px] text-subtle">{project.data.slug}</p>
-            {project.data.description ? <p className="max-w-2xl text-muted">{project.data.description}</p> : null}
-          </header>
-          {renderWorkloads?.(project.data)}
-          <EnvironmentList project={project.data} />
-          <ProjectVariables project={project.data} />
-          <ProjectSettings project={project.data} />
+          <ProjectTabs active={tab} />
+          <div role="tabpanel" aria-label={t(`tabs.${tab}`)} className="flex flex-col gap-8">
+            <TabContent tab={tab} project={project.data} renderServices={renderServices} />
+          </div>
         </>
       ) : null}
     </div>

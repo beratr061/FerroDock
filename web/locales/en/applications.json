@@ -2,8 +2,6 @@
   "title": "Applications",
   "new": "New application",
   "create": "Create application",
-  "empty": "No applications in this environment yet.",
-  "back": "Back to project",
   "save": "Save changes",
   "settings": "Application settings",
   "fields": {
@@ -227,14 +225,13 @@
     "label": "Application sections",
     "deployments": "Deployments",
     "logs": "Logs",
-    "environment": "Environment",
+    "environment": "Variables",
     "domains": "Domains",
     "storage": "Storage",
     "tasks": "Tasks",
     "settings": "Settings",
-    "usage": "Usage",
-    "requests": "Requests",
-    "previews": "Previews"
+    "previews": "Previews",
+    "monitoring": "Monitoring"
   },
   "composeTrust": {
     "title": "Trusted stack",
@@ -459,7 +456,6 @@
     "category": "Category",
     "allCategories": "All categories",
     "none": "No template matches.",
-    "all": "All templates",
     "environment": "Environment",
     "documentation": "Documentation",
     "hostAccess": "This template asks for access to the server itself, so its first deployment will be refused. The organization owner can mark the application as trusted in its settings and deploy again.",
@@ -471,5 +467,10 @@
     "compose": "Compose file",
     "install": "Install and deploy",
     "attribution": "Templates come from the Coolify project (Apache License 2.0). Product names belong to their owners."
+  },
+  "lifecycle": {
+    "start": "Start",
+    "stop": "Stop",
+    "restart": "Restart"
   }
 }

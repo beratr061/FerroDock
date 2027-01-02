@@ -15,6 +15,7 @@ export function deploySettingsQuery(applicationId: string) {
 export function useSaveDeploySettings(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: DeploySettings) =>
       unwrap(api.PUT("/api/v1/applications/{id}/deploy-settings", { params: { path: { id: applicationId } }, body })),
     onSuccess: (saved) => queryClient.setQueryData(["deploy-settings", applicationId], saved),

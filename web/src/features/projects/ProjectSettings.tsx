@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
-import { Button, InlineAlert, TextField } from "@/shared/ui";
+import { Button, DangerZone, InlineAlert, TextField } from "@/shared/ui";
 
 import { useDeleteProject, useUpdateProject, type Project } from "./api";
 
@@ -41,7 +41,7 @@ function DetailsForm({ project }: { project: Project }) {
   );
 }
 
-function DeleteProject({ project }: { project: Project }) {
+export function DeleteProject({ project }: { project: Project }) {
   const { t } = useTranslation("projects");
   const remove = useDeleteProject(project.id);
   const navigate = useNavigate();
@@ -50,27 +50,29 @@ function DeleteProject({ project }: { project: Project }) {
     remove.mutate(undefined, { onSuccess: () => void navigate({ to: "/projects" }) });
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4">
-      <div className="flex max-w-xl flex-col gap-1">
-        <p className="font-medium text-text">{t("delete.title")}</p>
-        <p className="text-muted">{t("delete.description")}</p>
-        {remove.isError ? <p className="text-[13px] text-danger">{errorMessage(remove.error, t)}</p> : null}
-      </div>
-      {confirming ? (
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={() => setConfirming(false)}>
-            {t("actions.cancel", { ns: "common" })}
-          </Button>
-          <Button variant="danger" busy={remove.isPending} onClick={onDelete}>
-            {t("delete.confirm")}
-          </Button>
+    <DangerZone>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex max-w-xl flex-col gap-1">
+          <p className="font-medium text-text">{t("delete.title")}</p>
+          <p className="text-muted">{t("delete.description")}</p>
+          {remove.isError ? <p className="text-[13px] text-danger">{errorMessage(remove.error, t)}</p> : null}
         </div>
-      ) : (
-        <Button variant="danger" onClick={() => setConfirming(true)}>
-          {t("delete.action")}
-        </Button>
-      )}
-    </div>
+        {confirming ? (
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              {t("actions.cancel", { ns: "common" })}
+            </Button>
+            <Button variant="danger" busy={remove.isPending} onClick={onDelete}>
+              {t("delete.confirm")}
+            </Button>
+          </div>
+        ) : (
+          <Button variant="danger" onClick={() => setConfirming(true)}>
+            {t("delete.action")}
+          </Button>
+        )}
+      </div>
+    </DangerZone>
   );
 }
 
@@ -81,7 +83,6 @@ export function ProjectSettings({ project }: { project: Project }) {
       <h2 className="text-lg text-text">{t("settings")}</h2>
       <div className="rounded-panel border border-border bg-surface">
         <DetailsForm project={project} />
-        <DeleteProject project={project} />
       </div>
     </section>
   );

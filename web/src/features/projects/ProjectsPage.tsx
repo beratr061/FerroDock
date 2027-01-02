@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { CubeIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
-import { Button, EmptyState, InlineAlert } from "@/shared/ui";
+import { servicesQuery } from "@/shared/services";
+import { Button, EmptyState, InlineAlert, TextField } from "@/shared/ui";
 
 import { projectsQuery, type Project } from "./api";
 import { CreateProjectForm } from "./CreateProjectForm";
 import { ProjectRow } from "./ProjectRow";
 import { TagsSection } from "./TagsSection";
+
+const SEARCH_FROM = 6;
 
 function ListSkeleton() {
   return (
@@ -21,11 +24,44 @@ function ListSkeleton() {
   );
 }
 
+function ProjectList({ projects }: { projects: Project[] }) {
+  const { t } = useTranslation("projects");
+  const services = useQuery(servicesQuery);
+  const [search, setSearch] = useState("");
+  const wanted = search.trim().toLocaleLowerCase();
+  const visible = projects.filter(({ name }) => name.toLocaleLowerCase().includes(wanted));
+  return (
+    <div className="flex flex-col gap-3">
+      {projects.length > SEARCH_FROM ? (
+        <TextField
+          type="search"
+          label={t("search")}
+          className="max-w-sm"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      ) : null}
+      {visible.length > 0 ? (
+        <ul className="overflow-hidden rounded-panel border border-border bg-surface">
+          {visible.map((project) => (
+            <ProjectRow
+              key={project.id}
+              project={project}
+              services={services.data?.filter(({ project_id }) => project_id === project.id)}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 export function ProjectsPage() {
   const { t } = useTranslation("projects");
   const projects = useQuery(projectsQuery);
   const navigate = useNavigate();
-  const [creating, setCreating] = useState(false);
+  const asked = useRouterState({ select: (state) => state.location.search.create === true });
+  const [creating, setCreating] = useState(asked);
 
   const onCreated = (project: Project): void => {
     void navigate({ to: "/projects/$projectId", params: { projectId: project.id } });
@@ -54,13 +90,7 @@ export function ProjectsPage() {
           description={t("empty.description")}
         />
       ) : null}
-      {projects.data && projects.data.length > 0 ? (
-        <ul className="overflow-hidden rounded-panel border border-border bg-surface">
-          {projects.data.map((project) => (
-            <ProjectRow key={project.id} project={project} />
-          ))}
-        </ul>
-      ) : null}
+      {projects.data ? <ProjectList projects={projects.data} /> : null}
       <TagsSection />
     </div>
   );

@@ -4,6 +4,8 @@ const ICONS = {
   Cube: ["regular"],
   GearSix: ["regular"],
   HardDrives: ["regular"],
+  House: ["regular"],
+  MagnifyingGlass: ["regular"],
   SignOut: ["regular"],
   Copy: ["regular"],
   Check: ["bold"],

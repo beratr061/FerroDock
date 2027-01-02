@@ -36,7 +36,7 @@ export function SetupPage() {
         locale: i18n.language,
         setup_token: tokenRequired ? (values.setupToken ?? "") : null,
       },
-      { onSuccess: () => void navigate({ to: "/projects" }) },
+      { onSuccess: () => void navigate({ to: "/" }) },
     ),
   );
 

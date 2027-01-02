@@ -4,7 +4,6 @@
   "create": "Yeni proje",
   "createSubmit": "Projeyi oluştur",
   "noDescription": "Açıklama yok",
-  "back": "Tüm projeler",
   "save": "Değişiklikleri kaydet",
   "settings": "Proje ayarları",
   "fields": {
@@ -48,7 +47,6 @@
     "environment": "Ortam",
     "clone": "Kopyala",
     "move": "Taşı",
-    "moved": "Taşındı.",
     "cloneTitle": "Bir ortama kopyala",
     "cloneHint": {
       "application": "Kaynağı, değişkenleri, dosyaları, limitleri ve deploy ayarlarını kopyalar. Domainler, yayınlanan portlar, yedekler ve saklanan veri kopyalanmaz; zamanlanmış görevler kapalı başlar.",
@@ -59,5 +57,25 @@
       "application": "Çalışan konteynere dokunulmaz. Yeni ortamın paylaşılan değişkenleri bir sonraki deploy'da geçerli olur.",
       "database": "Veritabanı çalışmaya devam eder; adresi ve parolası değişmez."
     }
+  },
+  "search": "Proje ara",
+  "serviceCount": "Servis: {{total}}",
+  "health": {
+    "attention": "İlgi bekleyen: {{count}}",
+    "deploying": "Deploy edilen: {{count}}",
+    "running": "Çalışan: {{count}}"
+  },
+  "tabs": {
+    "label": "Proje bölümleri",
+    "services": "Servisler",
+    "environments": "Ortamlar",
+    "variables": "Değişkenler",
+    "settings": "Ayarlar"
+  },
+  "services": {
+    "search": "Servis ara",
+    "noMatch": "Bu aramayla eşleşen servis yok.",
+    "emptyTitle": "Bu ortam boş",
+    "emptyDescription": "Git'ten ya da bir imajdan uygulama deploy edin, veritabanı başlatın veya hazır bir şablon seçin."
   }
 }

@@ -349,6 +349,72 @@
         }
       }
     },
+    "/api/v1/applications/{id}/actions": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "description": "Starts, stops or restarts the deployed containers of an application without a new deployment; requires the developer role. Refused while a deployment is queued or running",
+        "operationId": "application_action",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Application id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/applications/{id}/clone": {
       "post": {
         "tags": [
@@ -5140,6 +5206,54 @@
         }
       }
     },
+    "/api/v1/deployments": {
+      "get": {
+        "tags": [
+          "overview"
+        ],
+        "description": "The latest deployments of every application the caller can reach, newest first. Previews are not listed",
+        "operationId": "recent_deployments",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecentDeploymentDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/deployments/{id}": {
       "get": {
         "tags": [
@@ -8518,6 +8632,40 @@
         }
       }
     },
+    "/api/v1/services": {
+      "get": {
+        "tags": [
+          "overview"
+        ],
+        "description": "Every application and database the caller can reach, with its current state. source is git, image or compose for an application and the engine for a database; detail is the repository or image, or the engine version; address belongs to the first enabled domain. The state is unknown while its server cannot be reached. Previews are not listed",
+        "operationId": "list_services",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/setup": {
       "get": {
         "tags": [
@@ -10355,6 +10503,25 @@
             "items": {
               "$ref": "#/components/schemas/KeyScopeDto"
             }
+          }
+        }
+      },
+      "ApplicationActionDto": {
+        "type": "string",
+        "enum": [
+          "start",
+          "stop",
+          "restart"
+        ]
+      },
+      "ApplicationActionRequest": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ApplicationActionDto"
           }
         }
       },
@@ -13551,6 +13718,34 @@
           }
         }
       },
+      "RecentDeploymentDto": {
+        "type": "object",
+        "required": [
+          "deployment",
+          "application_name",
+          "project_id",
+          "project_name",
+          "environment_name"
+        ],
+        "properties": {
+          "application_name": {
+            "type": "string"
+          },
+          "deployment": {
+            "$ref": "#/components/schemas/DeploymentDto"
+          },
+          "environment_name": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_name": {
+            "type": "string"
+          }
+        }
+      },
       "RecoveryCodesDto": {
         "type": "object",
         "required": [
@@ -14149,6 +14344,98 @@
           "preparing",
           "ready",
           "failed"
+        ]
+      },
+      "ServiceDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "project_id",
+          "environment_id",
+          "name",
+          "source",
+          "detail",
+          "tags",
+          "state",
+          "last_deployment_failed"
+        ],
+        "properties": {
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "environment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ServiceKindDto"
+          },
+          "last_deployed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_deployment_failed": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ServiceStateDto"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ServiceKindDto": {
+        "type": "string",
+        "enum": [
+          "application",
+          "database"
+        ]
+      },
+      "ServiceStateDto": {
+        "type": "string",
+        "enum": [
+          "running",
+          "deploying",
+          "unhealthy",
+          "stopped",
+          "failed",
+          "not_deployed",
+          "unknown"
         ]
       },
       "SetupRequest": {

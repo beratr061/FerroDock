@@ -25,6 +25,7 @@ export const cleanupQuery = queryOptions({
 export function useSaveCleanup() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: CleanupSettings) => unwrap(api.PUT("/api/v1/system/cleanup", { body })),
     onSuccess: (saved) => queryClient.setQueryData(cleanupQuery.queryKey, saved),
   });

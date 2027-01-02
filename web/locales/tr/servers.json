@@ -2,7 +2,6 @@
   "title": "Sunucular",
   "subtitle": "Uygulama ve veritabanlarını bu sunucuda ya da SSH ile bağladığınız diğer sunucularda çalıştırın.",
   "add": "Sunucu ekle",
-  "back": "Sunucular",
   "runsOn": "Sunucu",
   "terminal": "Terminal aç",
   "terminalOff": "Bu sunucunun ayarlarında sunucu terminali kapalı.",

@@ -4,8 +4,9 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { useTranslation } from "../i18n";
 import { errorMessage } from "../lib/errors";
+import { projectsQuery } from "../projects";
 import { Button, SelectField, TextField, type SelectOption } from "../ui";
-import { projectsQuery, useCloneResource, useMoveResource, type ResourceKind } from "./api";
+import { useCloneResource, useMoveResource, type ResourceKind } from "./api";
 
 interface Resource {
   id: string;
@@ -89,7 +90,6 @@ function MoveForm({ kind, resource, environments }: FormProps) {
           {t("placement.move")}
         </Button>
       </div>
-      {move.isSuccess ? <p role="status" className="text-[13px] text-success">{t("placement.moved")}</p> : null}
       {move.isError ? <p className="text-[13px] text-danger">{errorMessage(move.error, t)}</p> : null}
     </div>
   );

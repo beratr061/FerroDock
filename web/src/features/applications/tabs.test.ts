@@ -14,4 +14,9 @@ describe("application tabs", () => {
     expect(applicationTab("settings", tabs)).toBe("deployments");
     expect(applicationTab("logs", tabs)).toBe("logs");
   });
+
+  it("keeps links to the former usage and requests tabs working", () => {
+    expect(applicationTab("usage", tabsOf({ source: image }))).toBe("monitoring");
+    expect(applicationTab("requests", tabsOf({ source: image }))).toBe("monitoring");
+  });
 });

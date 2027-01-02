@@ -1,6 +1,6 @@
 {
   "title": "Ortam değişkenleri",
-  "description": "Şifreli saklanır, konteynere ve Docker Compose'a aktarılır. Değişiklikler bir sonraki dağıtımda geçerli olur.",
+  "description": "Şifreli saklanır, konteynere ve Docker Compose'a aktarılır. Değişiklikler bir sonraki deploy'da geçerli olur.",
   "mode": "Düzenleyici",
   "modeList": "Liste",
   "modeFile": ".env dosyası",

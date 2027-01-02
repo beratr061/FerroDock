@@ -1,6 +1,8 @@
+export { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 export { Button } from "./Button";
 export { Checkbox } from "./Checkbox";
 export { CopyButton } from "./CopyButton";
+export { DangerZone } from "./DangerZone";
 export { EmptyState } from "./EmptyState";
 export { InlineAlert } from "./InlineAlert";
 export { LanguageSelect } from "./LanguageSelect";
@@ -8,6 +10,7 @@ export { Logo } from "./Logo";
 export { type Segment, SegmentedControl } from "./SegmentedControl";
 export { SelectField, type SelectOption } from "./SelectField";
 export { StatusBadge, type StatusTone } from "./StatusBadge";
+export { TabStrip, type TabItem } from "./TabStrip";
 export { TextAreaField } from "./TextAreaField";
 export { TextField } from "./TextField";
 export { ThemeSwitcher } from "./ThemeSwitcher";

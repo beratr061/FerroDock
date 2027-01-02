@@ -83,22 +83,27 @@ function useInvalidate(prefix: string, target: BackupTarget) {
 
 export function useSavePolicy(target: BackupTarget) {
   const invalidate = useInvalidate("backup-policy", target);
-  return useMutation({ mutationFn: (body: PolicyRequest) => putPolicy(target, body), onSuccess: invalidate });
+  return useMutation({ meta: { toast: "saved" }, mutationFn: (body: PolicyRequest) => putPolicy(target, body), onSuccess: invalidate });
 }
 
 export function useRemovePolicy(target: BackupTarget) {
   const invalidate = useInvalidate("backup-policy", target);
-  return useMutation({ mutationFn: () => deletePolicy(target), onSuccess: invalidate });
+  return useMutation({ meta: { toast: "deleted" }, mutationFn: () => deletePolicy(target), onSuccess: invalidate });
 }
 
 export function useBackUpNow(target: BackupTarget) {
   const invalidate = useInvalidate("backup-runs", target);
-  return useMutation({ mutationFn: (destinationId: string) => postBackup(target, destinationId), onSuccess: invalidate });
+  return useMutation({
+    meta: { toast: "backupQueued" },
+    mutationFn: (destinationId: string) => postBackup(target, destinationId),
+    onSuccess: invalidate,
+  });
 }
 
 export function useRestore(target: BackupTarget) {
   const invalidate = useInvalidate("backup-runs", target);
   return useMutation({
+    meta: { toast: "restoreQueued" },
     mutationFn: (runId: string) =>
       unwrap(api.POST("/api/v1/backup-runs/{id}/restore", { params: { path: { id: runId } } })),
     onSuccess: invalidate,
@@ -108,6 +113,7 @@ export function useRestore(target: BackupTarget) {
 export function useDeleteRun(target: BackupTarget) {
   const invalidate = useInvalidate("backup-runs", target);
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (runId: string) =>
       unwrapEmpty(api.DELETE("/api/v1/backup-runs/{id}", { params: { path: { id: runId } } })),
     onSuccess: invalidate,

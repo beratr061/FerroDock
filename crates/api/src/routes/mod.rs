@@ -17,6 +17,7 @@ mod logs;
 mod monitoring;
 mod operations;
 mod organizing;
+mod overview;
 mod projects;
 mod realtime;
 mod runtime_config;
@@ -69,6 +70,7 @@ pub(crate) use logs::__path_container_logs;
 pub(crate) use monitoring::monitoring_document;
 pub(crate) use operations::operations_document;
 pub(crate) use organizing::OrganizingApi;
+pub(crate) use overview::OverviewApi;
 pub(crate) use projects::{
     __path_create_project, __path_delete_project, __path_get_project, __path_list_projects,
     __path_update_project,
@@ -233,6 +235,7 @@ pub fn api_routes(trust_forwarded: bool) -> Router<AppState> {
         .merge(scheduled_backups::scheduled_backup_routes())
         .merge(operations::operations_routes())
         .merge(organizing::organizing_routes())
+        .merge(overview::overview_routes())
         .merge(servers::server_routes())
         .merge(monitoring::monitoring_routes())
 }

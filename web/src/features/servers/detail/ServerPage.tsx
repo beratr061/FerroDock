@@ -1,13 +1,13 @@
-import { ArrowLeftIcon, TerminalWindowIcon } from "@phosphor-icons/react";
+import { TerminalWindowIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams, useRouterState } from "@tanstack/react-router";
+import { useParams, useRouterState } from "@tanstack/react-router";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { PANEL, serversQuery, type Server } from "@/shared/servers";
 import { TasksPanel } from "@/shared/tasks";
 import { openTerminal } from "@/shared/terminal";
-import { Button, InlineAlert, StatusBadge } from "@/shared/ui";
+import { Breadcrumbs, Button, InlineAlert, StatusBadge } from "@/shared/ui";
 
 import { panelTerminalQuery } from "../api";
 import { sshKeysQuery, type SshKey } from "../keys/api";
@@ -109,7 +109,7 @@ function SubjectView({ subject, owner }: { subject: Subject; owner: boolean }) {
     <>
       <Header subject={subject} owner={owner} />
       {owner && subject.server ? <ConnectionPanel server={subject.server} keys={subject.keys} /> : null}
-      <ServerTabs serverId={subject.id} active={tab} owner={owner} />
+      <ServerTabs active={tab} owner={owner} />
       <div role="tabpanel" aria-label={t(`tabs.${tab}`)} className="flex flex-col gap-6">
         <TabContent tab={tab} subject={subject} owner={owner} />
       </div>
@@ -124,10 +124,7 @@ export function ServerPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link to="/servers" className="press inline-flex w-fit items-center gap-1.5 rounded-control text-muted hover:text-text">
-        <ArrowLeftIcon size={16} aria-hidden />
-        {t("back")}
-      </Link>
+      <Breadcrumbs crumbs={[{ label: t("title"), to: "/servers" }]} />
       {pending ? <div aria-hidden className="skeleton h-24" /> : null}
       {error ? <InlineAlert tone="danger">{errorMessage(error, t)}</InlineAlert> : null}
       {!pending && !error && !subject ? <InlineAlert tone="danger">{t("errors.SERVER_NOT_FOUND", { ns: "common" })}</InlineAlert> : null}

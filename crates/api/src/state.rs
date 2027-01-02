@@ -14,6 +14,7 @@ use ferrodock_domain::git_connections::GitConnectionService;
 use ferrodock_domain::monitoring::MonitoringService;
 use ferrodock_domain::notifications::NotificationService;
 use ferrodock_domain::organizing::{DatabaseOrganizer, OrganizingService};
+use ferrodock_domain::overview::OverviewService;
 use ferrodock_domain::previews::PreviewService;
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::runtime_config::RuntimeConfigService;
@@ -65,6 +66,7 @@ pub struct AppState {
     pub cleanup: CleanupService,
     pub monitoring: MonitoringService,
     pub notifications: NotificationService,
+    pub overview: OverviewService,
     pub organizing: OrganizingService,
     pub database_organizer: DatabaseOrganizer,
     pub templates: TemplateService,

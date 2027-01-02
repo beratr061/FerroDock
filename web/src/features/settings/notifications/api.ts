@@ -24,6 +24,7 @@ function useRefreshChannels() {
 export function useSaveChannel(id: string | null) {
   const onSuccess = useRefreshChannels();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: ChannelRequest) =>
       id === null
         ? unwrap(api.POST("/api/v1/notification-channels", { body }))
@@ -43,6 +44,7 @@ export function useTestChannel(id: string) {
 export function useDeleteChannel(id: string) {
   const onSuccess = useRefreshChannels();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: () => unwrapEmpty(api.DELETE("/api/v1/notification-channels/{id}", byId(id))),
     onSuccess,
   });

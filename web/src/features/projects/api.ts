@@ -1,17 +1,10 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap, unwrapEmpty, type Schemas } from "@/shared/api/client";
+import { PROJECTS_KEY } from "@/shared/projects";
 
-export type Project = Schemas["ProjectDto"];
-export type Environment = Schemas["EnvironmentDto"];
+export { projectsQuery, type Environment, type Project } from "@/shared/projects";
 export type Tag = Schemas["TagDto"];
-
-const PROJECTS_KEY = ["projects"] as const;
-
-export const projectsQuery = queryOptions({
-  queryKey: PROJECTS_KEY,
-  queryFn: () => unwrap(api.GET("/api/v1/projects")),
-});
 
 export const tagsQuery = queryOptions({
   queryKey: ["tags"],
@@ -40,6 +33,7 @@ function useInvalidateProjects() {
 export function useCreateProject() {
   const invalidate = useInvalidateProjects();
   return useMutation({
+    meta: { toast: "created" },
     mutationFn: (body: Schemas["CreateProjectRequest"]) => unwrap(api.POST("/api/v1/projects", { body })),
     onSuccess: invalidate,
   });
@@ -48,6 +42,7 @@ export function useCreateProject() {
 export function useUpdateProject(id: string) {
   const invalidate = useInvalidateProjects();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: Schemas["UpdateProjectRequest"]) =>
       unwrap(api.PATCH("/api/v1/projects/{id}", { params: { path: { id } }, body })),
     onSuccess: invalidate,
@@ -57,6 +52,7 @@ export function useUpdateProject(id: string) {
 export function useDeleteProject(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: () => unwrapEmpty(api.DELETE("/api/v1/projects/{id}", { params: { path: { id } } })),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: [...PROJECTS_KEY, id] });
@@ -68,6 +64,7 @@ export function useDeleteProject(id: string) {
 export function useAddEnvironment(projectId: string) {
   const invalidate = useInvalidateProjects();
   return useMutation({
+    meta: { toast: "created" },
     mutationFn: (name: string) =>
       unwrap(
         api.POST("/api/v1/projects/{id}/environments", {
@@ -82,6 +79,7 @@ export function useAddEnvironment(projectId: string) {
 export function useRemoveEnvironment(projectId: string) {
   const invalidate = useInvalidateProjects();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (environmentId: string) =>
       unwrapEmpty(
         api.DELETE("/api/v1/projects/{id}/environments/{environment_id}", {

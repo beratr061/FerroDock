@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
@@ -7,10 +7,9 @@ import { InlineAlert } from "@/shared/ui";
 
 import type { Application } from "../api";
 import { CrashNotice } from "./CrashNotice";
-import { DeployButtons } from "./DeployButtons";
 import { DeploymentLog } from "./DeploymentLog";
 import { DeploymentRow } from "./DeploymentRow";
-import { deploymentsQuery, useDeploy, type Deployment } from "./api";
+import { deploymentsQuery, type Deployment } from "./api";
 
 function rollbackTargets(deployments: Deployment[], application: Application): Set<string> {
   if (application.source.kind === "git" && application.source.build_kind === "compose") {
@@ -51,33 +50,34 @@ function DeploymentHistory({ list, selected, targets, onSelect }: HistoryProps) 
 export function DeploymentsPanel({ application }: { application: Application }) {
   const { t } = useTranslation("applications");
   const deployments = useQuery(deploymentsQuery(application.id));
-  const deploy = useDeploy(application.id);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const chosen = useRouterState({ select: (state) => state.location.search.deployment });
   const list = deployments.data ?? [];
-  const selected = chosen ?? list[0]?.id ?? null;
+  const selected = (list.find(({ id }) => id === chosen) ?? list[0])?.id ?? null;
   const targets = rollbackTargets(list, application);
 
-  const onDeploy = (rebuild: boolean): void =>
-    deploy.mutate(rebuild, { onSuccess: (created) => setChosen(created.id) });
+  const onSelect = (deployment: string): void =>
+    void navigate({
+      to: "/applications/$applicationId",
+      params: { applicationId: application.id },
+      search: { tab: "deployments", deployment },
+      replace: true,
+    });
 
   return (
     <section className="flex flex-col gap-3">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg text-text">{t("deployments.title")}</h2>
-          <p className="text-muted">{t("deployments.description")}</p>
-        </div>
-        <DeployButtons application={application} pending={deploy.isPending} onDeploy={onDeploy} />
+      <header className="flex flex-col gap-1">
+        <h2 className="text-lg text-text">{t("deployments.title")}</h2>
+        <p className="text-muted">{t("deployments.description")}</p>
       </header>
       <CrashNotice applicationId={application.id} />
-      {deploy.isError ? <InlineAlert tone="danger">{errorMessage(deploy.error, t)}</InlineAlert> : null}
       {deployments.isError ? <InlineAlert tone="danger">{errorMessage(deployments.error, t)}</InlineAlert> : null}
       {deployments.isPending ? <div aria-hidden className="skeleton h-16" /> : null}
       {deployments.data && list.length === 0 ? (
         <p className="rounded-panel border border-border bg-surface px-4 py-6 text-muted">{t("deployments.empty")}</p>
       ) : null}
       {list.length > 0 ? (
-        <DeploymentHistory list={list} selected={selected} targets={targets} onSelect={setChosen} />
+        <DeploymentHistory list={list} selected={selected} targets={targets} onSelect={onSelect} />
       ) : null}
     </section>
   );

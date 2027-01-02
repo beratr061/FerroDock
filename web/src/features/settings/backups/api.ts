@@ -29,6 +29,7 @@ export function useCreateBackup() {
 export function useDeleteBackup() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (name: string) =>
       unwrapEmpty(api.DELETE("/api/v1/system/backups/{name}", { params: { path: { name } } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: BACKUPS_KEY }),

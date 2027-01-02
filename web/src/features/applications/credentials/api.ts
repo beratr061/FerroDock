@@ -15,6 +15,7 @@ export function gitCredentialQuery(applicationId: string) {
 export function useSaveGitCredential(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: Schemas["GitCredentialRequest"]) =>
       unwrap(api.PUT("/api/v1/applications/{id}/git-credentials", { params: { path: { id: applicationId } }, body })),
     onSuccess: (saved) => queryClient.setQueryData(key(applicationId), saved),
@@ -24,6 +25,7 @@ export function useSaveGitCredential(applicationId: string) {
 export function useClearGitCredential(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: () =>
       unwrapEmpty(api.DELETE("/api/v1/applications/{id}/git-credentials", { params: { path: { id: applicationId } } })),
     onSuccess: () => queryClient.setQueryData(key(applicationId), { configured: false, username: null }),

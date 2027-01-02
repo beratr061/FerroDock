@@ -44,7 +44,7 @@ function RemoveMember({ member, self }: { member: Member; self: boolean }) {
   const remove = useRemoveMember();
   const [asking, setAsking] = useState(false);
   const onRemove = (): void =>
-    remove.mutate(member.user_id, { onSuccess: () => (self ? window.location.assign("/projects") : setAsking(false)) });
+    remove.mutate(member.user_id, { onSuccess: () => (self ? window.location.assign("/") : setAsking(false)) });
 
   return (
     <div className="flex flex-col items-end gap-2">

@@ -26,7 +26,7 @@ export function SegmentedControl<T extends string>({ label, value, segments, onC
             className={cx(
               "press cursor-pointer rounded-pill px-3.5 py-1.5 font-medium transition-colors duration-150",
               "has-focus-visible:outline-2 has-focus-visible:outline-focus",
-              segment.value === value ? "bg-surface-raised text-text" : "text-subtle hover:text-text",
+              segment.value === value ? "bg-surface-active text-text" : "text-subtle hover:text-text",
             )}
           >
             <input

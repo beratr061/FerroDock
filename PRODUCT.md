@@ -42,6 +42,7 @@ FerroDock is a self-hosted PaaS control plane. It deploys applications, Docker C
   - Databases: six managed engines.
   - Backups: scheduled database and volume backups to local disk or S3, plus the panel's own backups.
   - Terminal: a full-featured web terminal.
+  - Overview: one page with the state of every service, what needs attention and the latest deployments; start, stop and restart.
   - Live view and updates: live status, logs and stats; signed, health-gated self-update with rollback; a command palette.
 - Next (phase 3): team member invitations, remote servers over SSH, metrics charts and alerts, notifications, preview deployments, scheduled tasks.
 - Later (phase 4): TOTP, an audit log screen, Nixpacks and static builds, terminal recording, SQLite, Dokploy import.

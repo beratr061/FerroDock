@@ -35,6 +35,7 @@ export function projectQuery(id: string) {
 export function useInstallTemplate(environmentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "created" },
     mutationFn: (body: InstallRequest) =>
       unwrap(api.POST("/api/v1/environments/{id}/templates", { params: { path: { id: environmentId } }, body })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["applications"] }),

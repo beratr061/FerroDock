@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const APPLICATION_TABS = ["deployments", "logs", "environment", "domains", "storage", "settings"];
+const PROJECT_TABS = ["services", "environments", "variables", "settings"];
+const DATABASE_TABS = ["overview", "logs", "backups", "settings"];
+const APPLICATION_TABS = ["deployments", "logs", "monitoring", "environment", "domains", "storage", "settings"];
 
 interface Named {
   id: string;
@@ -33,11 +35,13 @@ async function expectNoSidewaysScroll(page: Page, path: string): Promise<void> {
 test("pages fit the screen", async ({ page }) => {
   const { project: projectId, application: applicationId, database: databaseId } = await populatedProject(page);
   const paths = [
+    "/",
     "/projects",
-    `/projects/${projectId}`,
-    `/databases/${databaseId}`,
+    ...PROJECT_TABS.map((tab) => `/projects/${projectId}?tab=${tab}`),
+    ...DATABASE_TABS.map((tab) => `/databases/${databaseId}?tab=${tab}`),
     "/servers",
     "/settings/storage",
+    "/settings/team",
     ...APPLICATION_TABS.map((tab) => `/applications/${applicationId}?tab=${tab}`),
   ];
   for (const path of paths) {

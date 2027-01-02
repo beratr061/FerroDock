@@ -22,6 +22,7 @@ function useInvalidateDomains(applicationId: string) {
 export function useAddDomain(applicationId: string) {
   const invalidate = useInvalidateDomains(applicationId);
   return useMutation({
+    meta: { toast: "created" },
     mutationFn: (body: DomainRequest) =>
       unwrap(api.POST("/api/v1/applications/{id}/domains", { params: { path: { id: applicationId } }, body })),
     onSuccess: invalidate,
@@ -31,6 +32,7 @@ export function useAddDomain(applicationId: string) {
 export function useUpdateDomain(applicationId: string, domainId: string) {
   const invalidate = useInvalidateDomains(applicationId);
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: Schemas["UpdateDomainRequest"]) =>
       unwrap(
         api.PATCH("/api/v1/applications/{id}/domains/{domain_id}", {
@@ -45,6 +47,7 @@ export function useUpdateDomain(applicationId: string, domainId: string) {
 export function useRemoveDomain(applicationId: string) {
   const invalidate = useInvalidateDomains(applicationId);
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (domainId: string) =>
       unwrapEmpty(
         api.DELETE("/api/v1/applications/{id}/domains/{domain_id}", {
@@ -58,6 +61,7 @@ export function useRemoveDomain(applicationId: string) {
 export function useSetMaintenance(applicationId: string, domainId: string) {
   const invalidate = useInvalidateDomains(applicationId);
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (on: boolean) =>
       unwrap(
         api.PUT("/api/v1/applications/{id}/domains/{domain_id}/maintenance", {

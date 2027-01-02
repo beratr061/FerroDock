@@ -26,6 +26,7 @@ mod prune;
 mod readiness;
 mod restarts;
 mod reuse;
+mod service_states;
 mod stats;
 mod task;
 mod updater;
@@ -71,6 +72,7 @@ pub use naming::{
 };
 pub use restarts::RestartState;
 pub use reuse::BuildIdentity;
+pub use service_states::{ContainerPhase, ServiceContainer};
 pub use stats::ContainerStats;
 pub use updater::{UPDATER_NAME, UpdaterSpec};
 pub use workload_options::{WorkloadFile, WorkloadOptions};

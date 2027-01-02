@@ -6,8 +6,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/i18n";
 import { cx } from "@/shared/lib/cx";
 
-import { matches, usePaletteItems, type PaletteItem, type PaletteKind } from "./items";
-import type { PaletteSources } from "./PaletteHost";
+import { usePaletteItems } from "./items";
+import { search, type PaletteItem, type PaletteKind } from "./matching";
 
 const ICONS: Record<PaletteKind, Icon> = {
   page: SquaresFourIcon,
@@ -37,14 +37,14 @@ function Result({ item, active, id, onPick }: { item: PaletteItem; active: boole
   );
 }
 
-export default function CommandPalette({ sources, onClose }: { sources: PaletteSources; onClose: () => void }) {
+export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("common");
   const navigate = useNavigate();
   const listId = useId();
-  const items = usePaletteItems(sources, t);
+  const items = usePaletteItems(t);
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
-  const results = items.filter((item) => matches(item, query)).slice(0, MAX_RESULTS);
+  const results = search(items, query).slice(0, MAX_RESULTS);
   const active = Math.min(cursor, Math.max(0, results.length - 1));
 
   const pick = (item: PaletteItem | undefined): void => {

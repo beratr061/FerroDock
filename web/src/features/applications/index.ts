@@ -1,2 +1,2 @@
 export { ApplicationPage } from "./ApplicationPage";
-export { ApplicationsSection } from "./ApplicationsSection";
+export { CreateApplicationForm } from "./CreateApplicationForm";

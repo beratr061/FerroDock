@@ -57,6 +57,7 @@ export const panelTerminalQuery = queryOptions({
 export function useSetPanelTerminal() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (enabled: boolean) => unwrapEmpty(api.PUT("/api/v1/panel-terminal", { body: { enabled } })),
     onSuccess: (_, enabled) => queryClient.setQueryData(panelTerminalQuery.queryKey, { enabled }),
   });
@@ -70,6 +71,7 @@ function useRefreshServers() {
 export function useSaveServer(id: string | null) {
   const onSuccess = useRefreshServers();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: ServerRequest): Promise<Server> =>
       id === null
         ? unwrap(api.POST("/api/v1/servers", { body }))
@@ -81,6 +83,7 @@ export function useSaveServer(id: string | null) {
 export function useDeleteServer(id: string) {
   const onSuccess = useRefreshServers();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (abandon: boolean) =>
       unwrapEmpty(api.DELETE("/api/v1/servers/{id}", { params: { path: { id }, query: { abandon } } })),
     onSuccess,

@@ -3,8 +3,7 @@ import type { Application } from "./api";
 const APPLICATION_TABS = [
   "deployments",
   "logs",
-  "usage",
-  "requests",
+  "monitoring",
   "environment",
   "domains",
   "previews",
@@ -15,7 +14,9 @@ const APPLICATION_TABS = [
 
 export type ApplicationTab = (typeof APPLICATION_TABS)[number];
 
-const PREVIEW_TABS: readonly ApplicationTab[] = ["deployments", "logs", "usage", "requests"];
+const PREVIEW_TABS: readonly ApplicationTab[] = ["deployments", "logs", "monitoring"];
+
+const FORMER_NAMES: Record<string, ApplicationTab> = { usage: "monitoring", requests: "monitoring" };
 
 export function tabsOf(application: Pick<Application, "preview_of" | "source">): readonly ApplicationTab[] {
   if (application.preview_of) {
@@ -25,5 +26,6 @@ export function tabsOf(application: Pick<Application, "preview_of" | "source">):
 }
 
 export function applicationTab(value: string | undefined, tabs: readonly ApplicationTab[]): ApplicationTab {
-  return tabs.find((tab) => tab === value) ?? "deployments";
+  const wanted = value === undefined ? undefined : (FORMER_NAMES[value] ?? value);
+  return tabs.find((tab) => tab === wanted) ?? "deployments";
 }

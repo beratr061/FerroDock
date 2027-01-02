@@ -14,6 +14,7 @@ export function filesQuery(applicationId: string) {
 export function useSaveFile(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: Schemas["SaveFileRequest"]) =>
       unwrap(api.PUT("/api/v1/applications/{id}/files", { params: { path: { id: applicationId } }, body })),
     onSuccess: (files) => queryClient.setQueryData(["files", applicationId], files),
@@ -23,6 +24,7 @@ export function useSaveFile(applicationId: string) {
 export function useDeleteFile(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (path: string) =>
       unwrapEmpty(
         api.DELETE("/api/v1/applications/{id}/files", { params: { path: { id: applicationId }, query: { path } } }),

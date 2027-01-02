@@ -16,6 +16,7 @@ export const apiKeysQuery = queryOptions({
 export function useCreateApiKey() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "created" },
     mutationFn: (body: Schemas["CreateApiKeyRequest"]) =>
       unwrap(api.POST("/api/v1/api-keys", { body })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: apiKeysQuery.queryKey }),
@@ -25,6 +26,7 @@ export function useCreateApiKey() {
 export function useRevokeApiKey() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (id: string) =>
       unwrapEmpty(api.DELETE("/api/v1/api-keys/{id}", { params: { path: { id } } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: apiKeysQuery.queryKey }),

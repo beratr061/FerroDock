@@ -18,6 +18,7 @@ mod git_credentials;
 mod monitoring;
 mod notifications;
 mod organizing;
+mod overview;
 mod password;
 mod previews;
 mod projects;
@@ -88,6 +89,9 @@ pub use notifications::{
 };
 pub use organizing::{
     CloneRequest, ComposeContentDto, MoveRequest, TagDeploymentDto, TagDto, TagsRequest,
+};
+pub use overview::{
+    ApplicationActionRequest, RecentDeploymentDto, RecentDeploymentsQuery, ServiceDto,
 };
 pub use password::Password;
 pub use previews::{PreviewDto, PreviewSettingsDto, VariableSetQuery};

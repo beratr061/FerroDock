@@ -29,5 +29,5 @@ export function rolesUpTo(role: Role): Role[] {
 
 export async function switchOrganization(id: string): Promise<void> {
   await unwrap(api.POST("/api/v1/organizations/{id}/switch", { params: { path: { id } } }));
-  window.location.assign("/projects");
+  window.location.assign("/");
 }

@@ -52,8 +52,9 @@ Hierarchy comes from a surface ladder plus 1px hairlines, not shadows.
 | --- | --- | --- | --- |
 | canvas (`--bg`) | #010102 | #f5f6f6 | page background |
 | surface-1 (`--surface`) | #0f1011 | #ffffff | panels, cards, inputs, sidebar |
-| surface-2 (`--surface-raised`) | #141516 | #f6f7f7 | selected tab or segment, hovered rows and buttons |
-| surface-3 (`--surface-hover`) | #18191a | #eeeff1 | active navigation item |
+| surface-2 (`--surface-raised`) | #141516 | #f6f7f7 | hovered buttons, badges, alerts |
+| surface-3 (`--surface-hover`) | #18191a | #eeeff1 | active navigation item, hovered rows |
+| surface-4 (`--surface-active`) | #23252a | #e4e5e9 | selected tab or segment, highlighted option |
 | hairline (`--border`) | #23252a | #e4e5e9 | panel borders, dividers |
 
 Shadows appear only on floating layers (palette, menus).
@@ -72,7 +73,11 @@ Inter stands in for Linear's proprietary families; JetBrains Mono for Linear Mon
 - **Inputs and selects**: 36px, surface-1, 8px radius, 12px side padding, 14px text (16px on phones so iOS does not zoom). Labels are 13px ink-muted at 500. Focus only changes the field's own border to the lavender focus colour, with no separate ring (WCAG 2.4.7 technique C15); hover lightens the border. Checkboxes, buttons and links keep the 2px focus outline.
 - **Selects**: custom select-only comboboxes (WAI-ARIA APG pattern) instead of the native control. The trigger looks like a text field with a caret that turns when open; the list is a surface-2 popover with 32px rows, the highlighted row on `--surface-active` and a lavender check on the chosen value. Keyboard: arrows, Home/End, PageUp/PageDown, typeahead, Enter/Space to choose, Escape to close, Tab to choose and move on. A hidden native select keeps forms working.
 - **Checkboxes**: 16px boxes with a 4px radius and the input border; checked fills lavender and the white check scales in. The real input stays underneath for forms and screen readers.
-- **Tabs and segmented controls**: pills. Unselected is subtle text on the canvas; selected lifts to surface-2.
+- **Tabs and segmented controls**: pills. Unselected is subtle text on the canvas; selected lifts to surface-4, which stays visible on the light canvas. Pages with tabs use `TabStrip`, and the chosen tab is kept in the address.
+- **Page header**: breadcrumb of the parents, then title with status badge, then actions on the right. One primary button per page header.
+- **Lists of services**: `ServiceRow` everywhere: icon, name and source, address or place, state badge. Columns line up between rows.
+- **Danger zone**: a panel with the danger border, always last on a settings tab.
+- **Toasts**: surface-2 with a strong border, bottom right (above the navigation bar on phones), four seconds, only for success. Errors stay inline.
 - **Status badges**: 22px surface-2 pills with ink-muted caption text and a 6px dot in the status colour.
 - **Alerts**: surface-2 with a status-coloured border and icon; the message stays in ink.
 - **Skeletons**: alternate between surface-2 and surface-3 instead of fading.

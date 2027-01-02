@@ -16,6 +16,7 @@ export function variablesQuery(applicationId: string, preview: boolean) {
 export function useSaveVariables(applicationId: string, preview: boolean) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (variables: VariableInput[]) =>
       unwrap(
         api.PUT("/api/v1/applications/{id}/variables", {

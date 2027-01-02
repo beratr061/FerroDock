@@ -11,7 +11,7 @@ import { AuthLayout } from "./AuthLayout";
 import { PASSWORD_MIN } from "./setupSchema";
 import { TotpStep } from "./TotpStep";
 
-const enter = (): void => window.location.assign("/projects");
+const enter = (): void => window.location.assign("/");
 
 interface JoinValues {
   name: string;

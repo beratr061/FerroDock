@@ -401,5 +401,10 @@
     "create": "Create",
     "deleteOrganization": "Delete this organization",
     "confirmDeleteOrganization": "Delete it for good"
+  },
+  "groups": {
+    "account": "Your account",
+    "organization": "Organization",
+    "panel": "Panel"
   }
 }

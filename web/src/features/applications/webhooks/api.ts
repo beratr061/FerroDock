@@ -54,6 +54,7 @@ export function repositoryHookQuery(id: string) {
 export function useInstallRepositoryHook(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: () =>
       unwrap(api.POST("/api/v1/applications/{id}/repository-hook", { params: { path: { id } } })),
     onSuccess: (hook) => queryClient.setQueryData(repositoryHookKey(id), hook),

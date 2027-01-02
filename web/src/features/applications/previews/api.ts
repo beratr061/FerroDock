@@ -36,6 +36,7 @@ export function previewSettingsQuery(applicationId: string) {
 export function useSavePreviewSettings(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: PreviewSettings) =>
       unwrap(
         api.PUT("/api/v1/applications/{id}/preview-settings", { params: { path: { id: applicationId } }, body }),
@@ -47,6 +48,7 @@ export function useSavePreviewSettings(applicationId: string) {
 export function useRemovePreview(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: (id: string) => unwrapEmpty(api.DELETE("/api/v1/previews/{id}", { params: { path: { id } } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: listKey(applicationId) }),
   });

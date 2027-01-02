@@ -113,6 +113,7 @@ pub trait ApplicationRepo: Send + Sync + 'static {
     ) -> AppResult<Vec<ApplicationRecord>>;
     async fn find(&self, organization_id: Id, id: Id) -> AppResult<Option<ApplicationRecord>>;
     async fn update(&self, id: Id, fields: ApplicationFields) -> AppResult<ApplicationRecord>;
+    async fn is_deploying(&self, id: Id) -> AppResult<bool>;
     async fn set_active_container(&self, id: Id, container: Option<&str>) -> AppResult<()>;
     async fn set_compose_trusted(&self, id: Id, trusted: bool) -> AppResult<()>;
     async fn set_request_log(&self, id: Id, enabled: bool) -> AppResult<()>;

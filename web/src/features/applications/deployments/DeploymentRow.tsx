@@ -2,16 +2,8 @@ import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { Button, StatusBadge } from "@/shared/ui";
 
-import { isActive, RUN_TONES } from "@/shared/output/status";
+import { deploymentRevision, isActive, RUN_TONES } from "@/shared/output/status";
 import { useCancelDeployment, useRollback, type Deployment } from "./api";
-
-function revision(deployment: Deployment): string {
-  if (deployment.commit_sha) {
-    const commit = deployment.commit_sha.slice(0, 7);
-    return deployment.git_tag ? `${deployment.git_tag} · ${commit}` : commit;
-  }
-  return deployment.image_ref ?? "";
-}
 
 interface DeploymentRowProps {
   deployment: Deployment;
@@ -43,7 +35,7 @@ export function DeploymentRow({ deployment, live, selected, canRollback, onSelec
         <span className="min-w-0">
           <span className="block truncate text-text">
             {t(`deployments.kind.${deployment.kind}`)}
-            <span className="ml-2 font-mono text-[12px] text-subtle">{revision(deployment)}</span>
+            <span className="ml-2 font-mono text-[12px] text-subtle">{deploymentRevision(deployment)}</span>
           </span>
           <span className="block text-[12px] text-subtle">
             {created.format(new Date(deployment.created_at))}

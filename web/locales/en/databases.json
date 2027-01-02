@@ -1,9 +1,6 @@
 {
-  "title": "Databases",
   "new": "New database",
   "create": "Create database",
-  "empty": "No databases in this environment yet.",
-  "back": "Back to project",
   "settings": "Database settings",
   "passwordNote": "Passwords are generated for you and stored encrypted. You can reveal them on the database page.",
   "failed": "The last deployment failed: {{reason}}",
@@ -91,5 +88,12 @@
     "action": "Rotate password",
     "confirm": "Rotate now",
     "done": "Password rotated. Reveal the credentials to copy the new one."
+  },
+  "tabs": {
+    "label": "Database sections",
+    "overview": "Connection",
+    "logs": "Logs",
+    "backups": "Backups",
+    "settings": "Settings"
   }
 }

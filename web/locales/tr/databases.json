@@ -1,9 +1,6 @@
 {
-  "title": "Veritabanları",
   "new": "Yeni veritabanı",
   "create": "Veritabanı oluştur",
-  "empty": "Bu ortamda henüz veritabanı yok.",
-  "back": "Projeye dön",
   "settings": "Veritabanı ayarları",
   "passwordNote": "Parolalar sizin için üretilir ve şifreli saklanır. Veritabanı sayfasında görüntüleyebilirsiniz.",
   "failed": "Son deploy başarısız oldu: {{reason}}",
@@ -91,5 +88,12 @@
     "action": "Parolayı yenile",
     "confirm": "Şimdi yenile",
     "done": "Parola yenilendi. Yenisini kopyalamak için bilgileri gösterin."
+  },
+  "tabs": {
+    "label": "Veritabanı bölümleri",
+    "overview": "Bağlantı",
+    "logs": "Loglar",
+    "backups": "Yedekler",
+    "settings": "Ayarlar"
   }
 }

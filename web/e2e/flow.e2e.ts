@@ -21,7 +21,7 @@ async function signIn(page: Page): Promise<void> {
   await page.getByLabel("Email").fill(OWNER.email);
   await page.getByLabel("Password").fill(OWNER.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
 }
 
 test("the owner finishes setup", async ({ page }) => {
@@ -34,12 +34,13 @@ test("the owner finishes setup", async ({ page }) => {
   await page.getByLabel("Password").fill(OWNER.password);
   await page.getByLabel("Setup token").fill(token ?? "");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
 });
 
 test("an image application deploys, logs and opens a shell", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("button", { name: "New project" }).first().click();
+  await page.getByRole("link", { name: "Projects" }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Name").fill(PROJECT);
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("heading", { level: 1, name: PROJECT })).toBeVisible();
@@ -67,9 +68,24 @@ test("an image application deploys, logs and opens a shell", async ({ page }) =>
   await expect(page.locator("pre").first()).toContainText("shell-5");
 });
 
+test("an application stops and starts from its header", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("combobox").fill(`web ${RUN}`);
+  await page.getByRole("option", { name: /^web/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "web" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.getByText("Stopped.", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Stopped", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByText("Running", { exact: true })).toBeVisible({ timeout: 30_000 });
+});
+
 test("a managed database starts", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("link", { name: new RegExp(PROJECT) }).first().click();
+  await page.getByRole("link", { name: "Projects" }).click();
+  await page.getByRole("link", { name: new RegExp(PROJECT) }).click();
   await page.getByRole("button", { name: "New database" }).click();
   const database = formWith(page, "Create database");
   await database.getByLabel("Name", { exact: true }).fill("cache");

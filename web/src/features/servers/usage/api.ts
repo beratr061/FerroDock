@@ -28,6 +28,7 @@ export function monitoringQuery(server: string, span: Span) {
 export function useSaveMonitoring(server: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: MonitoringSettings) =>
       unwrapEmpty(api.PUT("/api/v1/servers/{server}/monitoring", { params: { path: { server } }, body })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: monitoringKey(server) }),

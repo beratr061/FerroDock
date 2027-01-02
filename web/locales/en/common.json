@@ -11,7 +11,9 @@
     "projects": "Projects",
     "servers": "Servers",
     "settings": "Settings",
-    "organization": "Organization"
+    "organization": "Organization",
+    "overview": "Overview",
+    "breadcrumbs": "Breadcrumb"
   },
   "actions": {
     "cancel": "Cancel",
@@ -318,7 +320,9 @@
     "TEMPLATE_CATALOG_INVALID": "The template catalogue could not be read.",
     "TEMPLATE_CATALOG_UNREACHABLE": "The template catalogue could not be downloaded. Check the server's internet connection and try again.",
     "TEMPLATE_NOT_FOUND": "This template is not in the catalogue.",
-    "TEMPLATE_SETTING_REQUIRED": "The template needs a value for {{key}}."
+    "TEMPLATE_SETTING_REQUIRED": "The template needs a value for {{key}}.",
+    "APPLICATION_DEPLOYING": "A deployment is in progress. Wait for it to finish or cancel it first.",
+    "APPLICATION_NOT_DEPLOYED": "This application has no container yet. Deploy it first."
   },
   "terminal": {
     "workspace": "Terminals",
@@ -411,14 +415,18 @@
       "notifications": "Notifications",
       "cleanup": "Disk and cleanup",
       "git": "Git",
-      "team": "Team"
+      "team": "Team",
+      "security": "Two-factor sign-in",
+      "variables": "Shared variables",
+      "audit": "Audit log"
     },
     "kinds": {
       "page": "Page",
       "project": "Project",
       "application": "Application",
       "database": "Database"
-    }
+    },
+    "open": "Search"
   },
   "schedule": {
     "label": "Schedule",
@@ -456,5 +464,31 @@
     "description": "This action needs your password. You will not be asked again for five minutes.",
     "password": "Your password",
     "submit": "Confirm"
+  },
+  "dangerZone": "Danger zone",
+  "toast": {
+    "created": "Created.",
+    "saved": "Saved.",
+    "deleted": "Deleted.",
+    "copied": "Copied.",
+    "moved": "Moved.",
+    "deployQueued": "Deployment queued.",
+    "backupQueued": "Backup started.",
+    "restoreQueued": "Restore started.",
+    "started": "Started.",
+    "stopped": "Stopped.",
+    "restarted": "Restarted."
+  },
+  "services": {
+    "state": {
+      "running": "Running",
+      "deploying": "Deploying",
+      "unhealthy": "Unhealthy",
+      "stopped": "Stopped",
+      "failed": "Failed",
+      "not_deployed": "Not deployed",
+      "unknown": "Unreachable"
+    },
+    "lastFailed": "Last deployment failed"
   }
 }

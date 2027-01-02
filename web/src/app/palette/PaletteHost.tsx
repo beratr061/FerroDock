@@ -1,37 +1,26 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 
-import { api, unwrap } from "@/shared/api/client";
+import { setPaletteOpen, togglePalette, usePaletteOpen } from "./store";
 
 const CommandPalette = lazy(() => import("./CommandPalette"));
 
-const sources = {
-  projects: () => unwrap(api.GET("/api/v1/projects")),
-  applications: (id: string) => unwrap(api.GET("/api/v1/projects/{id}/applications", { params: { path: { id } } })),
-  databases: (id: string) => unwrap(api.GET("/api/v1/projects/{id}/databases", { params: { path: { id } } })),
-};
-
-export type PaletteSources = typeof sources;
-
 export function PaletteHost() {
-  const [open, setOpen] = useState(false);
+  const open = usePaletteOpen();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen((current) => !current);
+        togglePalette();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (!open) {
-    return null;
-  }
-  return (
+  return open ? (
     <Suspense fallback={null}>
-      <CommandPalette sources={sources} onClose={() => setOpen(false)} />
+      <CommandPalette onClose={() => setPaletteOpen(false)} />
     </Suspense>
-  );
+  ) : null;
 }

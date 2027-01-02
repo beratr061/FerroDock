@@ -20,6 +20,7 @@ function useInvalidate() {
 export function useCreateDestination() {
   const invalidate = useInvalidate();
   return useMutation({
+    meta: { toast: "created" },
     mutationFn: (body: NewDestination) => unwrap(api.POST("/api/v1/backup-destinations", { body })),
     onSuccess: invalidate,
   });
@@ -35,6 +36,7 @@ export function useTestDestination(id: string) {
 export function useDeleteDestination(id: string) {
   const invalidate = useInvalidate();
   return useMutation({
+    meta: { toast: "deleted" },
     mutationFn: () => unwrapEmpty(api.DELETE("/api/v1/backup-destinations/{id}", { params: { path: { id } } })),
     onSuccess: invalidate,
   });

@@ -34,6 +34,7 @@ export function requestsQuery(id: string, { statusClass, text }: RequestFilter) 
 export function useSwitchRequestLog(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (enabled: boolean) =>
       unwrapEmpty(api.PUT("/api/v1/applications/{id}/requests", { params: { path: { id } }, body: { enabled } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: requestsKey(id) }),

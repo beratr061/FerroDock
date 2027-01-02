@@ -1,0 +1,133 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, e.project_id, a.environment_id, a.server_id, a.name, a.source_kind,\n             COALESCE(a.image, a.git_url, '') AS \"location!\",\n             (SELECT COALESCE(jsonb_agg(t.name ORDER BY t.name), '[]'::jsonb)\n                FROM application_tags t WHERE t.application_id = a.id)\n                AS \"tags!: Json<Vec<String>>\",\n             (SELECT (CASE WHEN o.https THEN 'https://' ELSE 'http://' END) || o.host\n                || (CASE WHEN o.path_prefix = '/' THEN '' ELSE o.path_prefix END)\n                FROM domains o WHERE o.application_id = a.id AND o.enabled\n                ORDER BY o.created_at, o.id LIMIT 1) AS address,\n             last.status AS \"last_status?\", last.created_at AS \"last_deployed_at?\"\n             FROM applications a\n             JOIN environments e ON e.id = a.environment_id\n             JOIN projects p ON p.id = e.project_id\n             LEFT JOIN LATERAL (\n                SELECT j.status, d.created_at FROM deployments d JOIN jobs j ON j.id = d.job_id\n                WHERE d.application_id = a.id AND j.status <> 'cancelled'\n                ORDER BY d.created_at DESC, d.id DESC LIMIT 1\n             ) last ON true\n             WHERE p.organization_id = $1 AND a.preview_of IS NULL\n             ORDER BY lower(a.name), a.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "applications",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "project_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "environments",
+            "name": "project_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "environment_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "applications",
+            "name": "environment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "server_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "applications",
+            "name": "server_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "applications",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "source_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "applications",
+            "name": "source_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "location!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "tags!: Json<Vec<String>>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "address",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "last_status?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "last_deployed_at?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "deployments",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "18944e013a5994a26a13d5f7241cb3a6cd11251075042af5834701f63ac7bf7d"
+}

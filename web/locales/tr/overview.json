@@ -1,0 +1,35 @@
+{
+  "title": "Genel bakış",
+  "subtitle": "Neler çalışıyor, neler sizi bekliyor ve son ne değişti.",
+  "counts": {
+    "running": "Çalışıyor",
+    "attention": "İlgi bekliyor",
+    "deploying": "Deploy ediliyor",
+    "idle": "Çalışmıyor"
+  },
+  "attention": {
+    "title": "İlgi bekleyenler",
+    "none": "İlgilenmeniz gereken bir şey yok."
+  },
+  "recent": {
+    "title": "Son deploylar",
+    "empty": "Henüz hiçbir şey deploy edilmedi."
+  },
+  "firstSteps": {
+    "title": "İlk servisinizi yayına alın",
+    "description": "Boş panelden çalışan servise üç adım.",
+    "action": "Yeni proje",
+    "project": {
+      "title": "Proje oluşturun",
+      "description": "Servisleri gruplar ve bir production ortamıyla başlar."
+    },
+    "service": {
+      "title": "Servis ekleyin",
+      "description": "Git deposundan, Docker imajından, Compose dosyasından ya da şablondan."
+    },
+    "domain": {
+      "title": "Domain bağlayın",
+      "description": "HTTPS sertifikaları sizin için alınır ve yenilenir."
+    }
+  }
+}

@@ -14,6 +14,11 @@ interface RouterContext {
   queryClient: QueryClient;
 }
 
+function textParams<K extends string>(search: Record<string, unknown>, ...names: K[]): Partial<Record<K, string>> {
+  const found = names.filter((name) => typeof search[name] === "string").map((name) => [name, search[name]]);
+  return Object.fromEntries(found) as Partial<Record<K, string>>;
+}
+
 const rootRoute = createRootRouteWithContext<RouterContext>()({ component: Outlet });
 
 const setupRoute = createRoute({
@@ -66,44 +71,41 @@ const appRoute = createRoute({
 const indexRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
-  beforeLoad: () => {
-    throw redirect({ to: "/projects" });
-  },
+  component: lazyRouteComponent(() => import("@/features/overview"), "OverviewPage"),
 });
 
 const projectsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/projects",
+  validateSearch: (search: Record<string, unknown>): { create?: boolean } => (search.create === true ? { create: true } : {}),
   component: lazyRouteComponent(() => import("@/features/projects"), "ProjectsPage"),
 });
 
 const projectDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/projects/$projectId",
+  validateSearch: (search: Record<string, unknown>) => textParams(search, "tab", "environment"),
   component: lazyRouteComponent(() => import("./pages/ProjectWorkspace"), "ProjectWorkspace"),
 });
 
 const templatesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/projects/$projectId/templates",
-  validateSearch: (search: Record<string, unknown>): { environment?: string; template?: string } => ({
-    ...(typeof search.environment === "string" ? { environment: search.environment } : {}),
-    ...(typeof search.template === "string" ? { template: search.template } : {}),
-  }),
+  validateSearch: (search: Record<string, unknown>) => textParams(search, "environment", "template"),
   component: lazyRouteComponent(() => import("@/features/templates"), "TemplatesPage"),
 });
 
 const applicationRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/applications/$applicationId",
-  validateSearch: (search: Record<string, unknown>): { tab?: string } =>
-    typeof search.tab === "string" ? { tab: search.tab } : {},
+  validateSearch: (search: Record<string, unknown>) => textParams(search, "tab", "deployment"),
   component: lazyRouteComponent(() => import("@/features/applications"), "ApplicationPage"),
 });
 
 const databaseRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/databases/$databaseId",
+  validateSearch: (search: Record<string, unknown>) => textParams(search, "tab"),
   component: lazyRouteComponent(() => import("@/features/databases"), "DatabasePage"),
 });
 
@@ -116,8 +118,7 @@ const serversRoute = createRoute({
 const serverRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/servers/$serverId",
-  validateSearch: (search: Record<string, unknown>): { tab?: string } =>
-    typeof search.tab === "string" ? { tab: search.tab } : {},
+  validateSearch: (search: Record<string, unknown>) => textParams(search, "tab"),
   component: lazyRouteComponent(() => import("@/features/servers"), "ServerPage"),
 });
 
@@ -131,7 +132,7 @@ const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/settings/api-keys" });
+    throw redirect({ to: "/settings/appearance" });
   },
 });
 

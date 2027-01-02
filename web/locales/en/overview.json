@@ -1,0 +1,35 @@
+{
+  "title": "Overview",
+  "subtitle": "What is running, what needs you and what changed last.",
+  "counts": {
+    "running": "Running",
+    "attention": "Needs attention",
+    "deploying": "Deploying",
+    "idle": "Not running"
+  },
+  "attention": {
+    "title": "Needs attention",
+    "none": "Nothing needs your attention."
+  },
+  "recent": {
+    "title": "Recent deployments",
+    "empty": "Nothing has been deployed yet."
+  },
+  "firstSteps": {
+    "title": "Put your first service online",
+    "description": "Three steps from an empty panel to a running service.",
+    "action": "New project",
+    "project": {
+      "title": "Create a project",
+      "description": "It groups services and starts with a production environment."
+    },
+    "service": {
+      "title": "Add a service",
+      "description": "From a Git repository, a Docker image, a Compose file or a template."
+    },
+    "domain": {
+      "title": "Connect a domain",
+      "description": "HTTPS certificates are issued and renewed for you."
+    }
+  }
+}

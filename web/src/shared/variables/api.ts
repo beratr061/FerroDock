@@ -20,6 +20,7 @@ export function sharedVariablesQuery(owner: SharedOwner) {
 export function useSaveSharedVariables(owner: SharedOwner) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (variables: VariableInput[]) =>
       unwrap(api.PUT("/api/v1/shared-variables", { params: { query: owner }, body: { variables } })),
     onSuccess: (saved) => queryClient.setQueryData(queryKey(owner), saved),

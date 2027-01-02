@@ -17,6 +17,7 @@ export function runtimeQuery(applicationId: string) {
 export function useSaveRuntime(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: "saved" },
     mutationFn: (body: RuntimeConfig) =>
       unwrap(api.PUT("/api/v1/applications/{id}/runtime", { params: { path: { id: applicationId } }, body })),
     onSuccess: (saved) => queryClient.setQueryData(["runtime", applicationId], saved),

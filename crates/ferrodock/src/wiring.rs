@@ -23,6 +23,7 @@ use crate::{
     backups, cleanup, databases as database_wiring, git, monitoring, notifications,
     scheduled_tasks, servers,
 };
+use ferrodock_domain::overview::OverviewService;
 use ferrodock_domain::projects::ProjectService;
 use ferrodock_domain::servers::Fleet;
 use ferrodock_domain::teams::TeamService;
@@ -187,6 +188,7 @@ fn app_state(
     let reporting = (audit.clone(), deploy.events.clone());
     let (parts, webhooks, git) = project_services(config, store, deploy, databases);
     Ok(AppState {
+        overview: OverviewService::new(shared(), deploy.fleet.clone()),
         organizing: parts.organizing(store, &audit),
         database_organizer: parts.database_organizer(store, &audit),
         templates: parts.templates(config)?,

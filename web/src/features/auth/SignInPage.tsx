@@ -21,7 +21,7 @@ export function SignInPage() {
   const signIn = useSignIn();
   const { register, handleSubmit, formState } = useForm<SignInValues>();
   const [challenge, setChallenge] = useState<string | null>(null);
-  const enter = (): void => void navigate({ to: "/projects" });
+  const enter = (): void => void navigate({ to: "/" });
 
   const onSubmit = handleSubmit((values) =>
     signIn.mutate(values, {

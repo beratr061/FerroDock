@@ -1,30 +1,21 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
-import { InlineAlert, SegmentedControl } from "@/shared/ui";
+import { usePlaceCrumbs } from "@/shared/projects";
+import { Breadcrumbs, InlineAlert, SegmentedControl, type Crumb } from "@/shared/ui";
 
 import { projectQuery } from "./api";
 import { InstallForm } from "./InstallForm";
 import { TemplateGallery } from "./TemplateGallery";
 
-const BACK = "press inline-flex w-fit items-center gap-1.5 rounded-control text-muted hover:text-text";
-
-function BackLink({ projectId, environmentId }: { projectId: string; environmentId: string | undefined }) {
+function useCrumbs(projectId: string, environmentId: string | undefined, installing: boolean): Crumb[] {
   const { t } = useTranslation("applications");
-  return environmentId ? (
-    <Link to="/projects/$projectId/templates" params={{ projectId }} search={{ environment: environmentId }} className={BACK}>
-      <ArrowLeftIcon size={16} aria-hidden />
-      {t("templates.all")}
-    </Link>
-  ) : (
-    <Link to="/projects/$projectId" params={{ projectId }} className={BACK}>
-      <ArrowLeftIcon size={16} aria-hidden />
-      {t("back")}
-    </Link>
-  );
+  const place = usePlaceCrumbs(projectId, environmentId);
+  return installing && environmentId
+    ? [...place, { label: t("templates.title"), to: `/projects/${projectId}/templates`, search: { environment: environmentId } }]
+    : place;
 }
 
 interface ContentProps {
@@ -50,6 +41,7 @@ export function TemplatesPage() {
   const environments = project.data?.environments ?? [];
   const environment = environments.find(({ id }) => id === search.environment) ?? environments[0];
   const template = search.template;
+  const crumbs = useCrumbs(projectId, environment?.id, Boolean(template));
   const choose = (id: string): void =>
     void navigate({
       to: "/projects/$projectId/templates",
@@ -59,7 +51,7 @@ export function TemplatesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink projectId={projectId} environmentId={template ? environment?.id : undefined} />
+      <Breadcrumbs crumbs={crumbs} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-xl text-text">{t("templates.title")}</h1>

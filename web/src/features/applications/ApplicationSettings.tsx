@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
-import { Button, Checkbox, InlineAlert, TextField } from "@/shared/ui";
+import { Button, Checkbox, DangerZone, InlineAlert, TextField } from "@/shared/ui";
 
 import { composeContentQuery, useDeleteApplication, useUpdateApplication, type Application } from "./api";
 import { sourceValues, toSourceRequest, type SourceFormValues } from "./sourceForm";
@@ -67,7 +67,7 @@ function StoredComposeForm({ application }: { application: Application }) {
   );
 }
 
-function DeleteApplication({ application }: { application: Application }) {
+export function DeleteApplication({ application }: { application: Application }) {
   const { t } = useTranslation("applications");
   const remove = useDeleteApplication(application.id);
   const navigate = useNavigate();
@@ -79,7 +79,7 @@ function DeleteApplication({ application }: { application: Application }) {
     });
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border p-4">
+    <DangerZone>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex max-w-xl flex-col gap-1">
           <p className="font-medium text-text">{t("delete.title")}</p>
@@ -105,7 +105,7 @@ function DeleteApplication({ application }: { application: Application }) {
         </div>
       ) : null}
       {remove.isError ? <p className="text-[13px] text-danger">{errorMessage(remove.error, t)}</p> : null}
-    </div>
+    </DangerZone>
   );
 }
 
@@ -116,7 +116,6 @@ export function ApplicationSettings({ application }: { application: Application 
       <h2 className="text-lg text-text">{t("settings")}</h2>
       <div className="rounded-panel border border-border bg-surface">
         {application.source.kind === "compose" ? <StoredComposeForm application={application} /> : <EditForm application={application} />}
-        <DeleteApplication application={application} />
       </div>
     </section>
   );

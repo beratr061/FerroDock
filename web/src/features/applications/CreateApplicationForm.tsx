@@ -40,7 +40,7 @@ export function CreateApplicationForm({ environmentId, onCancel }: CreateApplica
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="enter-settle flex flex-col gap-4 border-b border-border p-4">
+    <form onSubmit={onSubmit} noValidate className="enter-settle flex flex-col gap-4 p-4">
       {create.isError ? <InlineAlert tone="danger">{errorMessage(create.error, t)}</InlineAlert> : null}
       <div className="grid gap-4 md:grid-cols-[1fr_2fr]">
         <TextField

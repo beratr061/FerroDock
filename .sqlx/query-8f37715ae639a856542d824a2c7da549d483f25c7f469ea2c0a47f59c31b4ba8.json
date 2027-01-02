@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM deployments d JOIN jobs j ON j.id = d.job_id\n                 WHERE d.application_id = $1 AND j.status IN ('queued', 'running'))\n                 AS \"deploying!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "deploying!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8f37715ae639a856542d824a2c7da549d483f25c7f469ea2c0a47f59c31b4ba8"
+}

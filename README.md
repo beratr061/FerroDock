@@ -24,6 +24,7 @@ FerroDock deploys applications, Docker Compose stacks and managed databases on y
 - **Metrics without an agent**: processor, memory, disk and network of every server for the last 24 hours, live container usage while you watch, and alerts when a limit is passed.
 - **Request log** per application, read from the proxy: outcomes, response times and the latest requests, without query strings. Off by default. After updating from an older version, run `install.sh` again, and Setup again on remote servers.
 - **Web terminal** into containers and, if allowed, servers: WebGL rendering, reconnect after a network drop, a mobile key bar.
+- **Overview:** what is running, what needs attention and the latest deployments, across every project and server. The state of each service is read from Docker, and applications and databases can be started, stopped and restarted from their page.
 - **Live view:** container status, logs and stats over a single WebSocket.
 - **Security:** first-owner setup token, Argon2id passwords, lockout, two-factor sign-in, a password check before destructive actions, API keys with permissions, roles (owner, admin, developer, viewer), audit log, rate limiting and strict security headers.
 - **Self-update:** signed release manifest, a backup before every update, a health-gated switch and automatic rollback.

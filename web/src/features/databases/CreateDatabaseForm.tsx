@@ -5,10 +5,10 @@ import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
 import { ServerSelect } from "@/shared/servers";
+import { engineLabel } from "@/shared/services";
 import { Button, InlineAlert, SelectField, TextField } from "@/shared/ui";
 
 import { enginesQuery, useCreateDatabase } from "./api";
-import { engineLabel } from "./presentation";
 
 interface FormValues {
   name: string;
@@ -58,7 +58,7 @@ export function CreateDatabaseForm({ environmentId, onCancel }: CreateDatabaseFo
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="enter-settle flex flex-col gap-4 border-b border-border p-4">
+    <form onSubmit={onSubmit} noValidate className="enter-settle flex flex-col gap-4 p-4">
       {create.isError ? <InlineAlert tone="danger">{errorMessage(create.error, t)}</InlineAlert> : null}
       <div className="grid gap-4 md:grid-cols-3">
         <TextField

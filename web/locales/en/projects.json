@@ -4,7 +4,6 @@
   "create": "New project",
   "createSubmit": "Create project",
   "noDescription": "No description",
-  "back": "All projects",
   "save": "Save changes",
   "settings": "Project settings",
   "fields": {
@@ -48,7 +47,6 @@
     "environment": "Environment",
     "clone": "Copy",
     "move": "Move",
-    "moved": "Moved.",
     "cloneTitle": "Copy to an environment",
     "cloneHint": {
       "application": "Copies the source, variables, files, limits and deploy settings. Domains, published ports, backups and stored data are not copied, and scheduled tasks start switched off.",
@@ -59,5 +57,25 @@
       "application": "The running container is left alone. Shared variables of the new environment apply from the next deployment.",
       "database": "The database keeps running, and its address and password stay the same."
     }
+  },
+  "search": "Search projects",
+  "serviceCount": "Services: {{total}}",
+  "health": {
+    "attention": "Needs attention: {{count}}",
+    "deploying": "Deploying: {{count}}",
+    "running": "Running: {{count}}"
+  },
+  "tabs": {
+    "label": "Project sections",
+    "services": "Services",
+    "environments": "Environments",
+    "variables": "Variables",
+    "settings": "Settings"
+  },
+  "services": {
+    "search": "Search services",
+    "noMatch": "No service matches this search.",
+    "emptyTitle": "This environment is empty",
+    "emptyDescription": "Deploy an application from Git or an image, start a database, or pick a ready-made template."
   }
 }
