@@ -17,6 +17,7 @@ Everything ran on the server the panel was installed on. Teams want to keep the 
 
 ### Servers
 
+- **The port check before switching traffic only runs on the panel's own server.** Container addresses are private to each Docker, so the same address on the panel's server can belong to another container. On remote servers the health check decides; without one the container has to keep running for five seconds.
 - **An empty `server_id` means the panel's own server.** A workload gets its server when it is created and keeps it.
 - **Checking changes nothing.** Setup is a separate step that the owner starts. It installs Docker with the official script if it is missing, and adds the network, the folders and the proxy. It runs as root or through `sudo` without a password.
 - **The proxy on a server uses the settings of the panel's proxy,** and can be turned off per server.

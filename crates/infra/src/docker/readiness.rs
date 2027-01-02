@@ -100,7 +100,7 @@ impl DockerEngine {
         let started = Instant::now();
         let mut gate = PortGate {
             preferred: port,
-            enabled: true,
+            enabled: self.runs_beside_panel(),
             closed_port: None,
         };
         loop {
@@ -134,9 +134,12 @@ impl DockerEngine {
 
 #[cfg(test)]
 mod tests {
-    use bollard::models::Health;
+    use std::collections::HashMap;
+
+    use bollard::models::{EndpointSettings, Health, NetworkSettings};
 
     use super::*;
+    use crate::docker::WORKLOAD_NETWORK;
 
     fn state(status: ContainerStateStatusEnum, health: Option<HealthStatusEnum>) -> ContainerState {
         ContainerState {
@@ -148,6 +151,39 @@ mod tests {
             exit_code: Some(3),
             ..ContainerState::default()
         }
+    }
+
+    fn at_local_address() -> ContainerInspectResponse {
+        let endpoint = EndpointSettings {
+            ip_address: Some("127.0.0.1".to_owned()),
+            ..EndpointSettings::default()
+        };
+        ContainerInspectResponse {
+            network_settings: Some(NetworkSettings {
+                networks: Some(HashMap::from([(WORKLOAD_NETWORK.to_owned(), endpoint)])),
+                ..NetworkSettings::default()
+            }),
+            ..ContainerInspectResponse::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn remote_containers_are_not_judged_by_a_local_address() -> std::io::Result<()> {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+        let port = listener.local_addr()?.port();
+        drop(listener);
+        for (enabled, expected) in [(true, Readiness::Waiting), (false, Readiness::Ready)] {
+            if enabled && cfg!(windows) {
+                continue;
+            }
+            let mut gate = PortGate {
+                preferred: Some(port),
+                enabled,
+                closed_port: None,
+            };
+            assert_eq!(gate.assess(&at_local_address()).await, expected);
+        }
+        Ok(())
     }
 
     #[test]

@@ -13,6 +13,7 @@ Until now one person owned a panel. Everything was set up by hand, one applicati
 - **An invitation is a link that works once, for three days.** The panel shows it to the person who invites, so no mail server is needed. Only a hash is stored.
 - **A member has one role in an organization** and can be limited to chosen projects. The check sits in front of every route: a new route is closed to limited members until it is listed as shared or belongs to a project.
 - **The panel itself belongs to the first organization.** Other organizations cannot use the panel's own server, its updates or its backups.
+- **Every server belongs to one organization, so the workloads of two organizations never share a Docker.** That is why one workload network per server is enough. Letting organizations share a server would need a network per organization first.
 - **API keys carry scopes** (read, read secrets, deploy, write, delete) on top of a role. A key can never create keys or members. The screen warns two weeks before a key expires.
 - **Deleting things, exporting the master key and making keys ask for the password again.** The answer is remembered for five minutes in that session.
 

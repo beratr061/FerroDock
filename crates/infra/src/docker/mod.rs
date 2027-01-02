@@ -135,6 +135,10 @@ impl DockerEngine {
         })
     }
 
+    fn runs_beside_panel(&self) -> bool {
+        self.cli_host.is_none()
+    }
+
     fn cli(&self) -> Command {
         let mut command = isolated("docker");
         command
